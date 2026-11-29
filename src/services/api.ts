@@ -3,13 +3,14 @@ import axios, { AxiosError } from "axios";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
 
+console.log("API_BASE_URL =", API_BASE_URL);
+
 export interface ApiEnvelope<T> {
   success: boolean;
   message: string;
   data: T;
   timestamp: string;
 }
-
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
