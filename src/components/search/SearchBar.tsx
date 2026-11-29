@@ -115,8 +115,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute -inset-1 rounded-[28px] bg-gradient-to-r from-indigo-500/30 via-violet-500/25 to-cyan-500/30 blur-xl transition-all duration-500",
-          isFocused ? "opacity-90 scale-[1.01]" : "opacity-30 scale-100"
+          "pointer-events-none absolute -inset-1 rounded-[32px] bg-gradient-to-r from-blue-600/35 via-sky-400/25 to-blue-700/35 blur-xl transition-all duration-500",
+          isFocused ? "opacity-100 scale-[1.01]" : "opacity-30 scale-100"
         )}
       />
 
@@ -125,18 +125,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <form onSubmit={handleSubmit} role="search">
           <div
             className={cn(
-              "relative flex items-center gap-3 rounded-[24px] border bg-[#0B1124]/90 px-4 py-3.5 backdrop-blur-2xl transition-all duration-300 sm:px-6 sm:py-4",
+              "relative flex items-center gap-3 rounded-[28px] border bg-[#0B1728]/95 px-4 py-3.5 backdrop-blur-2xl transition-all duration-300 sm:px-6 sm:py-4",
               isFocused
-                ? "border-indigo-400/60 shadow-[0_0_0_1px_rgba(129,140,248,0.35),0_12px_40px_rgba(2,6,23,0.85)]"
-                : "border-white/10 hover:border-white/20 shadow-[0_10px_30px_rgba(2,6,23,0.65)]"
+                ? "border-blue-400/60 shadow-[0_0_0_1px_rgba(96,165,250,0.35),0_16px_50px_rgba(3,8,20,0.9)]"
+                : "border-white/[0.08] hover:border-white/20 shadow-[0_10px_35px_rgba(3,8,20,0.7)]"
             )}
           >
             {/* Search Icon / Indicator */}
             <div
               className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br transition-colors duration-300",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br transition-colors duration-300",
                 isFocused
-                  ? "from-indigo-500/30 to-violet-500/30 text-indigo-300 shadow-glow"
+                  ? "from-blue-600/30 to-sky-400/30 text-sky-300 shadow-glow"
                   : "from-white/[0.04] to-white/[0.02] text-slate-400"
               )}
             >
@@ -156,7 +156,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onFocus={() => setIsFocused(true)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none sm:text-base"
+              className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none sm:text-base font-normal"
             />
 
             {/* Clear button (shown when query is non-empty) */}
@@ -168,7 +168,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search input"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition hover:bg-white/10 hover:text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-slate-400 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -177,9 +177,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             {/* Submit / Ask AI CTA */}
             <button
               type="submit"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-glow transition hover:brightness-110 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 via-blue-700 to-sky-500 px-5 py-2.5 text-xs font-semibold text-white shadow-pill-glow transition hover:brightness-110 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 hover:scale-[1.02] active:scale-[0.98]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 text-sky-200" />
               <span className="hidden sm:inline">Search</span>
             </button>
           </div>
@@ -207,7 +207,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.99 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
-              className="absolute left-0 right-0 top-full z-40 mt-3 max-h-[460px] overflow-y-auto rounded-2xl border border-white/12 bg-[#0B1124]/95 p-3 shadow-2xl backdrop-blur-2xl ring-1 ring-white/10"
+              className="absolute left-0 right-0 top-full z-40 mt-3 max-h-[460px] overflow-y-auto rounded-[28px] border border-white/[0.08] bg-[#0B1728]/95 p-3 shadow-2xl backdrop-blur-2xl ring-1 ring-white/10"
             >
               {/* When typing: live suggestions */}
               {isTyping && suggestions.length > 0 && (

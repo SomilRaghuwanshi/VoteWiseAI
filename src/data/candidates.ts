@@ -74,7 +74,7 @@ export const CANDIDATES: CandidateProfile[] = [
     affidavitScore: 98,
     assetGrowthPct: 18,
     termsServed: 2,
-    accentGradient: "from-indigo-500 to-cyan-400",
+    accentGradient: "from-blue-600 to-sky-400",
     aiSummary:
       "Clean judicial record across two filing cycles with consistent liquid-to-fixed asset ratios and full tax schedule disclosures.",
     keyHighlights: [
@@ -120,7 +120,7 @@ export const CANDIDATES: CandidateProfile[] = [
     affidavitScore: 84,
     assetGrowthPct: 64,
     termsServed: 1,
-    accentGradient: "from-violet-500 to-fuchsia-400",
+    accentGradient: "from-blue-700 to-sky-400",
     aiSummary:
       "Substantial real-estate holdings account for 71% of declared net worth; two minor municipal protest cases pending from 2021.",
     keyHighlights: [
@@ -166,7 +166,7 @@ export const CANDIDATES: CandidateProfile[] = [
     affidavitScore: 99,
     assetGrowthPct: 12,
     termsServed: 1,
-    accentGradient: "from-blue-500 to-indigo-400",
+    accentGradient: "from-blue-500 to-sky-400",
     aiSummary:
       "Highest affidavit transparency score in constituency; minimal debt exposure and itemized municipal disclosures.",
     keyHighlights: [
@@ -206,7 +206,7 @@ export const CANDIDATES: CandidateProfile[] = [
     affidavitScore: 76,
     assetGrowthPct: 92,
     termsServed: 3,
-    accentGradient: "from-sky-500 to-violet-500",
+    accentGradient: "from-sky-500 to-blue-600",
     aiSummary:
       "Three-term incumbent with rapid asset expansion (+92% over 5 years) and one serious charge-sheeted regulatory dispute.",
     keyHighlights: [
@@ -250,7 +250,7 @@ export const FEATURES: FeatureItem[] = [
       "Side-by-side synthesis of two or more candidates across net worth, pending cases, education, and voting attendance.",
     tag: "Multi-Entity Diff",
     iconName: "Sparkles",
-    accent: "from-indigo-500/20 to-violet-500/20 text-indigo-300",
+    accent: "from-blue-600/20 to-sky-400/20 text-sky-300",
   },
   {
     id: "smart-search",
@@ -268,7 +268,7 @@ export const FEATURES: FeatureItem[] = [
       "Structured extraction from dense scanned Form-26 PDFs into verified, citation-backed civic intelligence.",
     tag: "Document AI",
     iconName: "FileText",
-    accent: "from-violet-500/20 to-purple-500/20 text-violet-300",
+    accent: "from-sky-500/20 to-blue-600/20 text-sky-300",
   },
   {
     id: "criminal-record-insights",
@@ -295,7 +295,7 @@ export const FEATURES: FeatureItem[] = [
       "Longitudinal record of past constituencies, party switches, vote share margins, and legislative participation.",
     tag: "Timeline View",
     iconName: "History",
-    accent: "from-sky-500/20 to-indigo-500/20 text-sky-300",
+    accent: "from-sky-500/20 to-blue-700/20 text-sky-300",
   },
 ];
 

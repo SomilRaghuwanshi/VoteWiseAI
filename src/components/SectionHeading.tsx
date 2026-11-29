@@ -12,7 +12,8 @@ interface SectionHeadingProps {
 }
 
 /**
- * Consistent editorial section header with eyebrow pill, display title, and muted subtitle.
+ * Editorial section header with rounded pill eyebrow badge,
+ * bold modern display title, and spacious readable subtitle.
  */
 export const SectionHeading: React.FC<SectionHeadingProps> = ({
   eyebrow,
@@ -35,20 +36,19 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
     >
       {eyebrow && (
         <div className="mb-4">
-          <Badge variant="default" className="px-3.5 py-1 text-[11px] uppercase tracking-widest">
+          <Badge variant="blue" className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-sky-300">
             {eyebrow}
           </Badge>
         </div>
       )}
-      <h2 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+      <h2 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[44px] lg:leading-[1.12]">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-4 text-base leading-relaxed text-slate-400 sm:text-lg">
+        <p className="mt-4 text-base leading-relaxed text-slate-300 sm:text-lg">
           {subtitle}
         </p>
       )}
     </motion.div>
   );
 };
-

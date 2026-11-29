@@ -27,8 +27,8 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
         className
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 via-violet-500/10 to-transparent text-slate-400">
-        <SearchX className="h-6 w-6 text-indigo-300" />
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-blue-600/15 via-sky-400/10 to-transparent text-slate-400">
+        <SearchX className="h-6 w-6 text-sky-300" />
       </div>
 
       <h4 className="mt-4 font-display text-base font-semibold text-white sm:text-lg">
@@ -40,7 +40,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
           <>
             No records matched <span className="font-medium text-slate-200">"{query}"</span>
             {activeFilter !== "All" && (
-              <> in the <span className="font-medium text-indigo-300">{activeFilter}</span> filter</>
+              <> in the <span className="font-medium text-sky-300">{activeFilter}</span> filter</>
             )}. Try checking spelling or searching across another party, constituency, or state.
           </>
         ) : (
@@ -54,7 +54,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
           <button
             type="button"
             onClick={onResetFilter}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/25"
+            className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-blue-600/15 px-3.5 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-blue-600/25"
           >
             <RotateCcw className="h-3 w-3" />
             Reset to "All" filter

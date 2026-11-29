@@ -34,7 +34,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
             type="button"
             onClick={() => onFilterChange(filter.id)}
             className={cn(
-              "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+              "relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
               isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
             )}
           >
@@ -43,7 +43,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
               <motion.div
                 layoutId="activeFilterChip"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                className="absolute inset-0 rounded-full border border-indigo-400/40 bg-gradient-to-r from-indigo-500/25 via-violet-500/20 to-indigo-500/25 shadow-[0_0_12px_rgba(99,102,241,0.25)]"
+                className="absolute inset-0 rounded-full border border-blue-400/40 bg-gradient-to-r from-blue-600/30 via-sky-500/20 to-blue-600/30 shadow-[0_0_15px_rgba(37,99,235,0.3)]"
               />
             )}
 

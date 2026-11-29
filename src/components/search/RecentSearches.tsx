@@ -52,7 +52,7 @@ export const RecentSearches: React.FC<RecentSearchesProps> = ({
               }}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none"
             >
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.02] text-slate-400 group-hover:text-indigo-300">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.02] text-slate-400 group-hover:text-sky-300">
                 <Clock className="h-3 w-3" />
               </div>
               <div className="min-w-0">

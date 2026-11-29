@@ -14,6 +14,28 @@ export interface Candidate extends CandidateProfile {
   isTrending?: boolean;
   trendingReason?: string;
   photo?: string;
+
+  // Comparison Engine Extended Metrics
+  currentPosition?: string;
+  electionsContested?: number;
+  electionsWon?: number;
+  winRate?: number;
+  voteSharePct?: number;
+  winningMargin?: string;
+  firstElectionYear?: number;
+  debatesParticipated?: number;
+  privateMemberBills?: number;
+  questionsAsked?: number;
+  committeeMemberships?: number;
+  parliamentaryScore?: number;
+  annualIncomeMillions?: number;
+  movablePropertyMillions?: number;
+  immovablePropertyMillions?: number;
+  loansMillions?: number;
+  convictions?: number;
+  pendingCasesCount?: number;
+  politicalExperienceYears?: number;
+  previousPublicOffices?: string;
 }
 
 export interface SearchSuggestionItem {
@@ -127,7 +149,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 84,
     assetGrowthPct: 45,
     termsServed: 4,
-    accentGradient: "from-indigo-600 to-amber-500",
+    accentGradient: "from-blue-700 to-amber-500",
     aiSummary:
       "Substantial diversified business and hospitality holdings across coastal Konkan belt with one minor public demonstration charge.",
     keyHighlights: [
@@ -186,7 +208,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 97,
     assetGrowthPct: 31,
     termsServed: 4,
-    accentGradient: "from-blue-500 to-indigo-600",
+    accentGradient: "from-blue-600 to-sky-400",
     aiSummary:
       "Impeccable legislative record with top tier parliamentary debate participation; substantial declared royalty and international investment assets.",
     keyHighlights: [
@@ -305,7 +327,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 98,
     assetGrowthPct: 14,
     termsServed: 2,
-    accentGradient: "from-violet-500 to-indigo-600",
+    accentGradient: "from-blue-800 to-sky-500",
     aiSummary:
       "Consistent institutional background with comprehensive disclosure of residential mortgage facilities and zero judicial liabilities.",
     keyHighlights: [
@@ -334,7 +356,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 99,
     assetGrowthPct: 35,
     termsServed: 4,
-    accentGradient: "from-sky-500 to-indigo-500",
+    accentGradient: "from-sky-500 to-blue-600",
     aiSummary:
       "Award-winning Sansad Ratna parliamentarian with exceptional question hour participation and prominent agro-industrial wealth.",
     keyHighlights: [
@@ -539,7 +561,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 98,
     assetGrowthPct: 32,
     termsServed: 3,
-    accentGradient: "from-indigo-500 to-violet-600",
+    accentGradient: "from-blue-700 to-sky-400",
     aiSummary:
       "Rank-holding Chartered Accountant and Union Minister with comprehensive disclosures in mutual funds, debentures, and prime Mumbai properties.",
     keyHighlights: [
@@ -597,7 +619,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 91,
     assetGrowthPct: 20,
     termsServed: 0,
-    accentGradient: "from-blue-600 to-indigo-500",
+    accentGradient: "from-blue-600 to-sky-400",
     aiSummary:
       "Former national business television executive editor turned political spokesperson; transparent equity declarations.",
     keyHighlights: [
@@ -772,7 +794,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 98,
     assetGrowthPct: 18,
     termsServed: 2,
-    accentGradient: "from-indigo-500 to-cyan-400",
+    accentGradient: "from-blue-600 to-sky-400",
     aiSummary:
       "Clean judicial record across two filing cycles with consistent liquid-to-fixed asset ratios and full tax schedule disclosures.",
     keyHighlights: [
@@ -802,7 +824,7 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
     affidavitScore: 84,
     assetGrowthPct: 64,
     termsServed: 1,
-    accentGradient: "from-violet-500 to-fuchsia-400",
+    accentGradient: "from-blue-700 to-sky-400",
     aiSummary:
       "Substantial renewable energy and industrial infrastructure holdings; two minor municipal protest cases pending from 2021.",
     keyHighlights: [
@@ -872,10 +894,191 @@ const RAW_MOCK_CANDIDATES: RawCandidate[] = [
   },
 ];
 
+const knownPositions: Record<string, { position: string; offices: string; firstYear: number }> = {
+  "narendra-modi": {
+    position: "Prime Minister of India",
+    offices: "Chief Minister of Gujarat (2001–2014), Prime Minister (2014–Present)",
+    firstYear: 2002,
+  },
+  "narendra-singh-tomar": {
+    position: "Speaker, MP Legislative Assembly",
+    offices: "Union Cabinet Minister for Agriculture (2019–2023), Union Minister for Rural Development",
+    firstYear: 1998,
+  },
+  "narayan-rane": {
+    position: "Member of Parliament, Lok Sabha",
+    offices: "Union Cabinet Minister for MSME (2021–2024), Chief Minister of Maharashtra (1999)",
+    firstYear: 1990,
+  },
+  "rahul-gandhi": {
+    position: "Leader of Opposition, Lok Sabha",
+    offices: "Member of Parliament for Amethi, Wayanad, and Rae Bareli (2004–Present)",
+    firstYear: 2004,
+  },
+  "shashi-tharoor": {
+    position: "Member of Parliament (4th Term)",
+    offices: "Union Minister of State for External Affairs, UN Under-Secretary-General (2001–2007)",
+    firstYear: 2009,
+  },
+  "arvind-kejriwal": {
+    position: "National Convenor, Aam Aadmi Party",
+    offices: "Chief Minister of Delhi (2013–2014, 2015–2024)",
+    firstYear: 2013,
+  },
+  "mamata-banerjee": {
+    position: "Chief Minister of West Bengal",
+    offices: "Chief Minister (2011–Present), Union Cabinet Minister for Railways (1999–2001, 2009–2011)",
+    firstYear: 1984,
+  },
+  "akhilesh-yadav": {
+    position: "Leader, Samajwadi Party Parliamentary Party",
+    offices: "Chief Minister of Uttar Pradesh (2012–2017), Leader of Opposition UP Assembly (2022–2024)",
+    firstYear: 2000,
+  },
+  "nirmala-sitharaman": {
+    position: "Union Minister for Finance & Corporate Affairs",
+    offices: "Union Minister of Defence (2017–2019), Minister of State for Commerce (2014–2017)",
+    firstYear: 2014,
+  },
+  "supriya-sule": {
+    position: "Working President, NCP (SP) & 4-Term MP",
+    offices: "Member of Parliament, Lok Sabha (2009–Present), Sansad Ratna Laureate",
+    firstYear: 2006,
+  },
+  "asaduddin-owaisi": {
+    position: "President, AIMIM & 5-Term MP",
+    offices: "Member of Parliament for Hyderabad (2004–Present), Member of Andhra Pradesh Assembly (1994–2004)",
+    firstYear: 1994,
+  },
+  "tejasvi-surya": {
+    position: "National President, BJYM & 2-Term MP",
+    offices: "Member of Parliament for Bengaluru South (2019–Present)",
+    firstYear: 2019,
+  },
+  "mahua-moitra": {
+    position: "Member of Parliament, Lok Sabha",
+    offices: "Member of West Bengal Legislative Assembly (2016–2019), MP for Krishnanagar (2019–Present)",
+    firstYear: 2016,
+  },
+  "kanhaiya-kumar": {
+    position: "AICC In-Charge, NSUI",
+    offices: "President, JNU Students' Union (2015–2016), Parliamentary Candidate",
+    firstYear: 2019,
+  },
+  "nitin-gadkari": {
+    position: "Union Cabinet Minister for Road Transport & Highways",
+    offices: "Union Cabinet Minister (2014–Present), National President BJP (2009–2013), PWD Minister Maharashtra",
+    firstYear: 1989,
+  },
+  "dimple-yadav": {
+    position: "Member of Parliament, Lok Sabha",
+    offices: "Member of Parliament for Kannauj (2012–2019), MP for Mainpuri (2022–Present)",
+    firstYear: 2009,
+  },
+  "piyush-goyal": {
+    position: "Union Cabinet Minister of Commerce & Industry",
+    offices: "Leader of House in Rajya Sabha (2021–2024), Union Minister for Railways & Coal",
+    firstYear: 2010,
+  },
+  "raghav-chadha": {
+    position: "Member of Parliament, Rajya Sabha",
+    offices: "Vice Chairman, Delhi Jal Board (2020–2022), MLA Delhi Assembly (2020–2022)",
+    firstYear: 2019,
+  },
+  "supriya-shrinate": {
+    position: "Chairperson, Social Media & Digital Platforms, INC",
+    offices: "National Spokesperson INC, Executive Editor ET NOW (2008–2019)",
+    firstYear: 2019,
+  },
+  "gaurav-gogoi": {
+    position: "Deputy Leader of Congress, Lok Sabha",
+    offices: "Member of Parliament for Kaliabor & Jorhat (2014–Present)",
+    firstYear: 2014,
+  },
+  "chirag-paswan": {
+    position: "Union Cabinet Minister of Food Processing Industries",
+    offices: "National President LJP(RV), Member of Parliament for Jamui & Hajipur (2014–Present)",
+    firstYear: 2014,
+  },
+  "jyotiraditya-scindia": {
+    position: "Union Cabinet Minister for Communications & DoNER",
+    offices: "Union Minister for Civil Aviation (2021–2024), Union Minister of State for Power & Commerce",
+    firstYear: 2002,
+  },
+  "manoj-tiwari": {
+    position: "Member of Parliament (3rd Term)",
+    offices: "President BJP Delhi (2016–2020), Member of Parliament for North East Delhi (2014–Present)",
+    firstYear: 2009,
+  },
+  "deepender-singh-hooda": {
+    position: "Member of Parliament (4th Term)",
+    offices: "Member of Parliament for Rohtak & Rajya Sabha (2005–Present)",
+    firstYear: 2005,
+  },
+  "ananya-deshmukh": {
+    position: "Member of Parliament (2nd Term)",
+    offices: "Member of Parliament for Mumbai North Central (2019–Present), Civic Policy Fellow",
+    firstYear: 2019,
+  },
+  "rohan-malhotra": {
+    position: "Member of Parliament (1st Term)",
+    offices: "Member of Parliament for Mumbai North Central (2024–Present), State Infrastructure Taskforce",
+    firstYear: 2024,
+  },
+  "priya-sundaram": {
+    position: "Parliamentary Standing Committee Member",
+    offices: "Member of Parliament for Bengaluru South (2024–Present), Karnataka Clean Tech Advisory",
+    firstYear: 2024,
+  },
+  "vikramaditya-rathore": {
+    position: "Senior Advocate & 2-Term MP",
+    offices: "Member of Parliament for Jaipur Rural (2019–Present), Bar Council of India Advisor",
+    firstYear: 2014,
+  },
+};
+
 export const MOCK_CANDIDATES: Candidate[] = RAW_MOCK_CANDIDATES.map((c) => {
   const val = c.netAssetsMillions;
+  const known = knownPositions[c.id];
+
+  const terms = Math.max(0, c.termsServed);
+  const contested = Math.max(1, terms === 0 ? 1 : terms + 1);
+  const won = terms;
+  const winRate = Math.round((won / contested) * 100);
+  const voteShare = parseFloat(c.electionHistory?.[0]?.voteShare || "52.4");
+  const marginPct = (voteShare - 43.8).toFixed(1);
+  const marginVotes = Math.round(voteShare * 2450 + terms * 12400 + (val % 30) * 100);
+
   return {
     ...c,
+    currentPosition:
+      known?.position ||
+      (terms > 0
+        ? `Member of Parliament (${terms}${terms === 1 ? "st" : terms === 2 ? "nd" : "rd"} Term)`
+        : "Parliamentary Candidate"),
+    previousPublicOffices:
+      known?.offices ||
+      (terms > 0
+        ? `Member of Parliament (${2024 - terms * 5}–Present), Parliamentary Committee Member`
+        : "Civic & Parliamentary Candidate"),
+    firstElectionYear: known?.firstYear || (2024 - Math.max(5, terms * 5 + 4)),
+    electionsContested: contested,
+    electionsWon: won,
+    winRate: winRate,
+    voteSharePct: voteShare,
+    winningMargin: `+${marginVotes.toLocaleString()} votes (${marginPct}%)`,
+    debatesParticipated: Math.round(c.attendanceRate * 0.65 + terms * 12),
+    privateMemberBills: Math.max(0, Math.round(terms * 1.5)),
+    questionsAsked: Math.round(c.attendanceRate * 1.8 + terms * 28),
+    committeeMemberships: Math.max(1, Math.min(8, terms * 2 + 1)),
+    parliamentaryScore: c.affidavitScore,
+    annualIncomeMillions: +(val * 0.07 + 0.12).toFixed(2),
+    movablePropertyMillions: +(val * 0.44).toFixed(2),
+    immovablePropertyMillions: +(val * 0.56).toFixed(2),
+    loansMillions: c.liabilitiesMillions,
+    convictions: 0,
+    pendingCasesCount: c.criminalCases,
+    politicalExperienceYears: Math.max(4, (2024 - (known?.firstYear || 2014))),
     assetHistory: c.assetHistory || [
       { year: "2014", value: Math.max(0.2, +(val * 0.55).toFixed(2)) },
       { year: "2019", value: Math.max(0.4, +(val * 0.78).toFixed(2)) },

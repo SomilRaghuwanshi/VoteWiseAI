@@ -27,7 +27,7 @@ function highlightMatch(text: string, query?: string) {
   return (
     <>
       {before}
-      <span className="rounded bg-indigo-500/25 px-0.5 text-indigo-200">
+      <span className="rounded bg-blue-500/30 px-1 font-semibold text-sky-200">
         {match}
       </span>
       {after}
@@ -46,14 +46,14 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = ({
       to={`/candidate/${candidate.id}`}
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1124]/80 p-4 backdrop-blur-xl transition-all duration-300 hover:border-indigo-400/35 hover:bg-[#0E1630]/90 hover:shadow-[0_8px_30px_rgba(99,102,241,0.12)] sm:p-5",
+        "group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0B1728]/85 p-5 backdrop-blur-2xl transition-all duration-300 hover:border-blue-400/40 hover:bg-[#0E1E34]/95 hover:shadow-[0_12px_40px_rgba(37,99,235,0.2)]",
         className
       )}
     >
       {/* Ambient hover glow line at top */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/0 to-transparent transition-opacity duration-300 group-hover:via-indigo-400/40"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/0 to-transparent transition-opacity duration-300 group-hover:via-blue-400/40"
       />
 
       <div>
@@ -74,7 +74,7 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = ({
 
             {/* Candidate Name & Party */}
             <div className="min-w-0">
-              <h3 className="truncate font-display text-base font-semibold text-white transition-colors group-hover:text-indigo-200 sm:text-lg">
+              <h3 className="truncate font-display text-base font-semibold text-white transition-colors group-hover:text-sky-200 sm:text-lg">
                 {highlightMatch(candidate.name, query)}
               </h3>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
@@ -89,7 +89,7 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = ({
           </div>
 
           {/* Small navigation indicator arrow */}
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-slate-400 transition-all duration-300 group-hover:border-indigo-400/40 group-hover:bg-indigo-500/15 group-hover:text-indigo-200">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-slate-400 transition-all duration-300 group-hover:border-blue-400/40 group-hover:bg-blue-600/20 group-hover:text-sky-200">
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
         </div>

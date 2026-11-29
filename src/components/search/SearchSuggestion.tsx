@@ -33,7 +33,7 @@ function highlightMatch(text: string, query: string) {
   return (
     <>
       {before}
-      <span className="font-semibold text-white underline decoration-indigo-400/60 decoration-2 underline-offset-2">
+      <span className="font-semibold text-white underline decoration-sky-400/60 decoration-2 underline-offset-2">
         {match}
       </span>
       {after}

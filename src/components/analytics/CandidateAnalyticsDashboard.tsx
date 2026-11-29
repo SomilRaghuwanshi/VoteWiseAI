@@ -41,6 +41,7 @@ interface MetricConfig {
   description: string;
   formatter: (val: number) => string;
   yDomain?: [number | "auto", number | "auto"];
+  ticks?: number[];
 }
 
 const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
@@ -48,7 +49,7 @@ const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
     id: "assets",
     label: "Assets",
     unit: "$M",
-    strokeColor: "#818CF8", // Indigo 400
+    strokeColor: "#3B82F6", // Blue 500
     fillGradientId: "gradAssets",
     description: "Declared net worth progression across election affidavit cycles",
     formatter: (val: number) => formatAssetCompact(val),
@@ -57,7 +58,7 @@ const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
     id: "education",
     label: "Education",
     unit: "Tier",
-    strokeColor: "#A78BFA", // Violet 400
+    strokeColor: "#60A5FA", // Blue 400
     fillGradientId: "gradEducation",
     description: "Academic qualification milestone progression & certified degree tier",
     formatter: (val: number) => {
@@ -71,6 +72,7 @@ const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
       return levels[Math.round(val)] || `Tier ${val}`;
     },
     yDomain: [1, 5],
+    ticks: [1, 2, 3, 4, 5],
   },
   voteShare: {
     id: "voteShare",
@@ -96,7 +98,7 @@ const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
     id: "questions",
     label: "Questions Asked",
     unit: "Q",
-    strokeColor: "#FBBF24", // Amber 400
+    strokeColor: "#93C5FD", // Sky 300
     fillGradientId: "gradQuestions",
     description: "Policy and civic queries raised during parliamentary Question Hour",
     formatter: (val: number) => `${val} Qs`,
@@ -105,7 +107,7 @@ const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
     id: "committee",
     label: "Committee Participation",
     unit: "Mtgs",
-    strokeColor: "#C084FC", // Purple 400
+    strokeColor: "#2563EB", // Blue 600
     fillGradientId: "gradCommittee",
     description: "Standing and consultative committee deliberation meetings attended",
     formatter: (val: number) => `${val} Mtgs`,
@@ -138,6 +140,25 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
     const liabilities = candidate.liabilitiesMillions || (netAssets * 0.12);
     const attendance = candidate.attendanceRate || 85;
 
+    // Calculate realistic education milestone tier
+    const eduLower = (candidate.education || "").toLowerCase();
+    let maxEduTier = 3; // default Bachelor's
+    if (eduLower.includes("ph.d") || eduLower.includes("doctor") || eduLower.includes("barrister")) {
+      maxEduTier = 5;
+    } else if (
+      eduLower.includes("m.") ||
+      eduLower.includes("master") ||
+      eduLower.includes("chartered") ||
+      eduLower.includes("m.b.a") ||
+      eduLower.includes("m.phil") ||
+      eduLower.includes("m.tech") ||
+      eduLower.includes("m.p.p")
+    ) {
+      maxEduTier = 4;
+    } else if (eduLower.includes("matric") || eduLower.includes("10th") || eduLower.includes("12th")) {
+      maxEduTier = eduLower.includes("12th") ? 2 : 1;
+    }
+
     // Extract vote share numbers from electionHistory if available, or generate realistic trajectory
     const lastVoteShare = candidate.electionHistory?.[0]
       ? parseFloat(candidate.electionHistory[0].voteShare) || 52.4
@@ -150,6 +171,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {
         year: "2014",
         assets: +(netAssets * 0.48).toFixed(2),
+        education: Math.max(1, maxEduTier - 1.5),
         voteShare: +(prevVoteShare - 4.1).toFixed(1),
         attendance: Math.max(62, attendance - 9),
         questions: 38,
@@ -159,6 +181,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {
         year: "2016",
         assets: +(netAssets * 0.58).toFixed(2),
+        education: Math.max(2, maxEduTier - 1.0),
         voteShare: +(prevVoteShare - 2.0).toFixed(1),
         attendance: Math.max(68, attendance - 5),
         questions: 72,
@@ -168,6 +191,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {
         year: "2019",
         assets: +(netAssets * 0.74).toFixed(2),
+        education: Math.max(2, maxEduTier - 0.5),
         voteShare: +prevVoteShare.toFixed(1),
         attendance: Math.max(74, attendance - 2),
         questions: 118,
@@ -177,6 +201,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {
         year: "2021",
         assets: +(netAssets * 0.85).toFixed(2),
+        education: maxEduTier,
         voteShare: +(lastVoteShare - 1.2).toFixed(1),
         attendance: Math.max(70, attendance + 1),
         questions: 164,
@@ -186,6 +211,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {
         year: "2024",
         assets: +netAssets.toFixed(2),
+        education: maxEduTier,
         voteShare: +lastVoteShare.toFixed(1),
         attendance: +attendance.toFixed(0),
         questions: 214,
@@ -244,10 +270,10 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         </div>
 
         {/* KPI 2: Education */}
-        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1124]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-violet-400/30 hover:bg-[#0E1630]">
+        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1728]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-blue-400/30 hover:bg-[#0E1E34]">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-medium uppercase tracking-wider text-[11px]">Education</span>
-            <GraduationCap className="h-4 w-4 text-violet-400" />
+            <GraduationCap className="h-4 w-4 text-sky-400" />
           </div>
           <div className="mt-2.5 truncate font-display text-lg font-bold tracking-tight text-white sm:text-xl" title={candidate.education}>
             {educationDegree}
@@ -258,7 +284,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         </div>
 
         {/* KPI 3: Vote Share */}
-        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1124]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-emerald-400/30 hover:bg-[#0E1630]">
+        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1728]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-emerald-400/30 hover:bg-[#0E1E34]">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-medium uppercase tracking-wider text-[11px]">Vote Share</span>
             <Award className="h-4 w-4 text-emerald-400" />
@@ -273,7 +299,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         </div>
 
         {/* KPI 4: Attendance */}
-        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1124]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-sky-400/30 hover:bg-[#0E1630]">
+        <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1728]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-sky-400/30 hover:bg-[#0E1E34]">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-medium uppercase tracking-wider text-[11px]">Attendance</span>
             <Users className="h-4 w-4 text-sky-400" />
@@ -288,7 +314,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         </div>
 
         {/* KPI 5: Criminal Cases */}
-        <div className="col-span-2 sm:col-span-1 group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1124]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-amber-400/30 hover:bg-[#0E1630]">
+        <div className="col-span-2 sm:col-span-1 group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B1728]/85 p-4 backdrop-blur-xl transition-all duration-300 hover:border-amber-400/30 hover:bg-[#0E1E34]">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-medium uppercase tracking-wider text-[11px]">Criminal Cases</span>
             {candidate.criminalCases === 0 ? (
@@ -318,11 +344,11 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       {/* =========================================================================
           2. INTERACTIVE GRAPH CONTAINER (Single Graph with Metric Tabs)
           ========================================================================= */}
-      <div className="relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-[#0B1124]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7">
+      <div className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1728]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7">
         {/* Top subtle highlight border line */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/25 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent"
         />
 
         {/* Header Strip: Metric Tabs & Live Metric Stat */}
@@ -403,18 +429,30 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         {/* =========================================================================
             3. THE SINGLE INTERACTIVE RECHARTS GRAPH (Stripe/Vercel/GitHub styled)
             ========================================================================= */}
-        <div className="mt-6 h-[300px] w-full sm:h-[340px]">
+        <div className="mt-6 h-[200px] w-full sm:h-[225px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
-              margin={{ top: 12, right: 12, left: -16, bottom: 0 }}
+              margin={{
+                top: 12,
+                right: 12,
+                left: activeMetric === "education" ? 14 : 0,
+                bottom: 0,
+              }}
             >
               <defs>
-                {/* Gradient for Assets (Indigo) */}
+                {/* Gradient for Assets (Blue) */}
                 <linearGradient id="gradAssets" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#818CF8" stopOpacity={0.35} />
-                  <stop offset="60%" stopColor="#818CF8" stopOpacity={0.08} />
-                  <stop offset="100%" stopColor="#818CF8" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.35} />
+                  <stop offset="60%" stopColor="#3B82F6" stopOpacity={0.08} />
+                  <stop offset="100%" stopColor="#3B82F6" stopOpacity={0.0} />
+                </linearGradient>
+
+                {/* Gradient for Education (Sky) */}
+                <linearGradient id="gradEducation" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#60A5FA" stopOpacity={0.35} />
+                  <stop offset="60%" stopColor="#60A5FA" stopOpacity={0.08} />
+                  <stop offset="100%" stopColor="#60A5FA" stopOpacity={0.0} />
                 </linearGradient>
 
                 {/* Gradient for Vote Share (Emerald) */}
@@ -431,18 +469,18 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                   <stop offset="100%" stopColor="#38BDF8" stopOpacity={0.0} />
                 </linearGradient>
 
-                {/* Gradient for Questions (Amber) */}
+                {/* Gradient for Questions (Sky-Blue) */}
                 <linearGradient id="gradQuestions" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.35} />
-                  <stop offset="60%" stopColor="#FBBF24" stopOpacity={0.08} />
-                  <stop offset="100%" stopColor="#FBBF24" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor="#93C5FD" stopOpacity={0.35} />
+                  <stop offset="60%" stopColor="#93C5FD" stopOpacity={0.08} />
+                  <stop offset="100%" stopColor="#93C5FD" stopOpacity={0.0} />
                 </linearGradient>
 
-                {/* Gradient for Committee (Purple) */}
+                {/* Gradient for Committee (Deep Blue) */}
                 <linearGradient id="gradCommittee" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#C084FC" stopOpacity={0.35} />
-                  <stop offset="60%" stopColor="#C084FC" stopOpacity={0.08} />
-                  <stop offset="100%" stopColor="#C084FC" stopOpacity={0.0} />
+                  <stop offset="0%" stopColor="#2563EB" stopOpacity={0.35} />
+                  <stop offset="60%" stopColor="#2563EB" stopOpacity={0.08} />
+                  <stop offset="100%" stopColor="#2563EB" stopOpacity={0.0} />
                 </linearGradient>
 
                 {/* Gradient for Liabilities (Rose) */}
@@ -476,8 +514,14 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 tickLine={false}
                 axisLine={false}
                 domain={activeConfig.yDomain || ["auto", "auto"]}
-                tick={{ fill: "#94A3B8", fontSize: 11 }}
+                ticks={activeConfig.ticks}
+                tick={{
+                  fill: "#94A3B8",
+                  fontSize: activeMetric === "education" ? 10.5 : 11,
+                  fontWeight: 500,
+                }}
                 tickFormatter={activeConfig.formatter}
+                width={activeMetric === "education" ? 135 : 60}
                 dx={-4}
               />
 
@@ -509,6 +553,11 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                             {activeConfig.label}
                           </span>
                         </div>
+                        {activeMetric === "education" && (
+                          <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-slate-400">
+                            Certified: <span className="font-medium text-slate-200">{candidate.education}</span>
+                          </div>
+                        )}
                       </div>
                     );
                   }

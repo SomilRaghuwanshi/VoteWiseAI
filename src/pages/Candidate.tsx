@@ -5,11 +5,9 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
-  FileText,
   GraduationCap,
   MapPin,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
 import { GradientButton } from "@/components/GradientButton";
@@ -17,6 +15,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CandidateAISummary } from "@/components/analytics/CandidateAISummary";
 import { CandidateAnalyticsDashboard } from "@/components/analytics/CandidateAnalyticsDashboard";
 import { CANDIDATES, CandidateProfile } from "@/data/candidates";
 import { MOCK_CANDIDATES } from "@/data/mockCandidates";
@@ -75,7 +74,7 @@ export const Candidate: React.FC = () => {
                         {candidate.initials}
                       </div>
                       <div>
-                        <h3 className="font-display text-xl font-semibold text-white group-hover:text-indigo-200">
+                        <h3 className="font-display text-xl font-semibold text-white group-hover:text-sky-200">
                           {candidate.name}
                         </h3>
                         <p className="text-xs text-slate-400">
@@ -90,11 +89,11 @@ export const Candidate: React.FC = () => {
 
                   <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-indigo-400" />
+                      <MapPin className="h-3.5 w-3.5 text-sky-400" />
                       {candidate.constituency}, {candidate.state}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <GraduationCap className="h-3.5 w-3.5 text-violet-400" />
+                      <GraduationCap className="h-3.5 w-3.5 text-blue-400" />
                       {candidate.education}
                     </span>
                   </div>
@@ -128,7 +127,7 @@ export const Candidate: React.FC = () => {
 
                   <Link
                     to={`/candidates/${candidate.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 transition hover:text-white"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 transition hover:text-white"
                   >
                     Open Profile <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
@@ -206,7 +205,7 @@ export const Candidate: React.FC = () => {
           </div>
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
             <span className="text-xs text-slate-400">Attendance</span>
-            <div className="mt-1 font-display text-xl font-bold text-indigo-300">
+            <div className="mt-1 font-display text-xl font-bold text-sky-300">
               {selected.attendanceRate}%
             </div>
           </div>
@@ -228,26 +227,7 @@ export const Candidate: React.FC = () => {
         </TabsList>
 
         <TabsContent value="overview">
-          <GlassCard hoverGlow={false}>
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-indigo-200">
-              <Sparkles className="h-4 w-4 text-indigo-400" />
-              <span>AI Affidavit Brief</span>
-            </div>
-            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-              {selected.aiSummary}
-            </p>
-            <div className="mt-6 space-y-2.5 border-t border-white/[0.07] pt-5">
-              {selected.keyHighlights.map((point) => (
-                <div
-                  key={point}
-                  className="flex items-start gap-2.5 text-sm text-slate-300"
-                >
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
-                  <span>{point}</span>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
+          <CandidateAISummary candidate={selected} />
         </TabsContent>
 
         <TabsContent value="assets">

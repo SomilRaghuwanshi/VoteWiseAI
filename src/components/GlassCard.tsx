@@ -11,12 +11,13 @@ interface GlassCardProps extends HTMLMotionProps<"div"> {
 const paddingMap = {
   none: "",
   sm: "p-4 sm:p-5",
-  md: "p-6 sm:p-7",
-  lg: "p-7 sm:p-9",
+  md: "p-6 sm:p-8",
+  lg: "p-8 sm:p-10",
 };
 
 /**
- * Reusable frosted glass container with subtle specular top edge and optional hover glow.
+ * Enterprise frosted glass card with 24-28px smooth rounded corners,
+ * subtle specular top edge, and soft cerulean blue hover glow.
  */
 export const GlassCard: React.FC<GlassCardProps> = ({
   children,
@@ -28,14 +29,14 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   return (
     <motion.div
       className={cn(
-        "relative overflow-hidden rounded-[22px] glass-surface",
-        hoverGlow && "glass-surface-hover",
+        "relative overflow-hidden rounded-[26px] glass-surface border border-white/[0.08] backdrop-blur-2xl transition-all duration-300",
+        hoverGlow && "glass-surface-hover hover:border-blue-400/35",
         paddingMap[padding],
         className
       )}
       {...props}
     >
-      {/* Subtle top-edge specular gradient line */}
+      {/* Specular top-edge highlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
@@ -44,4 +45,3 @@ export const GlassCard: React.FC<GlassCardProps> = ({
     </motion.div>
   );
 };
-

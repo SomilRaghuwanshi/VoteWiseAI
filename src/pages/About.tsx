@@ -57,7 +57,7 @@ export const About: React.FC = () => {
               transition={{ duration: 0.4, delay: idx * 0.06 }}
             >
               <GlassCard className="h-full">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-indigo-300">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-500/10 text-sky-300 shadow-sm">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="font-display text-xl font-semibold text-white">

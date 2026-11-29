@@ -3,22 +3,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-wide transition-colors",
+  "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium tracking-wide transition-all duration-200",
   {
     variants: {
       variant: {
         default:
-          "border-indigo-400/25 bg-indigo-500/10 text-indigo-200",
-        purple:
-          "border-violet-400/25 bg-violet-500/10 text-violet-200",
+          "border-blue-400/30 bg-blue-500/10 text-blue-200 shadow-[0_0_20px_-5px_rgba(37,99,235,0.3)]",
+        blue:
+          "border-blue-400/35 bg-blue-600/15 text-blue-100 shadow-[0_0_20px_-5px_rgba(37,99,235,0.35)]",
         cyan:
-          "border-cyan-400/25 bg-cyan-500/10 text-cyan-200",
+          "border-cyan-400/30 bg-cyan-500/10 text-cyan-200",
         emerald:
-          "border-emerald-400/25 bg-emerald-500/10 text-emerald-200",
+          "border-emerald-400/30 bg-emerald-500/10 text-emerald-200",
         amber:
-          "border-amber-400/25 bg-amber-500/10 text-amber-200",
+          "border-amber-400/30 bg-amber-500/10 text-amber-200",
         outline:
-          "border-white/15 bg-white/[0.03] text-slate-300",
+          "border-white/12 bg-white/[0.04] text-slate-300 backdrop-blur-md",
       },
     },
     defaultVariants: {
@@ -38,4 +38,3 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
-

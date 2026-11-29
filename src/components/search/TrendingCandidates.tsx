@@ -30,11 +30,11 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
             key={candidate.id}
             to={`/candidate/${candidate.id}`}
             onClick={() => onSelectCandidate?.(candidate)}
-            className="group flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-indigo-400/30 hover:bg-white/[0.06] hover:shadow-sm"
+            className="group flex items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-blue-400/40 hover:bg-white/[0.05] hover:shadow-sm"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               {/* Rank indicator */}
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-[10px] font-bold text-slate-400 group-hover:bg-indigo-500/20 group-hover:text-indigo-300">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-[10px] font-bold text-slate-400 group-hover:bg-blue-600/25 group-hover:text-sky-300">
                 0{idx + 1}
               </span>
 
@@ -49,7 +49,7 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
               </div>
 
               <div className="min-w-0">
-                <div className="truncate text-xs font-semibold text-white group-hover:text-indigo-200">
+                <div className="truncate text-xs font-semibold text-white group-hover:text-sky-200">
                   {candidate.name}
                 </div>
                 <div className="truncate text-[10px] text-slate-400">
@@ -58,7 +58,7 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
               </div>
             </div>
 
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-300" />
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-300" />
           </Link>
         ))}
       </div>
