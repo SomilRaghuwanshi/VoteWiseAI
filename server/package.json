@@ -1,6 +1,9 @@
 {
   "name": "votewise-ai-server",
   "version": "1.0.0",
+  "engines": {
+  "node": "20.x"
+},
   "description": "Backend foundation for VoteWise AI candidate intelligence platform",
   "type": "module",
   "main": "dist/server.js",
