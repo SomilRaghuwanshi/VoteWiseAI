@@ -49,8 +49,8 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
 
   if (isLoading) {
     return (
-      <div className={cn("flex items-center gap-2 px-3 py-4 text-xs text-slate-400", className)}>
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+      <div className={cn("flex items-center gap-2 px-3 py-4 text-xs text-[#5F6388]", className)}>
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4C2FE5]" />
         <span>Loading candidates...</span>
       </div>
     );
@@ -60,8 +60,8 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-        <Flame className="h-3.5 w-3.5 text-amber-400" />
+      <div className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
+        <Flame className="h-3.5 w-3.5 text-[#4C2FE5]" />
         <span>Featured Candidates</span>
       </div>
 
@@ -71,35 +71,28 @@ export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
             key={candidate.id}
             to={`/candidates/${candidate.id}`}
             onClick={() => onSelectCandidate?.(candidate)}
-            className="group flex items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-blue-400/40 hover:bg-white/[0.05] hover:shadow-sm"
+            className="group flex items-center justify-between rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-2.5 transition-all duration-200 hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:shadow-sm"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              {/* Rank indicator */}
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-[10px] font-bold text-slate-400 group-hover:bg-blue-600/25 group-hover:text-sky-300">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#F3F0FF] text-[10px] font-bold text-[#4C2FE5] group-hover:bg-[#4C2FE5] group-hover:text-white">
                 0{idx + 1}
               </span>
 
-              {/* Initials avatar */}
-              <div
-                className={cn(
-                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[10px] font-bold text-white shadow-sm",
-                  candidate.accentGradient
-                )}
-              >
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-[10px] font-bold text-white shadow-sm">
                 {candidate.initials}
               </div>
 
               <div className="min-w-0">
-                <div className="truncate text-xs font-semibold text-white group-hover:text-sky-200">
+                <div className="truncate text-xs font-bold text-[#1A1745] group-hover:text-[#4C2FE5]">
                   {candidate.name}
                 </div>
-                <div className="truncate text-[10px] text-slate-400">
+                <div className="truncate text-[10px] text-[#5F6388]">
                   {candidate.partyShort} · {candidate.constituency}
                 </div>
               </div>
             </div>
 
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-300" />
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5F6388] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#4C2FE5]" />
           </Link>
         ))}
       </div>

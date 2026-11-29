@@ -31,33 +31,33 @@ export const SourcesCard: React.FC<SourcesCardProps> = ({ className }) => {
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1728]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7",
+        "relative overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-[0_8px_30px_rgba(76,47,229,0.06)] backdrop-blur-2xl sm:p-7",
         className
       )}
     >
       {/* Top subtle highlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#6D4EFF]/35 to-transparent"
       />
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9D5FF]/70 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/10 text-sky-300">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="font-display text-base font-semibold text-white sm:text-lg">
+            <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">
               Data Sources & Legal Verification
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#5F6388]">
               Verified public datasets powering side-by-side candidate comparison
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+        <div className="flex items-center gap-2 rounded-full border border-[#22C55E]/30 bg-[#22C55E]/10 px-3 py-1 text-xs font-semibold text-[#16A34A]">
           <Calendar className="h-3.5 w-3.5" />
           <span>Last Verified: November 2024</span>
         </div>
@@ -68,21 +68,21 @@ export const SourcesCard: React.FC<SourcesCardProps> = ({ className }) => {
         {sources.map((src, i) => (
           <div
             key={i}
-            className="flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/15 hover:bg-white/[0.03]"
+            className="flex flex-col justify-between rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] p-4 transition-colors hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/60"
           >
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C2FE5]">
                   <Database className="h-3 w-3" />
                   {src.tag}
                 </span>
-                <ExternalLink className="h-3 w-3 text-slate-500" />
+                <ExternalLink className="h-3 w-3 text-[#5F6388]" />
               </div>
-              <h4 className="text-sm font-semibold text-white">{src.name}</h4>
-              <p className="mt-0.5 text-xs font-medium text-slate-300">
+              <h4 className="text-sm font-semibold text-[#1A1745]">{src.name}</h4>
+              <p className="mt-0.5 text-xs font-medium text-[#1A1745]/80">
                 {src.document}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+              <p className="mt-2 text-xs leading-relaxed text-[#5F6388]">
                 {src.desc}
               </p>
             </div>
@@ -91,10 +91,10 @@ export const SourcesCard: React.FC<SourcesCardProps> = ({ className }) => {
       </div>
 
       {/* Non-partisan Disclaimer */}
-      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-blue-500/25 bg-blue-500/5 p-4 text-xs text-slate-300 sm:items-center">
-        <Info className="h-4 w-4 shrink-0 text-sky-400" />
+      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF]/75 p-4 text-xs text-[#5F6388] sm:items-center">
+        <Info className="h-4 w-4 shrink-0 text-[#4C2FE5]" />
         <p className="leading-relaxed">
-          <strong className="text-white">Non-Partisan Disclaimer: </strong>
+          <strong className="text-[#1A1745]">Non-Partisan Disclaimer: </strong>
           VoteWise AI is an independent, non-partisan candidate intelligence platform.
           Information displayed is synthesized strictly from publicly submitted statutory
           affidavits and verified parliamentary records. VoteWise AI does not endorse,

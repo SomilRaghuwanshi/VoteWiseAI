@@ -15,14 +15,14 @@ interface GradientButtonProps {
 }
 
 const sizeClasses = {
-  sm: "h-9 px-4 text-xs rounded-full",
-  md: "h-11 px-6 text-sm rounded-full",
-  lg: "h-12 px-7 text-[15px] rounded-full",
+  sm: "h-9 px-4 text-xs rounded-[14px]",
+  md: "h-11 px-6 text-sm rounded-[15px]",
+  lg: "h-12 px-7 text-[15px] rounded-[16px]",
 };
 
 /**
- * Ultra-modern rounded pill button with vivid blue gradient and luminous glow,
- * or frosted glass secondary pill.
+ * Large rounded AI SaaS button (14-16px radius) with primary violet gradient
+ * (#4C2FE5 -> #6D4EFF) and soft hover glow, or light lavender secondary pill.
  */
 export const GradientButton: React.FC<GradientButtonProps> = ({
   children,
@@ -36,26 +36,18 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
   external = false,
 }) => {
   const baseClasses = cn(
-    "group relative inline-flex items-center justify-center gap-2.5 font-medium tracking-tight transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 hover:scale-[1.02] active:scale-[0.98]",
+    "group relative inline-flex items-center justify-center gap-2.5 font-semibold tracking-tight transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]/40 hover:scale-[1.02] active:scale-[0.98]",
     sizeClasses[size],
     variant === "primary"
-      ? "bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#3B82F6] text-white shadow-[0_10px_32px_-6px_rgba(37,99,235,0.65)] hover:shadow-[0_16px_45px_-4px_rgba(37,99,235,0.85)] hover:brightness-110"
-      : "border border-white/12 bg-white/[0.04] text-slate-100 backdrop-blur-xl hover:border-blue-400/50 hover:bg-white/[0.08] hover:text-white shadow-sm",
+      ? "bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] hover:bg-[linear-gradient(135deg,#4026CC,#5D40F0)] text-white shadow-[0_10px_28px_-6px_rgba(76,47,229,0.45)] hover:shadow-[0_14px_34px_-6px_rgba(76,47,229,0.6)]"
+      : "border border-[#D9D5FF] bg-white/95 text-[#1A1745] backdrop-blur-xl hover:border-[#8B6CFF] hover:bg-[#F3F0FF] shadow-[0_4px_14px_rgba(26,23,69,0.04)]",
     className
   );
 
   const innerContent = (
-    <>
-      {variant === "primary" && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-t from-transparent via-white/10 to-white/25 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        />
-      )}
-      <span className="relative z-10 inline-flex items-center gap-2">
-        {children}
-      </span>
-    </>
+    <span className="relative z-10 inline-flex items-center gap-2">
+      {children}
+    </span>
   );
 
   if (to) {

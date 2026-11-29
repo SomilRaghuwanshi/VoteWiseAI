@@ -117,10 +117,10 @@ export const Home: React.FC = () => {
     <div className="pb-28">
       {/* 1. CINEMATIC HERO SECTION */}
       <section className="relative min-h-[calc(100vh-72px)] flex flex-col justify-center overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16 lg:pt-20">
-        {/* Soft architectural curved light backdrop */}
+        {/* Soft architectural lavender backdrop */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 right-[-10%] h-[600px] w-[900px] rounded-[100%] bg-gradient-to-b from-blue-500/10 via-sky-400/[0.05] to-transparent blur-3xl"
+          className="pointer-events-none absolute -top-40 right-[-10%] h-[600px] w-[900px] rounded-[100%] bg-gradient-to-b from-[#6D4EFF]/15 via-[#8B6CFF]/10 to-transparent blur-3xl"
         />
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
@@ -132,23 +132,23 @@ export const Home: React.FC = () => {
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6 z-10"
             >
-              {/* Eyebrow inspired by "ACTIVATE THE POWER OF IMAGINEONE®" */}
+              {/* Eyebrow */}
               <div className="mb-6">
-                <Badge variant="blue" className="gap-2 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-sky-200">
-                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                  <span>Activate the Power of VoteWise Intelligence</span>
+                <Badge variant="blue" className="gap-2 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#4C2FE5]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#6D4EFF]" />
+                  <span>Activate VoteWise Intelligence</span>
                 </Badge>
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[62px]">
+              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1A1745] sm:text-5xl lg:text-[60px]">
                 Understand Candidates{" "}
                 <span className="text-gradient-accent block sm:inline">
                   Beyond Manifestos.
                 </span>
               </h1>
 
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                Empower your vote with VoteWise's intuitive, full-spectrum candidate
+              <p className="mt-6 max-w-xl text-base font-normal leading-relaxed text-[#5F6388] sm:text-lg">
+                Empower your vote with VoteWise&apos;s intuitive, full-spectrum candidate
                 intelligence system—synthesizing sworn election affidavits, asset
                 declarations, and judicial records with unprecedented clarity.
               </p>
@@ -160,37 +160,37 @@ export const Home: React.FC = () => {
                 </GradientButton>
 
                 <GradientButton href="#search" size="lg" variant="secondary">
-                  <Compass className="h-4 w-4 text-sky-400" />
+                  <Compass className="h-4 w-4 text-[#4C2FE5]" />
                   <span>Explore Disclosures</span>
                 </GradientButton>
               </div>
 
               {/* Minimal trust micro-row */}
-              <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.07] pt-6 text-xs text-slate-400">
+              <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#D9D5FF] pt-6 text-xs font-medium text-[#5F6388]">
                 <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
                   Form-26 Public Filings
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
+                  <span className="h-2 w-2 rounded-full bg-[#4C2FE5]" />
                   Non-Partisan Verified
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_#3B82F6]" />
+                  <span className="h-2 w-2 rounded-full bg-[#6D4EFF]" />
                   Source-Linked Metrics
                 </span>
               </div>
             </motion.div>
 
-            {/* Right 3D AI Sphere + Floating Glass Mockup */}
+            {/* Right Election AI Hub Mockup */}
             <div className="lg:col-span-6 relative">
               <HeroMockup />
 
-              {/* Floating quick pills inspired by "SCHEDULE A DEMO" / "CONTACT US" from reference */}
+              {/* Floating quick pills */}
               <div className="hidden sm:flex flex-col gap-2.5 absolute -bottom-6 right-2 z-30">
                 <Link
                   to="/candidates"
-                  className="group flex items-center gap-2 rounded-full border border-sky-400/30 bg-gradient-to-r from-blue-600/90 to-blue-700/90 px-4 py-2 text-xs font-semibold text-white shadow-pill-glow backdrop-blur-xl transition-all duration-300 hover:scale-105 hover:border-sky-300 hover:brightness-110"
+                  className="group flex items-center gap-2 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_25px_-6px_rgba(76,47,229,0.5)] transition-all duration-300 hover:scale-105 hover:brightness-105"
                 >
                   <div className="flex h-4 w-4 items-center justify-center rounded-full bg-white/20">
                     <Search className="h-2.5 w-2.5 text-white" />
@@ -200,9 +200,9 @@ export const Home: React.FC = () => {
 
                 <Link
                   to="/compare"
-                  className="flex items-center gap-2 rounded-full border border-white/15 bg-[#0B1728]/85 px-4 py-2 text-xs font-medium text-slate-200 shadow-glass backdrop-blur-xl transition-all duration-300 hover:border-blue-400/40 hover:bg-white/[0.08] hover:text-white"
+                  className="flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white/95 px-4 py-2 text-xs font-semibold text-[#1A1745] shadow-glass backdrop-blur-xl transition-all duration-300 hover:border-[#8B6CFF] hover:bg-[#F3F0FF]"
                 >
-                  <Users className="h-3.5 w-3.5 text-sky-400" />
+                  <Users className="h-3.5 w-3.5 text-[#4C2FE5]" />
                   <span>Side-by-Side Compare</span>
                 </Link>
               </div>
@@ -268,16 +268,16 @@ export const Home: React.FC = () => {
             <GlassCard
               padding="lg"
               hoverGlow={false}
-              className="relative overflow-hidden rounded-[30px] border-white/10 bg-[#0B1728]/80 backdrop-blur-2xl"
+              className="relative overflow-hidden rounded-[24px] border-[#D9D5FF] bg-white/95 backdrop-blur-xl"
             >
-              {/* Soft background glow */}
+              {/* Soft lavender glow */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-0 h-40 w-3/4 -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-600/20 via-sky-400/25 to-blue-500/20 blur-3xl"
+                className="pointer-events-none absolute left-1/2 top-0 h-40 w-3/4 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#6D4EFF]/10 via-[#8B6CFF]/15 to-[#4C2FE5]/10 blur-3xl"
               />
 
               {statsError && (
-                <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-300">
+                <div className="mb-6 rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-4 py-2 text-center text-xs font-medium text-[#DC2626]">
                   {statsError}
                 </div>
               )}
@@ -287,10 +287,10 @@ export const Home: React.FC = () => {
                   <div
                     key={stat.id}
                     className={`flex flex-col items-center text-center ${
-                      idx !== 0 ? "md:border-l md:border-white/[0.08]" : ""
+                      idx !== 0 ? "md:border-l md:border-[#D9D5FF]" : ""
                     }`}
                   >
-                    <div className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[44px]">
+                    <div className="font-display text-3xl font-extrabold tracking-tight text-[#4C2FE5] sm:text-4xl lg:text-[44px]">
                       <span className="text-gradient">
                         {isStatsLoading ? (
                           <span className="animate-pulse opacity-60">—</span>
@@ -302,10 +302,10 @@ export const Home: React.FC = () => {
                         )}
                       </span>
                     </div>
-                    <div className="mt-2 text-sm font-semibold text-sky-200">
+                    <div className="mt-2 text-sm font-bold text-[#1A1745]">
                       {stat.label}
                     </div>
-                    <div className="mt-1 text-xs text-slate-400">
+                    <div className="mt-1 text-xs text-[#5F6388]">
                       {stat.sublabel}
                     </div>
                   </div>
@@ -319,19 +319,19 @@ export const Home: React.FC = () => {
       {/* 5. MINIMAL BOTTOM CTA */}
       <section className="pt-10 sm:pt-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <GlassCard className="relative overflow-hidden rounded-[32px] p-8 text-center sm:p-14 border-blue-500/20 bg-gradient-to-br from-[#0B1728]/95 via-[#07111F]/90 to-blue-950/40">
+          <GlassCard className="relative overflow-hidden rounded-[24px] p-8 text-center sm:p-14 border-[#D9D5FF] bg-white/95">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 left-1/2 h-52 w-[480px] -translate-x-1/2 rounded-full bg-blue-500/30 blur-3xl"
+              className="pointer-events-none absolute -bottom-24 left-1/2 h-52 w-[480px] -translate-x-1/2 rounded-full bg-[#6D4EFF]/20 blur-3xl"
             />
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-sky-200">
-              <FileCheck2 className="h-3.5 w-3.5 text-sky-400" />
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-3.5 py-1 text-xs font-semibold text-[#4C2FE5]">
+              <FileCheck2 className="h-3.5 w-3.5 text-[#22C55E]" />
               <span>100% Non-Partisan · Grounded in Public Affidavits</span>
             </div>
-            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl lg:text-4xl">
+            <h2 className="font-display text-2xl font-bold text-[#1A1745] sm:text-3xl lg:text-4xl">
               Ready to evaluate candidates side by side?
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5F6388] sm:text-base">
               Launch an instant AI comparison or search verified candidate
               affidavit profiles across constituencies before you cast your ballot.
             </p>

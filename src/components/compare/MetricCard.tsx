@@ -48,16 +48,16 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   return (
     <div
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0B1728]/85 p-5 backdrop-blur-xl transition-all duration-300 hover:border-blue-400/35 hover:bg-[#0E1E34]",
+        "group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-[0_8px_30px_rgba(76,47,229,0.06)] backdrop-blur-xl transition-all duration-300 hover:border-[#8B6CFF] hover:shadow-[0_14px_34px_rgba(76,47,229,0.12)]",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between text-xs text-slate-400">
-        <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-300">
+      <div className="flex items-center justify-between text-xs text-[#5F6388]">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5F6388]">
           {label}
         </span>
-        <div className="flex h-7 w-7 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/10 text-sky-300">
+        <div className="flex h-7 w-7 items-center justify-center rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
           <Icon className="h-3.5 w-3.5" />
         </div>
       </div>
@@ -69,21 +69,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           className={cn(
             "rounded-xl border p-2.5 transition-colors",
             edge === "A"
-              ? "border-blue-400/30 bg-blue-600/15"
-              : "border-white/[0.04] bg-white/[0.02]"
+              ? "border-[#4C2FE5]/35 bg-[#F3F0FF]"
+              : "border-[#D9D5FF]/60 bg-[#FAFAFF]"
           )}
         >
-          <div className="truncate text-[10px] text-slate-400" title={nameA}>
+          <div className="truncate text-[10px] text-[#5F6388]" title={nameA}>
             {nameA.split(" ")[0]}
           </div>
           <div
             className={cn(
               "mt-1 font-display text-base font-bold tracking-tight sm:text-lg",
-              edge === "A" ? "text-white" : "text-slate-300"
+              edge === "A" ? "text-[#4C2FE5]" : "text-[#1A1745]"
             )}
           >
             {valA}
-            {unit && <span className="ml-0.5 text-xs font-normal text-slate-400">{unit}</span>}
+            {unit && <span className="ml-0.5 text-xs font-normal text-[#5F6388]">{unit}</span>}
           </div>
         </div>
 
@@ -92,21 +92,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           className={cn(
             "rounded-xl border p-2.5 transition-colors",
             edge === "B"
-              ? "border-sky-400/30 bg-sky-500/15"
-              : "border-white/[0.04] bg-white/[0.02]"
+              ? "border-[#6D4EFF]/35 bg-[#F3F0FF]"
+              : "border-[#D9D5FF]/60 bg-[#FAFAFF]"
           )}
         >
-          <div className="truncate text-[10px] text-slate-400" title={nameB}>
+          <div className="truncate text-[10px] text-[#5F6388]" title={nameB}>
             {nameB.split(" ")[0]}
           </div>
           <div
             className={cn(
               "mt-1 font-display text-base font-bold tracking-tight sm:text-lg",
-              edge === "B" ? "text-white" : "text-slate-300"
+              edge === "B" ? "text-[#6D4EFF]" : "text-[#1A1745]"
             )}
           >
             {valB}
-            {unit && <span className="ml-0.5 text-xs font-normal text-slate-400">{unit}</span>}
+            {unit && <span className="ml-0.5 text-xs font-normal text-[#5F6388]">{unit}</span>}
           </div>
         </div>
       </div>
@@ -114,19 +114,19 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       {/* Comparative Ratio Bar */}
       {hasNumeric && total > 0 && (
         <div className="space-y-1">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06] flex">
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#F3F0FF]">
             <div
               style={{ width: `${pctA}%` }}
-              className="h-full bg-blue-600 transition-all duration-500"
+              className="h-full bg-[#4C2FE5] transition-all duration-500"
               title={`${nameA}: ${pctA}%`}
             />
             <div
               style={{ width: `${100 - pctA}%` }}
-              className="h-full bg-sky-400 transition-all duration-500"
+              className="h-full bg-[#8B6CFF] transition-all duration-500"
               title={`${nameB}: ${100 - pctA}%`}
             />
           </div>
-          <div className="flex justify-between text-[10px] text-slate-500">
+          <div className="flex justify-between text-[10px] text-[#5F6388]">
             <span>{pctA}%</span>
             <span>{100 - pctA}%</span>
           </div>

@@ -37,7 +37,7 @@ New Candidates Created:     ${formatNum(summary.newCandidatesCreated)}
 New Elections Created:      ${formatNum(summary.newElectionsCreated)}
 ------------------------------------------------------------------------
 Elapsed Time:           ${summary.elapsedSeconds}s
-Throughput:             ${Math.round(summary.totalRowsRead / (summary.elapsedSeconds || 1))} rows/sec
+Throughput:             ${Math.round(summary.totalRowsRead / (summary.elapsedSeconds || 1)).toLocaleString()} rows/sec
 Status:                 SUCCESS
 ========================================================================
 `);
@@ -46,12 +46,14 @@ Status:                 SUCCESS
 async function run(): Promise<void> {
   printBanner();
 
-  // Parse optional CLI arguments
   const args = process.argv.slice(2);
   let targetFile = path.resolve(__dirname, "../../data/raw/tcpd-election-results.csv");
   let maxRows: number | undefined;
   let batchSize = 500;
+  let logInterval = 100;
   let dryRun = false;
+  let resume = false;
+  let resetCheckpoint = false;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--file" && args[i + 1]) {
@@ -63,13 +65,19 @@ async function run(): Promise<void> {
     } else if (args[i] === "--batch-size" && args[i + 1]) {
       batchSize = parseInt(args[i + 1], 10);
       i++;
+    } else if (args[i] === "--log-interval" && args[i + 1]) {
+      logInterval = parseInt(args[i + 1], 10);
+      i++;
     } else if (args[i] === "--dry-run" || args[i] === "--validate") {
       dryRun = true;
+    } else if (args[i] === "--resume") {
+      resume = true;
+    } else if (args[i] === "--reset-checkpoint") {
+      resetCheckpoint = true;
     }
   }
 
   if (!fs.existsSync(targetFile)) {
-    // If specific file not found, search in server/data/raw for any .csv
     const rawDir = path.resolve(__dirname, "../../data/raw");
     const files = fs.readdirSync(rawDir).filter((f) => f.endsWith(".csv"));
     if (files.length > 0) {
@@ -84,6 +92,8 @@ async function run(): Promise<void> {
   logger.info(`Using dataset: ${targetFile}`);
   if (maxRows) logger.info(`Import limit set to: ${maxRows.toLocaleString()} rows`);
   logger.info(`Batch size: ${batchSize}`);
+  logger.info(`Progress interval: every ${logInterval} rows`);
+  if (resume) logger.info("Mode: RESUME from last checkpoint enabled");
   if (dryRun) logger.info(`Execution mode: DRY-RUN (Database writes skipped)`);
 
   try {
@@ -91,8 +101,10 @@ async function run(): Promise<void> {
       filePath: targetFile,
       batchSize,
       maxRows,
-      logInterval: 5000,
+      logInterval,
       dryRun,
+      resume,
+      resetCheckpoint,
     });
 
     printSummary(summary);

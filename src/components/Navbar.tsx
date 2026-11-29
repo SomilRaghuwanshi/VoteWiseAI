@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Github, Menu, Sparkles, X } from "lucide-react";
+import logoMarkImg from "@/assets/logo-mark.png";
 import { cn } from "@/lib/utils";
-import logoImg from "@/assets/logo.png";
 
 const navItems = [
   { label: "Home", to: "/" },
@@ -13,30 +13,32 @@ const navItems = [
 ];
 
 /**
- * Transparent glass navbar with VoteWise AI branding, rounded navigation pills,
- * minimal icons, and smooth hover animations.
+ * Floating semi-transparent white navbar with blur background and sticky scroll behavior.
  */
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#07111F]/75 backdrop-blur-2xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-[76px] sm:px-6 lg:px-8">
+    <header className="sticky top-3 z-50 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between rounded-2xl border border-[#D9D5FF]/90 bg-white/80 px-4 shadow-[0_8px_30px_rgba(76,47,229,0.08)] backdrop-blur-xl sm:h-[72px] sm:px-6">
         {/* Brand Logo */}
         <Link
           to="/"
-          className="group flex items-center focus-visible:outline-none"
+          className="group flex items-center gap-2.5 focus-visible:outline-none"
           aria-label="VoteWise AI Home"
         >
           <img
-            src={logoImg}
+            src={logoMarkImg}
             alt="VoteWise AI"
-            className="h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-9"
+            className="h-8 w-8 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9"
           />
+          <span className="font-display text-lg font-extrabold tracking-tight text-[#1A1745] sm:text-xl">
+            VoteWise <span className="text-[#4C2FE5]">AI</span>
+          </span>
         </Link>
 
-        {/* Desktop Links (Pill Style) */}
-        <nav className="hidden items-center gap-1.5 md:flex rounded-full border border-white/[0.06] bg-white/[0.02] p-1 backdrop-blur-xl">
+        {/* Desktop Links */}
+        <nav className="hidden items-center gap-1.5 md:flex">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -44,10 +46,10 @@ export const Navbar: React.FC = () => {
               end={item.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200",
+                  "rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-blue-600/20 text-white border border-blue-400/40 shadow-[0_0_15px_-3px_rgba(37,99,235,0.4)]"
-                    : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                    ? "bg-[#F3F0FF] text-[#4C2FE5] font-semibold border border-[#D9D5FF]"
+                    : "text-[#5F6388] hover:bg-[#F3F0FF]/70 hover:text-[#1A1745]"
                 )
               }
             >
@@ -56,31 +58,34 @@ export const Navbar: React.FC = () => {
           ))}
         </nav>
 
-        {/* Right Action: GitHub Pill Button + Mobile Drawer Toggle */}
-        <div className="flex items-center gap-3">
-          <Link
-            to="/compare"
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-blue-600/20 px-3.5 py-1.5 text-xs font-semibold text-sky-200 transition-all duration-300 hover:bg-blue-600/35 hover:border-sky-300 hover:text-white shadow-[0_0_20px_-5px_rgba(37,99,235,0.4)]"
-          >
-            <Sparkles className="h-3 w-3 text-sky-300" />
-            <span>Launch Engine</span>
-          </Link>
-
+        {/* Right Actions */}
+        <div className="flex items-center gap-2.5">
           <a
             href="https://github.com/SomilRaghuwanshi"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-200 transition-all duration-300 hover:border-blue-400/50 hover:bg-white/[0.08] hover:text-white sm:inline-flex shadow-sm"
+            className="hidden items-center gap-1.5 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#5F6388] transition-all duration-200 hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:text-[#1A1745] sm:inline-flex"
           >
-            <Github className="h-3.5 w-3.5" />
+            <Github className="h-3.5 w-3.5 text-[#4C2FE5]" />
             <span>GitHub</span>
           </a>
+
+          <Link
+            to="/compare"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-[14px] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.5)] transition-all duration-200 hover:scale-[1.02] hover:brightness-105"
+            style={{
+              background: "linear-gradient(135deg, #4C2FE5, #6D4EFF)",
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Launch Engine</span>
+          </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-200 transition hover:bg-white/[0.08] md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#1A1745] transition hover:bg-[#E8E2FF] md:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -95,9 +100,9 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.22 }}
-            className="overflow-hidden border-t border-white/[0.06] bg-[#07111F]/95 backdrop-blur-2xl md:hidden"
+            className="mx-auto mt-2 max-w-7xl overflow-hidden rounded-2xl border border-[#D9D5FF] bg-white/95 shadow-glass-elevated backdrop-blur-xl md:hidden"
           >
-            <div className="space-y-1.5 px-4 py-5">
+            <div className="space-y-1.5 px-4 py-4">
               {navItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -106,10 +111,10 @@ export const Navbar: React.FC = () => {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      "block rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all",
+                      "block rounded-xl px-4 py-2.5 text-sm font-semibold transition-all",
                       isActive
-                        ? "bg-blue-600/20 text-white border border-blue-400/30"
-                        : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                        ? "bg-[#F3F0FF] text-[#4C2FE5] border border-[#D9D5FF]"
+                        : "text-[#5F6388] hover:bg-[#F3F0FF]/60 hover:text-[#1A1745]"
                     )
                   }
                 >
@@ -117,14 +122,14 @@ export const Navbar: React.FC = () => {
                 </NavLink>
               ))}
 
-              <div className="pt-3">
+              <div className="pt-2">
                 <a
                   href="https://github.com/SomilRaghuwanshi"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-2xl border border-white/12 bg-white/[0.04] py-2.5 text-xs font-semibold text-slate-200"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] py-2.5 text-xs font-semibold text-[#1A1745]"
                 >
-                  <Github className="h-4 w-4" />
+                  <Github className="h-4 w-4 text-[#4C2FE5]" />
                   <span>GitHub Repository</span>
                 </a>
               </div>

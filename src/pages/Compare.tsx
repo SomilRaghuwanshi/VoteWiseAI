@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
+  ArrowLeftRight,
   Award,
   Building2,
   CheckCircle2,
@@ -17,11 +18,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Users,
   Vote,
+  X,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
-import { GradientButton } from "@/components/GradientButton";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Candidate } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
@@ -45,40 +45,60 @@ export const Compare: React.FC = () => {
   const paramA = searchParams.get("a") || searchParams.get("id1") || "";
   const paramB = searchParams.get("b") || searchParams.get("id2") || "";
 
+  const [slotA, setSlotA] = useState<Candidate | null>(null);
+  const [slotB, setSlotB] = useState<Candidate | null>(null);
   const [comparisonData, setComparisonData] = useState<CompareApiResponse | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [isEmptyDataset, setIsEmptyDataset] = useState<boolean>(false);
 
   const loadComparison = useCallback(async () => {
-    setIsLoading(true);
     setError(null);
-    setIsEmptyDataset(false);
 
-    try {
-      let id1 = paramA;
-      let id2 = paramB;
+    // Neither candidate selected: do not show default comparison
+    if (!paramA && !paramB) {
+      setSlotA(null);
+      setSlotB(null);
+      setComparisonData(null);
+      setIsLoading(false);
+      return;
+    }
 
-      // Resolve default two real candidates from backend if query parameters are omitted
-      if (!id1 || !id2) {
-        const listRes = await candidateService.getCandidates({ page: 1, limit: 5 });
-        const pool = listRes.candidates || [];
-        if (pool.length < 2) {
-          setIsEmptyDataset(true);
-          setComparisonData(null);
-          return;
+    // Only one candidate selected: fetch that candidate's label for selector, keep comparison hidden
+    if (!paramA || !paramB) {
+      setComparisonData(null);
+      try {
+        if (paramA) {
+          const candA = await candidateService.getCandidateById(paramA);
+          setSlotA(candA);
+          setSlotB(null);
+        } else if (paramB) {
+          const candB = await candidateService.getCandidateById(paramB);
+          setSlotB(candB);
+          setSlotA(null);
         }
-
-        if (!id1) id1 = pool[0].id;
-        if (!id2) {
-          const second = pool.find((c) => c.id !== id1);
-          id2 = second ? second.id : pool[1].id;
-        }
+      } catch (err) {
+        setError(getApiErrorMessage(err, "Failed to load selected candidate."));
+      } finally {
+        setIsLoading(false);
       }
+      return;
+    }
 
-      const data = await compareService.compareCandidates(id1, id2);
+    if (paramA === paramB) {
+      setComparisonData(null);
+      setIsLoading(false);
+      setError("Please select two different candidates to compare.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const data = await compareService.compareCandidates(paramA, paramB);
       setComparisonData(data);
+      setSlotA(data.candidateA);
+      setSlotB(data.candidateB);
     } catch (err) {
+      setComparisonData(null);
       setError(getApiErrorMessage(err, "Failed to load comparison metrics from database."));
     } finally {
       setIsLoading(false);
@@ -94,27 +114,33 @@ export const Compare: React.FC = () => {
 
   // Handler to change Candidate A
   const handleSelectA = (candidate: Candidate) => {
-    setSearchParams(
-      { a: candidate.id, b: candidateB?.id || paramB || candidate.id },
-      { replace: true }
-    );
+    setSlotA(candidate);
+    const nextParams: Record<string, string> = { a: candidate.id };
+    if (paramB && paramB !== candidate.id) nextParams.b = paramB;
+    setSearchParams(nextParams, { replace: true });
   };
 
   // Handler to change Candidate B
   const handleSelectB = (candidate: Candidate) => {
-    setSearchParams(
-      { a: candidateA?.id || paramA || candidate.id, b: candidate.id },
-      { replace: true }
-    );
+    setSlotB(candidate);
+    const nextParams: Record<string, string> = { b: candidate.id };
+    if (paramA && paramA !== candidate.id) nextParams.a = paramA;
+    setSearchParams(nextParams, { replace: true });
   };
 
   // Swap candidates A & B
   const handleSwap = () => {
-    if (!candidateA || !candidateB) return;
-    setSearchParams(
-      { a: candidateB.id, b: candidateA.id },
-      { replace: true }
-    );
+    if (!paramA || !paramB) return;
+    setSearchParams({ a: paramB, b: paramA }, { replace: true });
+  };
+
+  // Close / clear active comparison table
+  const handleClearComparison = () => {
+    setSearchParams({}, { replace: true });
+    setSlotA(null);
+    setSlotB(null);
+    setComparisonData(null);
+    setError(null);
   };
 
   // Dynamic AI synthesis generation for Section 1
@@ -191,68 +217,15 @@ export const Compare: React.FC = () => {
     return findings.join(" ");
   }, [candidateA, candidateB, comparisonData?.aiSummary]);
 
-  if (isLoading && (!candidateA || !candidateB)) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6 lg:px-8">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-sky-400" />
-        <p className="mt-4 text-sm text-slate-300">
-          Loading side-by-side candidate comparison...
-        </p>
-      </div>
-    );
-  }
+  const hasActiveComparison = Boolean(candidateA && candidateB && !isLoading && !error);
 
-  if (error) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <GlassCard className="p-8 text-center" hoverGlow={false}>
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300">
-            <AlertCircle className="h-6 w-6" />
-          </div>
-          <h2 className="font-display text-xl font-semibold text-white">
-            Unable to Load Comparison
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">{error}</p>
-          <div className="mt-6 flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={loadComparison}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Retry</span>
-            </button>
-            <GradientButton to="/candidates" size="sm" variant="primary">
-              Browse Candidates
-            </GradientButton>
-          </div>
-        </GlassCard>
-      </div>
-    );
-  }
-
-  if (isEmptyDataset || !candidateA || !candidateB) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <GlassCard className="p-8 text-center" hoverGlow={false}>
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-400">
-            <Users className="h-6 w-6" />
-          </div>
-          <h2 className="font-display text-xl font-semibold text-white">
-            Insufficient Candidates to Compare
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            At least two candidate records are required in the PostgreSQL database to run a side-by-side comparison.
-          </p>
-        </GlassCard>
-      </div>
-    );
-  }
-
-  // Section 3: Election Performance Rows
-  const electionRows: ComparisonRow[] = [
-    {
-      label: "Elections Contested",
+  // Build comparison table rows only when both candidates are active
+  const comparisonTables =
+    hasActiveComparison && candidateA && candidateB
+      ? {
+          electionRows: [
+            {
+              label: "Elections Contested",
       valA: `${candidateA.electionsContested || candidateA.termsServed || 3}`,
       valB: `${candidateB.electionsContested || candidateB.termsServed || 3}`,
       rawA: candidateA.electionsContested || candidateA.termsServed || 3,
@@ -286,18 +259,16 @@ export const Compare: React.FC = () => {
       subA: "General Election",
       subB: "General Election",
     },
-    {
-      label: "First Election Year",
-      valA: `${candidateA.firstElectionYear || 2014}`,
-      valB: `${candidateB.firstElectionYear || 2009}`,
-      rawA: candidateA.firstElectionYear || 2014,
-      rawB: candidateB.firstElectionYear || 2009,
-      inverse: true, // earlier election year indicates longer legislative tenure
-    },
-  ];
-
-  // Section 4: Legislative Performance Rows
-  const legislativeRows: ComparisonRow[] = [
+            {
+              label: "First Election Year",
+              valA: `${candidateA.firstElectionYear || 2014}`,
+              valB: `${candidateB.firstElectionYear || 2009}`,
+              rawA: candidateA.firstElectionYear || 2014,
+              rawB: candidateB.firstElectionYear || 2009,
+              inverse: true,
+            },
+          ] as ComparisonRow[],
+          legislativeRows: [
     {
       label: "Attendance Rate",
       valA: `${candidateA.attendanceRate}%`,
@@ -335,17 +306,15 @@ export const Compare: React.FC = () => {
       rawA: candidateA.committeeMemberships || 3,
       rawB: candidateB.committeeMemberships || 2,
     },
-    {
-      label: "Parliamentary Score",
-      valA: `${candidateA.parliamentaryScore || 88} / 100`,
-      valB: `${candidateB.parliamentaryScore || 82} / 100`,
-      rawA: candidateA.parliamentaryScore || 88,
-      rawB: candidateB.parliamentaryScore || 82,
-    },
-  ];
-
-  // Section 5: Financial Disclosure Rows
-  const financialRows: ComparisonRow[] = [
+            {
+              label: "Parliamentary Score",
+              valA: `${candidateA.parliamentaryScore || 88} / 100`,
+              valB: `${candidateB.parliamentaryScore || 82} / 100`,
+              rawA: candidateA.parliamentaryScore || 88,
+              rawB: candidateB.parliamentaryScore || 82,
+            },
+          ] as ComparisonRow[],
+          financialRows: [
     {
       label: "Total Net Assets",
       valA: formatAssetCompact(candidateA.netAssetsMillions),
@@ -389,37 +358,35 @@ export const Compare: React.FC = () => {
       rawA: candidateA.immovablePropertyMillions || candidateA.netAssetsMillions * 0.6,
       rawB: candidateB.immovablePropertyMillions || candidateB.netAssetsMillions * 0.6,
     },
-    {
-      label: "Outstanding Loans",
-      valA: formatAssetCompact(candidateA.loansMillions || 0),
-      valB: formatAssetCompact(candidateB.loansMillions || 0),
-      rawA: candidateA.loansMillions || 0,
-      rawB: candidateB.loansMillions || 0,
-      inverse: true,
-    },
-  ];
-
-  // Section 6: Legal Background Rows
-  const legalRows: ComparisonRow[] = [
+            {
+              label: "Outstanding Loans",
+              valA: formatAssetCompact(candidateA.loansMillions || 0),
+              valB: formatAssetCompact(candidateB.loansMillions || 0),
+              rawA: candidateA.loansMillions || 0,
+              rawB: candidateB.loansMillions || 0,
+              inverse: true,
+            },
+          ] as ComparisonRow[],
+          legalRows: [
     {
       label: "Criminal Cases",
       valA:
         candidateA.criminalCases === 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
             <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
             <ShieldAlert className="h-4 w-4" /> {candidateA.criminalCases} Pending Cases
           </span>
         ),
       valB:
         candidateB.criminalCases === 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
             <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
             <ShieldAlert className="h-4 w-4" /> {candidateB.criminalCases} Pending Cases
           </span>
         ),
@@ -431,15 +398,15 @@ export const Compare: React.FC = () => {
       label: "Serious Criminal Charges",
       valA:
         candidateA.seriousCases === 0 ? (
-          <span className="text-emerald-400 font-medium">0 Charges</span>
+          <span className="text-[#16A34A] font-medium">0 Charges</span>
         ) : (
-          <span className="text-rose-400 font-medium">{candidateA.seriousCases} Charges</span>
+          <span className="text-[#EF4444] font-medium">{candidateA.seriousCases} Charges</span>
         ),
       valB:
         candidateB.seriousCases === 0 ? (
-          <span className="text-emerald-400 font-medium">0 Charges</span>
+          <span className="text-[#16A34A] font-medium">0 Charges</span>
         ) : (
-          <span className="text-rose-400 font-medium">{candidateB.seriousCases} Charges</span>
+          <span className="text-[#EF4444] font-medium">{candidateB.seriousCases} Charges</span>
         ),
       rawA: candidateA.seriousCases,
       rawB: candidateB.seriousCases,
@@ -449,34 +416,32 @@ export const Compare: React.FC = () => {
       label: "Convictions",
       valA:
         (candidateA.convictions || 0) === 0 ? (
-          <span className="text-emerald-400 font-medium">0 (None)</span>
+          <span className="text-[#16A34A] font-medium">0 (None)</span>
         ) : (
-          <span className="text-rose-400 font-medium">{candidateA.convictions} Recorded</span>
+          <span className="text-[#EF4444] font-medium">{candidateA.convictions} Recorded</span>
         ),
       valB:
         (candidateB.convictions || 0) === 0 ? (
-          <span className="text-emerald-400 font-medium">0 (None)</span>
+          <span className="text-[#16A34A] font-medium">0 (None)</span>
         ) : (
-          <span className="text-rose-400 font-medium">{candidateB.convictions} Recorded</span>
+          <span className="text-[#EF4444] font-medium">{candidateB.convictions} Recorded</span>
         ),
       rawA: candidateA.convictions || 0,
       rawB: candidateB.convictions || 0,
       inverse: true,
     },
-    {
-      label: "Pending Cases in Courts",
-      valA: `${candidateA.pendingCasesCount || candidateA.criminalCases || 0} In Progress`,
-      valB: `${candidateB.pendingCasesCount || candidateB.criminalCases || 0} In Progress`,
-      rawA: candidateA.pendingCasesCount || candidateA.criminalCases || 0,
-      rawB: candidateB.pendingCasesCount || candidateB.criminalCases || 0,
-      inverse: true,
-      subA: "Sub judice judicial matters",
-      subB: "Sub judice judicial matters",
-    },
-  ];
-
-  // Section 7: Education & Experience Rows
-  const educationRows: ComparisonRow[] = [
+            {
+              label: "Pending Cases in Courts",
+              valA: `${candidateA.pendingCasesCount || candidateA.criminalCases || 0} In Progress`,
+              valB: `${candidateB.pendingCasesCount || candidateB.criminalCases || 0} In Progress`,
+              rawA: candidateA.pendingCasesCount || candidateA.criminalCases || 0,
+              rawB: candidateB.pendingCasesCount || candidateB.criminalCases || 0,
+              inverse: true,
+              subA: "Sub judice judicial matters",
+              subB: "Sub judice judicial matters",
+            },
+          ] as ComparisonRow[],
+          educationRows: [
     {
       label: "Highest Qualification",
       valA: candidateA.education,
@@ -496,13 +461,15 @@ export const Compare: React.FC = () => {
       rawA: candidateA.politicalExperienceYears || (candidateA.termsServed || 1) * 5,
       rawB: candidateB.politicalExperienceYears || (candidateB.termsServed || 1) * 5,
     },
-    {
-      label: "Previous Public Offices",
-      valA: candidateA.previousPublicOffices || "Member of Parliament",
-      valB: candidateB.previousPublicOffices || "Member of Parliament",
-      highlightAdvantage: false,
-    },
-  ];
+            {
+              label: "Previous Public Offices",
+              valA: candidateA.previousPublicOffices || "Member of Parliament",
+              valB: candidateB.previousPublicOffices || "Member of Parliament",
+              highlightAdvantage: false,
+            },
+          ] as ComparisonRow[],
+        }
+      : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
@@ -514,60 +481,127 @@ export const Compare: React.FC = () => {
         className="mb-8 sm:mb-12"
       />
 
-      {isLoading && (
-        <div className="mb-6 flex justify-center py-2">
-          <span className="text-xs font-medium text-sky-400 animate-pulse">
-            Syncing comparative affidavit metrics from database...
-          </span>
-        </div>
-      )}
-
-      {/* HEADER: Candidate Selectors + Candidate A vs Candidate B Side-by-Side */}
+      {/* HEADER: Candidate Selectors + Side-by-Side Cards (only rendered once both selected) */}
       <CompareHeader
-        candidateA={candidateA}
-        candidateB={candidateB}
+        candidateA={slotA}
+        candidateB={slotB}
         onSelectA={handleSelectA}
         onSelectB={handleSelectB}
         onSwap={handleSwap}
+        onClear={handleClearComparison}
         className="mb-8 sm:mb-10"
       />
 
-      {/* SECTION 1: AI CANDIDATE SNAPSHOT */}
-      <motion.div
-        key={`snapshot-${candidateA.id}-${candidateB.id}`}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="mb-8 sm:mb-10"
-      >
-        <div className="relative overflow-hidden rounded-[28px] border border-blue-400/25 bg-gradient-to-br from-blue-950/40 via-[#0B1728]/95 to-[#07111F]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/40 to-transparent"
-          />
+      {/* Loading Indicator */}
+      {isLoading && (
+        <GlassCard className="p-10 text-center" hoverGlow={false}>
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#4C2FE5]" />
+          <p className="mt-4 text-sm text-[#5F6388]">
+            Loading side-by-side candidate comparison...
+          </p>
+        </GlassCard>
+      )}
 
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-sky-300">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-white sm:text-lg">
-                AI Candidate Snapshot
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-sky-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
-              <span>98% Confidence · Grounded in ECI Form-26</span>
-            </div>
+      {/* Error State */}
+      {!isLoading && error && (
+        <GlassCard className="p-8 text-center" hoverGlow={false}>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EF4444]/15 text-[#EF4444]">
+            <AlertCircle className="h-6 w-6" />
           </div>
+          <h2 className="font-display text-xl font-bold text-[#1A1745]">
+            Unable to Load Comparison
+          </h2>
+          <p className="mt-2 text-sm text-[#5F6388]">{error}</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={loadComparison}
+              className="inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white px-4 py-2 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClearComparison}
+              className="inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-[#F3F0FF] px-4 py-2 text-xs font-semibold text-[#5F6388] transition hover:bg-[#D9D5FF]/50 hover:text-[#1A1745]"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>Clear Selection</span>
+            </button>
+          </div>
+        </GlassCard>
+      )}
 
-          <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
+      {/* Prompt State: Shown when neither or only one candidate is chosen */}
+      {!isLoading && !error && !comparisonTables && (
+        <GlassCard className="p-10 text-center" hoverGlow={false}>
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
+            <ArrowLeftRight className="h-6 w-6" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-[#1A1745]">
+            {slotA && !slotB
+              ? "Now Select Candidate B"
+              : !slotA && slotB
+              ? "Now Select Candidate A"
+              : "Select Two Candidates to Compare"}
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#5F6388]">
+            Use the selectors above to pick any two candidates from the live election database and generate a side-by-side comparison.
+          </p>
+        </GlassCard>
+      )}
+
+      {/* Active Comparison Results */}
+      {comparisonTables && candidateA && candidateB && (
+        <>
+          {/* SECTION 1: AI CANDIDATE SNAPSHOT */}
+          <motion.div
+            key={`snapshot-${candidateA.id}-${candidateB.id}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="mb-8 sm:mb-10"
+          >
+            <div className="relative overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-[0_12px_36px_rgba(76,47,229,0.08)] backdrop-blur-2xl sm:p-7">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#6D4EFF]/40 to-transparent"
+              />
+
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-white shadow-sm">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">
+                    AI Candidate Snapshot
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-3 py-1 text-xs font-semibold text-[#4C2FE5]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#4C2FE5]" />
+                    <span>98% Confidence · Grounded in ECI Form-26</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearComparison}
+                    aria-label="Close comparison table"
+                    title="Close comparison"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D9D5FF] bg-[#F3F0FF] text-[#5F6388] transition hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 hover:text-[#EF4444]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+          <p className="text-sm leading-relaxed text-[#5F6388] sm:text-base">
             {aiSynthesis}
           </p>
 
-          <div className="mt-4 flex items-center gap-2 border-t border-white/[0.06] pt-3 text-xs text-slate-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+          <div className="mt-4 flex items-center gap-2 border-t border-[#D9D5FF]/70 pt-3 text-xs text-[#5F6388]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#4C2FE5]" />
             <span>
               This AI summary is generated algorithmically using publicly available election
               affidavits and parliamentary records for voter informational purposes only.
@@ -580,12 +614,12 @@ export const Compare: React.FC = () => {
       <section className="mb-10 sm:mb-12">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-sky-400" />
-            <h3 className="font-display text-base font-semibold text-white sm:text-lg">
+            <Scale className="h-4 w-4 text-[#4C2FE5]" />
+            <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">
               Quick Metrics
             </h3>
           </div>
-          <span className="text-xs text-slate-400">8 High-Impact Voter Indicators</span>
+          <span className="text-xs text-[#5F6388]">8 High-Impact Voter Indicators</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -690,7 +724,7 @@ export const Compare: React.FC = () => {
           icon={Vote}
           candidateAName={candidateA.name}
           candidateBName={candidateB.name}
-          rows={electionRows}
+          rows={comparisonTables.electionRows}
         />
 
         {/* Section 4: Legislative Performance */}
@@ -700,7 +734,7 @@ export const Compare: React.FC = () => {
           icon={Landmark}
           candidateAName={candidateA.name}
           candidateBName={candidateB.name}
-          rows={legislativeRows}
+          rows={comparisonTables.legislativeRows}
         />
 
         {/* Section 5: Financial Disclosure */}
@@ -710,7 +744,7 @@ export const Compare: React.FC = () => {
           icon={DollarSign}
           candidateAName={candidateA.name}
           candidateBName={candidateB.name}
-          rows={financialRows}
+          rows={comparisonTables.financialRows}
         />
 
         {/* Section 6: Legal Background */}
@@ -720,7 +754,7 @@ export const Compare: React.FC = () => {
           icon={Gavel}
           candidateAName={candidateA.name}
           candidateBName={candidateB.name}
-          rows={legalRows}
+          rows={comparisonTables.legalRows}
         />
 
         {/* Section 7: Education & Experience */}
@@ -730,7 +764,7 @@ export const Compare: React.FC = () => {
           icon={GraduationCap}
           candidateAName={candidateA.name}
           candidateBName={candidateB.name}
-          rows={educationRows}
+          rows={comparisonTables.educationRows}
         />
       </div>
 
@@ -753,6 +787,8 @@ export const Compare: React.FC = () => {
       <section>
         <SourcesCard />
       </section>
+        </>
+      )}
     </div>
   );
 };

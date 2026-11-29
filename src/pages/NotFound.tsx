@@ -5,7 +5,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { GradientButton } from "@/components/GradientButton";
 
 /**
- * Clean futuristic 404 fallback page.
+ * Clean light-purple AI SaaS 404 fallback page.
  */
 export const NotFound: React.FC = () => {
   return (
@@ -17,16 +17,16 @@ export const NotFound: React.FC = () => {
         className="w-full"
       >
         <GlassCard className="rounded-[24px] p-8 text-center sm:p-12" hoverGlow={false}>
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-500/10 text-sky-300 shadow-glow">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5] shadow-sm">
             <Compass className="h-7 w-7" />
           </div>
-          <p className="font-display text-sm font-semibold uppercase tracking-widest text-sky-300">
+          <p className="font-display text-sm font-bold uppercase tracking-widest text-[#4C2FE5]">
             Error 404
           </p>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
+          <h1 className="mt-2 font-display text-3xl font-extrabold text-[#1A1745] sm:text-4xl">
             Constituency not found
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5F6388]">
             The page you requested doesn&apos;t exist or has moved. Return to
             the VoteWise AI landing page or compare candidates directly.
           </p>
@@ -44,4 +44,3 @@ export const NotFound: React.FC = () => {
     </div>
   );
 };
-

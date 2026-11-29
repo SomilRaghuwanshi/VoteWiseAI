@@ -23,24 +23,24 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02] px-6 py-10 text-center backdrop-blur-xl sm:py-14",
+        "flex flex-col items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] px-6 py-10 text-center sm:py-14",
         className
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-blue-600/15 via-sky-400/10 to-transparent text-slate-400">
-        <SearchX className="h-6 w-6 text-sky-300" />
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
+        <SearchX className="h-6 w-6" />
       </div>
 
-      <h4 className="mt-4 font-display text-base font-semibold text-white sm:text-lg">
+      <h4 className="mt-4 font-display text-base font-bold text-[#1A1745] sm:text-lg">
         No matching candidate found.
       </h4>
 
-      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-400 sm:text-sm">
+      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#5F6388] sm:text-sm">
         {query ? (
           <>
-            No records matched <span className="font-medium text-slate-200">"{query}"</span>
+            No records matched <span className="font-semibold text-[#1A1745]">"{query}"</span>
             {activeFilter !== "All" && (
-              <> in the <span className="font-medium text-sky-300">{activeFilter}</span> filter</>
+              <> in the <span className="font-semibold text-[#4C2FE5]">{activeFilter}</span> filter</>
             )}. Try checking spelling or searching across another party, constituency, or state.
           </>
         ) : (
@@ -48,13 +48,12 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
         )}
       </p>
 
-      {/* Helpful action buttons */}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         {activeFilter !== "All" && onResetFilter && (
           <button
             type="button"
             onClick={onResetFilter}
-            className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-blue-600/15 px-3.5 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-blue-600/25"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-3.5 py-1.5 text-xs font-semibold text-[#4C2FE5] transition hover:bg-[#E8E2FF]"
           >
             <RotateCcw className="h-3 w-3" />
             Reset to "All" filter
@@ -65,7 +64,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
           <button
             type="button"
             onClick={onClearQuery}
-            className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.08] hover:text-white"
+            className="rounded-xl border border-[#D9D5FF] bg-white px-3 py-1.5 text-xs font-semibold text-[#5F6388] transition hover:bg-[#F3F0FF] hover:text-[#1A1745]"
           >
             Clear search query
           </button>

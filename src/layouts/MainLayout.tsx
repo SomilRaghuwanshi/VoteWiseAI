@@ -7,34 +7,32 @@ interface MainLayoutProps {
 }
 
 /**
- * Root page layout providing the deep midnight navy canvas, ambient volumetric blue glows,
- * architectural light canopy curve (inspired by Imagine Software reference), sticky navigation bar, and footer.
+ * Root page layout featuring the #FAFAFF canvas with a subtle radial purple glow
+ * inspired by modern AI SaaS interfaces, floating navbar, and soft section blending.
  */
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#07111F] text-slate-100 selection:bg-blue-600/30 selection:text-blue-100 overflow-x-hidden">
-      {/* 1. Volumetric sky & deep blue ambient radial gradients */}
+    <div className="relative flex min-h-screen flex-col bg-[#FAFAFF] text-[#1A1745] selection:bg-[#4C2FE5]/15 selection:text-[#4C2FE5] overflow-x-hidden">
+      {/* 1. Primary bottom-left radial purple glow sweeping across #FAFAFF */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-hero-mesh"
+        className="pointer-events-none fixed inset-0 opacity-75"
+        style={{
+          background:
+            "radial-gradient(circle at bottom left, #5B34E8 0%, #6D4EFF 18%, #B6A5FF 45%, #E8E2FF 72%, #FAFAFF 100%)",
+        }}
       />
 
-      {/* 2. Architectural Curved Canopy Backdrop (inspired by the Imagine Software reference image) */}
+      {/* 2. Subtle top-right ambient lavender blend so every section blends seamlessly */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -top-[15%] -left-[10%] h-[750px] w-[130vw] max-w-[1700px] rounded-[100%] border-b border-sky-300/15 bg-gradient-to-b from-sky-400/[0.09] via-blue-600/[0.04] to-transparent blur-2xl"
+        className="pointer-events-none fixed -top-[18%] -right-[10%] h-[680px] w-[780px] rounded-full bg-[#8B6CFF]/15 blur-3xl"
       />
 
-      {/* 3. Subtle ambient cyan/sky light horizon */}
+      {/* 3. Ultra-subtle lavender coordinate grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-[30%] -right-[15%] h-[500px] w-[650px] rounded-full bg-blue-500/[0.06] blur-3xl"
-      />
-
-      {/* 4. Coordinate grid overlay */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-grid-subtle opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_75%)]"
+        className="pointer-events-none fixed inset-0 bg-grid-subtle opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_80%)]"
       />
 
       <Navbar />

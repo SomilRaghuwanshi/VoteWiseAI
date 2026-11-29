@@ -139,32 +139,32 @@ export const StrengthMatrix: React.FC<StrengthMatrixProps> = ({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1728]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7",
+        "relative overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-[0_8px_30px_rgba(76,47,229,0.06)] backdrop-blur-2xl sm:p-7",
         className
       )}
     >
       {/* Top subtle highlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#6D4EFF]/35 to-transparent"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9D5FF]/70 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/20 to-sky-400/20 text-sky-300">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-white shadow-sm">
             <Scale className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="font-display text-base font-semibold text-white sm:text-lg">
+            <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">
               Comparative Strength Matrix
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#5F6388]">
               Objective multidimensional evaluation across five public intelligence pillars
             </p>
           </div>
         </div>
 
-        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-400">
+        <span className="rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-2.5 py-1 text-[11px] font-semibold text-[#4C2FE5]">
           Politically Neutral Diff
         </span>
       </div>
@@ -183,25 +183,25 @@ export const StrengthMatrix: React.FC<StrengthMatrixProps> = ({
           return (
             <div
               key={pillar.title}
-              className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/15 hover:bg-white/[0.035] sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] p-4 transition-colors hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/60 sm:flex-row sm:items-center"
             >
               {/* Title & Icon */}
               <div className="flex items-center gap-3 sm:w-1/3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10 text-sky-300">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-white">
+                  <h4 className="text-sm font-semibold text-[#1A1745]">
                     {pillar.title}
                   </h4>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[#5F6388]">
                     Comparative Dimension
                   </span>
                 </div>
               </div>
 
               {/* Reason description */}
-              <div className="text-xs leading-relaxed text-slate-300 sm:w-1/2">
+              <div className="text-xs leading-relaxed text-[#5F6388] sm:w-1/2">
                 {pillar.reason}
               </div>
 
@@ -211,10 +211,10 @@ export const StrengthMatrix: React.FC<StrengthMatrixProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
                     pillar.lead === "A"
-                      ? "border border-blue-400/30 bg-blue-600/15 text-sky-200"
+                      ? "border border-[#4C2FE5]/30 bg-[#F3F0FF] text-[#4C2FE5]"
                       : pillar.lead === "B"
-                      ? "border border-sky-400/30 bg-sky-500/15 text-sky-200"
-                      : "border border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
+                      ? "border border-[#6D4EFF]/30 bg-[#F3F0FF] text-[#6D4EFF]"
+                      : "border border-[#22C55E]/30 bg-[#22C55E]/10 text-[#16A34A]"
                   )}
                 >
                   <Check className="h-3 w-3 stroke-[3]" />

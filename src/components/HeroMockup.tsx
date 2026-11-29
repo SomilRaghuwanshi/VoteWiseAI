@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  BarChart3,
   CheckCircle2,
-  Scale,
+  Globe,
+  Network,
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
 import { candidateService } from "@/services/candidate.service";
@@ -14,8 +15,8 @@ import { Candidate } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
 
 /**
- * Cinematic 3D AI Orb + Floating Glass Dashboard Mockup inspired by high-end
- * enterprise healthcare-tech and futuristic AI interfaces.
+ * Election-inspired AI Intelligence Hub featuring an interactive AI Globe & Network node,
+ * floating India election statistics, live candidate cards, and mini analytics charts.
  */
 export const HeroMockup: React.FC = () => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -44,87 +45,86 @@ export const HeroMockup: React.FC = () => {
 
   return (
     <div className="relative mx-auto w-full max-w-[620px]">
-      {/* 1. Volumetric ambient cyan-blue lighting halo */}
+      {/* 1. Soft Lavender Radial Halo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-8 rounded-full bg-gradient-to-tr from-blue-600/30 via-sky-400/20 to-blue-800/20 blur-3xl"
+        className="pointer-events-none absolute -inset-6 rounded-full bg-gradient-to-tr from-[#6D4EFF]/25 via-[#8B6CFF]/20 to-[#E8E2FF]/40 blur-3xl"
       />
 
-      {/* 2. Floating Futuristic 3D AI Sphere / Core */}
+      {/* 2. Floating AI Globe & India Election Network Visualization Badge */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.85, y: -20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-20 mb-[-42px] flex justify-center"
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-20 mb-[-26px] flex items-center justify-center gap-3 px-2"
       >
-        <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="group relative cursor-pointer"
+        <motion.button
+          type="button"
           onClick={() => setActivated((prev) => !prev)}
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+          className="group flex items-center gap-3 rounded-2xl border border-[#D9D5FF] bg-white/95 px-4 py-2.5 shadow-[0_14px_35px_-8px_rgba(76,47,229,0.22)] backdrop-blur-xl transition-all hover:border-[#8B6CFF]"
         >
-          {/* Outer glow ring */}
-          <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-blue-600/50 via-sky-400/40 to-blue-700/50 blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-500" />
-
-          {/* 3D Glossy Metallic Sphere */}
-          <div className="relative flex h-36 w-36 sm:h-44 sm:w-44 items-center justify-center rounded-full border border-blue-400/30 bg-gradient-to-br from-[#0B1728] via-[#050D19] to-[#02060D] p-3 shadow-[0_25px_60px_-10px_rgba(29,78,216,0.6),inset_0_0_35px_rgba(96,165,250,0.35)] transition-transform duration-500 group-hover:scale-105">
-            {/* Curved specular highlight on top */}
-            <div className="pointer-events-none absolute inset-2 rounded-full orb-reflection opacity-90" />
-
-            {/* Inner electric blue core */}
-            <div
-              className={`relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border border-sky-400/40 bg-gradient-to-b from-blue-600/40 via-blue-900/60 to-[#07111F] shadow-[inset_0_0_25px_rgba(96,165,250,0.8)] transition-all duration-500 ${
-                activated ? "shadow-[0_0_40px_rgba(96,165,250,0.8)]" : "opacity-70"
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-white shadow-sm">
+            <Globe className="h-5 w-5" />
+            <span
+              className={`absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white ${
+                activated ? "bg-[#22C55E]" : "bg-[#5F6388]"
               }`}
-            >
-              {/* Central Glowing Switch Pill */}
-              <div className="flex flex-col items-center justify-center">
-                <div className="flex items-center gap-1.5 rounded-full border border-sky-300/60 bg-blue-600/30 px-3 py-1 shadow-glow transition-all duration-300 group-hover:bg-blue-500/40">
-                  <div
-                    className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
-                      activated
-                        ? "bg-sky-300 shadow-[0_0_8px_#60A5FA]"
-                        : "bg-slate-500"
-                    }`}
-                  />
-                  <Zap className="h-3 w-3 text-sky-200" />
-                </div>
-                <span className="mt-1.5 text-[9px] sm:text-[10px] font-bold tracking-widest text-white uppercase drop-shadow">
-                  {activated ? "ACTIVATE VOTEWISE" : "STANDBY"}
-                </span>
-              </div>
+            />
+          </div>
+          <div className="text-left">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4C2FE5]">
+              <Network className="h-3 w-3" />
+              <span>India Election AI Network</span>
             </div>
+            <div className="text-xs font-medium text-[#5F6388]">
+              {activated ? "Real-Time Affidavit Graph Active" : "Standby Mode"}
+            </div>
+          </div>
+        </motion.button>
+
+        {/* Floating Stat Pill */}
+        <motion.div
+          animate={{ y: [0, 5, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+          className="hidden sm:flex items-center gap-2 rounded-2xl border border-[#D9D5FF] bg-white/95 px-3.5 py-2.5 shadow-[0_12px_30px_-8px_rgba(76,47,229,0.16)] backdrop-blur-xl"
+        >
+          <BarChart3 className="h-4 w-4 text-[#6D4EFF]" />
+          <div className="text-left">
+            <div className="text-xs font-bold text-[#1A1745]">543+ Seats</div>
+            <div className="text-[10px] text-[#5F6388]">TCPD & Form-26</div>
           </div>
         </motion.div>
       </motion.div>
 
       {/* 3. Main Floating Glass Dashboard Card */}
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
       >
         <motion.div
-          animate={{ y: [0, -6, 0] }}
+          animate={{ y: [0, -5, 0] }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
         >
           <GlassCard
             padding="sm"
             hoverGlow={false}
-            className="rounded-[28px] border-white/[0.1] bg-[#0B1728]/85 pt-12 p-4 shadow-[0_30px_90px_-20px_rgba(7,17,31,0.95)] sm:p-6 sm:pt-14 backdrop-blur-2xl"
+            className="rounded-[24px] border-[#D9D5FF] bg-white/95 pt-10 p-4 shadow-[0_24px_60px_-16px_rgba(76,47,229,0.16)] sm:p-6 sm:pt-11 backdrop-blur-2xl"
           >
             {/* Top Bar */}
-            <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-[#D9D5FF]/70 pb-3">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-500/80 shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-sky-400/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-400/80" />
-                <span className="ml-2 text-xs font-medium text-slate-300">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#4C2FE5]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#6D4EFF]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#8B6CFF]" />
+                <span className="ml-2 text-xs font-semibold text-[#5F6388]">
                   {primary ? `${primary.constituency} · Live Affidavit Diff` : "Live TCPD Affidavit Diff"}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-medium text-sky-200">
-                <ShieldCheck className="h-3 w-3 text-sky-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22C55E]/30 bg-[#22C55E]/10 px-3 py-0.5 text-[11px] font-semibold text-[#15803D]">
+                <ShieldCheck className="h-3 w-3 text-[#22C55E]" />
                 Verified ECI Filing
               </span>
             </div>
@@ -132,48 +132,48 @@ export const HeroMockup: React.FC = () => {
             {/* Candidate Cards Row */}
             {candidates.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {[primary, secondary].filter(Boolean).map((candidate, idx) => (
+                {[primary, secondary].filter(Boolean).map((candidate) => (
                   <div
                     key={candidate.id}
-                    className="rounded-[22px] border border-white/[0.08] bg-white/[0.025] p-4 transition-all duration-300 hover:border-blue-400/40 hover:bg-white/[0.04]"
+                    className="rounded-[20px] border border-[#D9D5FF] bg-[#FAFAFF] p-4 transition-all duration-300 hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/70"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 text-xs font-bold text-white shadow-md">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-xs font-bold text-white shadow-sm">
                           {candidate.initials}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">
+                          <p className="truncate text-sm font-bold text-[#1A1745]">
                             {candidate.name}
                           </p>
-                          <p className="truncate text-[11px] text-slate-400">
+                          <p className="truncate text-[11px] text-[#5F6388]">
                             {candidate.partyShort} · {candidate.education.split(",")[0]}
                           </p>
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full border border-blue-400/30 bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                      <span className="shrink-0 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#4C2FE5]">
                         {candidate.affidavitScore}/100
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-2.5 text-xs">
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#D9D5FF]/60 pt-2.5 text-xs">
                       <div>
-                        <span className="block text-[10px] uppercase tracking-wider text-slate-500">
+                        <span className="block text-[10px] font-medium uppercase tracking-wider text-[#5F6388]">
                           Net Assets
                         </span>
-                        <span className="font-semibold text-slate-100">
+                        <span className="font-bold text-[#1A1745]">
                           {formatAssetCompact(candidate.netAssetsMillions)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[10px] uppercase tracking-wider text-slate-500">
+                        <span className="block text-[10px] font-medium uppercase tracking-wider text-[#5F6388]">
                           Cases
                         </span>
                         <span
                           className={
-                            idx === 0 && candidate.criminalCases === 0
-                              ? "font-semibold text-emerald-400"
-                              : "font-semibold text-amber-300"
+                            candidate.criminalCases === 0
+                              ? "font-bold text-[#22C55E]"
+                              : "font-bold text-[#EF4444]"
                           }
                         >
                           {candidate.criminalCases} Pending
@@ -188,29 +188,29 @@ export const HeroMockup: React.FC = () => {
                 {[0, 1].map((slot) => (
                   <div
                     key={slot}
-                    className="h-28 animate-pulse rounded-[22px] border border-white/[0.06] bg-white/[0.02] p-4"
+                    className="h-28 animate-pulse rounded-[20px] border border-[#D9D5FF] bg-[#F3F0FF]/60 p-4"
                   />
                 ))}
               </div>
             )}
 
             {/* AI Summary Panel */}
-            <div className="mt-3.5 rounded-[22px] border border-blue-400/25 bg-gradient-to-br from-blue-600/[0.12] via-blue-900/[0.08] to-transparent p-4">
+            <div className="mt-3.5 rounded-[20px] border border-[#D9D5FF] bg-[#F3F0FF]/80 p-4">
               <div className="mb-1.5 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-200">
-                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#4C2FE5]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#6D4EFF]" />
                   <span>AI Disclosure Intelligence</span>
                 </div>
-                <span className="text-[10px] text-slate-400">Form-26 · Official Data</span>
+                <span className="text-[10px] font-medium text-[#5F6388]">Form-26 · Official Data</span>
               </div>
-              <p className="text-xs leading-relaxed text-slate-300">
+              <p className="text-xs leading-relaxed text-[#1A1745]">
                 {primary && secondary ? (
                   <>
-                    <span className="font-medium text-white">{primary.name}</span> represents{" "}
-                    <span className="text-sky-300">{primary.partyShort}</span> in {primary.state},
-                    while <span className="font-medium text-white">{secondary.name}</span>{" "}
-                    represents <span className="text-sky-300">{secondary.partyShort}</span> across
-                    verified election cycle records.
+                    <span className="font-bold">{primary.name}</span> represents{" "}
+                    <span className="font-semibold text-[#4C2FE5]">{primary.partyShort}</span> in{" "}
+                    {primary.state}, while <span className="font-bold">{secondary.name}</span>{" "}
+                    represents <span className="font-semibold text-[#6D4EFF]">{secondary.partyShort}</span>{" "}
+                    across verified election cycle records.
                   </>
                 ) : (
                   "Connecting to VoteWise AI live PostgreSQL election intelligence engine..."
@@ -220,12 +220,12 @@ export const HeroMockup: React.FC = () => {
 
             {/* Charts + Analytics Row */}
             <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <div className="rounded-[22px] border border-white/[0.08] bg-white/[0.025] p-3.5 sm:col-span-7">
+              <div className="rounded-[20px] border border-[#D9D5FF] bg-[#FAFAFF] p-3.5 sm:col-span-7">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-300">
+                  <span className="text-[11px] font-bold text-[#1A1745]">
                     Declared Asset Trajectory
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] text-sky-300">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4C2FE5]">
                     <TrendingUp className="h-3 w-3" /> 2014–2024
                   </span>
                 </div>
@@ -234,20 +234,22 @@ export const HeroMockup: React.FC = () => {
                   {[primary, secondary].filter(Boolean).map((cand, idx) => (
                     <div key={cand.id} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-slate-300">
+                        <span className="font-semibold text-[#1A1745]">
                           {cand.initials} Net Worth
                         </span>
-                        <span className="text-slate-400">
+                        <span className="font-medium text-[#5F6388]">
                           {formatAssetCompact(cand.netAssetsMillions)}
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8E2FF]">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: idx === 0 ? "48%" : "78%" }}
                           transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-                          className={`h-full rounded-full bg-gradient-to-r ${
-                            idx === 0 ? "from-blue-600 to-sky-400" : "from-blue-600 to-cyan-400"
+                          className={`h-full rounded-full ${
+                            idx === 0
+                              ? "bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)]"
+                              : "bg-[linear-gradient(135deg,#6D4EFF,#8B6CFF)]"
                           }`}
                         />
                       </div>
@@ -256,23 +258,23 @@ export const HeroMockup: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between rounded-[22px] border border-white/[0.08] bg-white/[0.025] p-3.5 sm:col-span-5">
+              <div className="flex flex-col justify-between rounded-[20px] border border-[#D9D5FF] bg-[#FAFAFF] p-3.5 sm:col-span-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-300">
+                  <span className="text-[11px] font-bold text-[#1A1745]">
                     Confidence
                   </span>
-                  <Scale className="h-3.5 w-3.5 text-sky-400" />
+                  <BarChart3 className="h-3.5 w-3.5 text-[#4C2FE5]" />
                 </div>
                 <div className="my-2">
-                  <div className="font-display text-2xl font-bold text-white">
+                  <div className="font-display text-2xl font-extrabold text-[#4C2FE5]">
                     98.6%
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#5F6388]">
                     TCPD Data Parity
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#22C55E]" />
                   <span>Live DB Synchronized</span>
                 </div>
               </div>
@@ -280,12 +282,6 @@ export const HeroMockup: React.FC = () => {
           </GlassCard>
         </motion.div>
       </motion.div>
-
-      {/* 4. Floor Reflection */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none -mt-10 h-16 w-full floor-reflection opacity-60 blur-sm"
-      />
     </div>
   );
 };

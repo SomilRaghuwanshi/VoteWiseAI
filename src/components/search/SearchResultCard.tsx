@@ -11,9 +11,6 @@ interface SearchResultCardProps {
   query?: string;
 }
 
-/**
- * Highlights matches of the user's query within target text.
- */
 function highlightMatch(text: string, query?: string) {
   if (!query || !query.trim()) return text;
   const trimmed = query.trim();
@@ -27,7 +24,7 @@ function highlightMatch(text: string, query?: string) {
   return (
     <>
       {before}
-      <span className="rounded bg-blue-500/30 px-1 font-semibold text-sky-200">
+      <span className="rounded bg-[#F3F0FF] px-1 font-semibold text-[#4C2FE5]">
         {match}
       </span>
       {after}
@@ -43,100 +40,85 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = ({
 }) => {
   return (
     <Link
-      to={`/candidate/${candidate.id}`}
+      to={`/candidates/${candidate.id}`}
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0B1728]/85 p-5 backdrop-blur-2xl transition-all duration-300 hover:border-blue-400/40 hover:bg-[#0E1E34]/95 hover:shadow-[0_12px_40px_rgba(37,99,235,0.2)]",
+        "group relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white p-5 shadow-[0_8px_24px_-8px_rgba(76,47,229,0.08)] transition-all duration-300 hover:border-[#8B6CFF] hover:bg-[#FAFAFF] hover:shadow-[0_14px_34px_-10px_rgba(76,47,229,0.16)]",
         className
       )}
     >
-      {/* Ambient hover glow line at top */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/0 to-transparent transition-opacity duration-300 group-hover:via-blue-400/40"
-      />
-
       <div>
-        {/* Header: Photo placeholder + Name + Party + Navigation Arrow */}
+        {/* Header */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5">
-            {/* Photo placeholder */}
+          <div className="flex items-center gap-3.5 min-w-0">
             <div
               aria-label={`Photo of ${candidate.name}`}
-              className={cn(
-                "relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br font-display text-sm font-bold text-white shadow-md ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105",
-                candidate.accentGradient
-              )}
+              className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] font-display text-sm font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105"
             >
               <span>{candidate.initials}</span>
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B1124] bg-emerald-400" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
 
-            {/* Candidate Name & Party */}
             <div className="min-w-0">
-              <h3 className="truncate font-display text-base font-semibold text-white transition-colors group-hover:text-sky-200 sm:text-lg">
+              <h3 className="truncate font-display text-base font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5] sm:text-lg">
                 {highlightMatch(candidate.name, query)}
               </h3>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-medium text-slate-300">
+                <span className="rounded-md border border-[#D9D5FF] bg-[#F3F0FF] px-1.5 py-0.5 font-semibold text-[#4C2FE5]">
                   {candidate.partyShort}
                 </span>
-                <span className="truncate text-slate-400">
+                <span className="truncate text-[#5F6388]">
                   {candidate.party}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Small navigation indicator arrow */}
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-slate-400 transition-all duration-300 group-hover:border-blue-400/40 group-hover:bg-blue-600/20 group-hover:text-sky-200">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5] transition-all duration-300 group-hover:bg-[#4C2FE5] group-hover:text-white">
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
         </div>
 
-        {/* Metadata Details: Constituency & State, Education, Profession */}
-        <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-3 text-xs text-slate-300">
-          {/* Constituency & State */}
-          <div className="flex items-center gap-2 text-slate-300">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
-            <span className="truncate font-medium">
+        {/* Metadata Details */}
+        <div className="mt-4 space-y-2 border-t border-[#D9D5FF]/60 pt-3 text-xs text-[#5F6388]">
+          <div className="flex items-center gap-2">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#4C2FE5]" />
+            <span className="truncate font-medium text-[#1A1745]">
               {highlightMatch(candidate.constituency, query)},{" "}
-              <span className="text-slate-400">{highlightMatch(candidate.state, query)}</span>
+              <span className="text-[#5F6388]">{highlightMatch(candidate.state, query)}</span>
             </span>
           </div>
 
-          {/* Education */}
-          <div className="flex items-center gap-2 text-slate-300">
-            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-            <span className="truncate text-slate-300" title={candidate.education}>
+          <div className="flex items-center gap-2">
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#6D4EFF]" />
+            <span className="truncate" title={candidate.education}>
               {highlightMatch(candidate.education, query)}
             </span>
           </div>
 
-          {/* Profession */}
-          <div className="flex items-center gap-2 text-slate-300">
-            <Briefcase className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-            <span className="truncate text-slate-300" title={candidate.profession}>
+          <div className="flex items-center gap-2">
+            <Briefcase className="h-3.5 w-3.5 shrink-0 text-[#8B6CFF]" />
+            <span className="truncate" title={candidate.profession}>
               {highlightMatch(candidate.profession, query)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Footer tags / micro stats */}
-      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-[11px] text-slate-400">
-        <span className="flex items-center gap-1.5">
+      {/* Footer tags */}
+      <div className="mt-4 flex items-center justify-between border-t border-[#D9D5FF]/60 pt-2.5 text-[11px] text-[#5F6388]">
+        <span className="flex items-center gap-1.5 font-medium">
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
-              candidate.criminalCases === 0 ? "bg-emerald-400" : "bg-amber-400"
+              candidate.criminalCases === 0 ? "bg-[#22C55E]" : "bg-[#EF4444]"
             )}
           />
           {candidate.criminalCases === 0
             ? "Clean Affidavit Record"
             : `${candidate.criminalCases} Pending Case${candidate.criminalCases > 1 ? "s" : ""}`}
         </span>
-        <span className="text-indigo-300/80 transition-colors group-hover:text-indigo-200">
+        <span className="font-semibold text-[#4C2FE5]">
           View Dossier →
         </span>
       </div>

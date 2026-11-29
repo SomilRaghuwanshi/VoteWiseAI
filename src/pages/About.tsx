@@ -57,13 +57,13 @@ export const About: React.FC = () => {
               transition={{ duration: 0.4, delay: idx * 0.06 }}
             >
               <GlassCard className="h-full">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-400/30 bg-blue-500/10 text-sky-300 shadow-sm">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5] shadow-sm">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-display text-xl font-semibold text-white">
+                <h3 className="font-display text-xl font-bold text-[#1A1745]">
                   {item.title}
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#5F6388]">
                   {item.description}
                 </p>
               </GlassCard>
@@ -73,14 +73,11 @@ export const About: React.FC = () => {
       </div>
 
       <GlassCard id="methodology" className="mt-10 rounded-[24px] p-7 sm:p-9" hoverGlow={false}>
-        <h2 className="font-display text-2xl font-semibold text-white">
-          Frontend Prototype Scope
+        <h2 className="font-display text-2xl font-bold text-[#1A1745]">
+          Civic Intelligence Architecture
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-          This repository represents the frontend foundation for VoteWise AI.
-          All candidate profiles, stats, and comparisons displayed here use
-          static placeholder records to showcase the visual architecture,
-          design system, and interactive user experience without backend APIs.
+        <p className="mt-3 text-sm leading-relaxed text-[#5F6388] sm:text-base">
+          VoteWise AI connects a clean React interface to live PostgreSQL election datasets powered by TCPD and Form-26 disclosures, delivering real-time search, dossier analytics, and side-by-side comparisons.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <GradientButton to="/compare" variant="primary">

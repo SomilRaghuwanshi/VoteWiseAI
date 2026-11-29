@@ -43,13 +43,14 @@ async function main(): Promise<void> {
 ==================================================
 `);
 
-  // Default dataset path
   let targetFile = path.resolve(__dirname, "../../data/raw/tcpd-election-results.csv");
   let maxRows: number | undefined;
   let batchSize = 500;
+  let logInterval = 100;
   let dryRun = false;
+  let resume = false;
+  let resetCheckpoint = false;
 
-  // Parse command line flags
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--file" && args[i + 1]) {
@@ -61,12 +62,18 @@ async function main(): Promise<void> {
     } else if (args[i] === "--batch-size" && args[i + 1]) {
       batchSize = parseInt(args[i + 1], 10);
       i++;
+    } else if (args[i] === "--log-interval" && args[i + 1]) {
+      logInterval = parseInt(args[i + 1], 10);
+      i++;
     } else if (args[i] === "--dry-run" || args[i] === "--validate") {
       dryRun = true;
+    } else if (args[i] === "--resume") {
+      resume = true;
+    } else if (args[i] === "--reset-checkpoint") {
+      resetCheckpoint = true;
     }
   }
 
-  // Fallback to any .csv in server/data/raw if default file path is missing
   if (!fs.existsSync(targetFile)) {
     const rawDir = path.resolve(__dirname, "../../data/raw");
     if (fs.existsSync(rawDir)) {
@@ -86,6 +93,8 @@ async function main(): Promise<void> {
   logger.info(`Source CSV: ${targetFile}`);
   if (maxRows) logger.info(`Row Limit: ${maxRows.toLocaleString()}`);
   logger.info(`Batch Size: ${batchSize}`);
+  logger.info(`Progress Interval: every ${logInterval} rows`);
+  if (resume) logger.info("Mode: RESUME from last checkpoint enabled");
   if (dryRun) logger.info("Mode: DRY-RUN (Validation only, DB writes skipped)");
 
   try {
@@ -93,8 +102,10 @@ async function main(): Promise<void> {
       filePath: targetFile,
       batchSize,
       maxRows,
-      logInterval: 5000,
+      logInterval,
       dryRun,
+      resume,
+      resetCheckpoint,
     });
 
     displayProgressSummary(stats);

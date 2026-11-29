@@ -1,0 +1,20 @@
+{
+  "filePath": "C:\\Users\\ASUS\\OneDrive\\Desktop\\VoteWiseAI\\server\\data\\raw\\tcpd-election-results.csv",
+  "fileSize": 13039754,
+  "fileMtimeMs": 1795940477309.093,
+  "lastProcessedRow": 64649,
+  "completed": true,
+  "counters": {
+    "totalRowsRead": 64649,
+    "validRows": 64415,
+    "skipped": 234,
+    "duplicates": 11000,
+    "newStates": 35,
+    "newParties": 308,
+    "newCandidates": 38080,
+    "newConstituencies": 7859,
+    "newElections": 1482,
+    "electionResults": 53415
+  },
+  "updatedAt": "2026-11-29T13:46:14.156Z"
+}

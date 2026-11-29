@@ -52,7 +52,7 @@ function normalizeCandidateRecord(raw: Partial<Candidate>): Candidate {
     affidavitScore: raw.affidavitScore ?? 85,
     assetGrowthPct: raw.assetGrowthPct ?? 0,
     termsServed: raw.termsServed ?? 1,
-    accentGradient: raw.accentGradient || "from-blue-600 to-indigo-700",
+    accentGradient: raw.accentGradient || "from-[#4C2FE5] to-[#6D4EFF]",
     aiSummary: raw.aiSummary || `${name} represents ${raw.constituency || "their constituency"} in ${raw.state || "India"}.`,
     keyHighlights: raw.keyHighlights || [],
     assetHistory: raw.assetHistory || [],

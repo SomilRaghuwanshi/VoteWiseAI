@@ -126,7 +126,7 @@ export const FEATURES: FeatureItem[] = [
       "Side-by-side synthesis of two or more candidates across net worth, pending cases, education, and voting attendance.",
     tag: "Multi-Entity Diff",
     iconName: "Sparkles",
-    accent: "from-blue-600/20 to-sky-400/20 text-sky-300",
+    accent: "from-[#4C2FE5]/15 to-[#6D4EFF]/15 text-[#4C2FE5]",
   },
   {
     id: "smart-search",
@@ -135,7 +135,7 @@ export const FEATURES: FeatureItem[] = [
       "Natural-language query engine across candidate names, constituencies, party affiliations, and affidavit clauses.",
     tag: "Semantic Index",
     iconName: "Search",
-    accent: "from-blue-500/20 to-cyan-500/20 text-cyan-300",
+    accent: "from-[#6D4EFF]/15 to-[#8B6CFF]/15 text-[#4C2FE5]",
   },
   {
     id: "affidavit-analysis",
@@ -144,7 +144,7 @@ export const FEATURES: FeatureItem[] = [
       "Structured extraction from dense scanned Form-26 PDFs into verified, citation-backed civic intelligence.",
     tag: "Document AI",
     iconName: "FileText",
-    accent: "from-sky-500/20 to-blue-600/20 text-sky-300",
+    accent: "from-[#4C2FE5]/15 to-[#8B6CFF]/15 text-[#6D4EFF]",
   },
   {
     id: "criminal-record-insights",
@@ -153,7 +153,7 @@ export const FEATURES: FeatureItem[] = [
       "Clear categorization of pending charges, IPC sections, and case timelines without sensationalism or partisan spin.",
     tag: "Judicial Clarity",
     iconName: "ShieldAlert",
-    accent: "from-amber-500/20 to-rose-500/20 text-amber-300",
+    accent: "from-[#EF4444]/15 to-[#6D4EFF]/10 text-[#EF4444]",
   },
   {
     id: "asset-visualization",
@@ -162,7 +162,7 @@ export const FEATURES: FeatureItem[] = [
       "Interactive breakdowns of movable, immovable, and liability declarations tracked across multiple election cycles.",
     tag: "Wealth Delta",
     iconName: "BarChart3",
-    accent: "from-emerald-500/20 to-teal-500/20 text-emerald-300",
+    accent: "from-[#22C55E]/15 to-[#4C2FE5]/10 text-[#16A34A]",
   },
   {
     id: "election-history",
@@ -171,6 +171,6 @@ export const FEATURES: FeatureItem[] = [
       "Longitudinal record of past constituencies, party switches, vote share margins, and legislative participation.",
     tag: "Timeline View",
     iconName: "History",
-    accent: "from-sky-500/20 to-blue-700/20 text-sky-300",
+    accent: "from-[#8B6CFF]/20 to-[#4C2FE5]/15 text-[#4C2FE5]",
   },
 ];

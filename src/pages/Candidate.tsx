@@ -95,15 +95,15 @@ export const Candidate: React.FC = () => {
         />
 
         {error && (
-          <GlassCard className="mb-8 border-rose-500/30 bg-rose-500/10 p-6 text-center" hoverGlow={false}>
-            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
+          <GlassCard className="mb-8 border-[#EF4444]/30 bg-[#EF4444]/5 p-6 text-center" hoverGlow={false}>
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#EF4444]/15 text-[#EF4444]">
               <AlertCircle className="h-5 w-5" />
             </div>
-            <p className="text-sm font-medium text-rose-200">{error}</p>
+            <p className="text-sm font-medium text-[#EF4444]">{error}</p>
             <button
               type="button"
               onClick={fetchData}
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+              className="mt-4 inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white px-4 py-2 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retry</span>
@@ -116,7 +116,7 @@ export const Candidate: React.FC = () => {
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-56 animate-pulse rounded-[28px] border border-white/[0.08] bg-[#0B1728]/70 p-6"
+                className="h-56 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-6"
               />
             ))}
           </div>
@@ -124,13 +124,13 @@ export const Candidate: React.FC = () => {
 
         {!isLoading && !error && candidatesList.length === 0 && (
           <GlassCard className="p-10 text-center" hoverGlow={false}>
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-400">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
               <Users className="h-6 w-6" />
             </div>
-            <h3 className="font-display text-lg font-semibold text-white">
+            <h3 className="font-display text-lg font-bold text-[#1A1745]">
               No Candidates Found
             </h3>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-[#5F6388]">
               No candidate records were returned by the database. Ensure the TCPD dataset has been imported.
             </p>
           </GlassCard>
@@ -151,15 +151,15 @@ export const Candidate: React.FC = () => {
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3.5">
                           <div
-                            className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white`}
+                            className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white shadow-sm`}
                           >
                             {candidate.initials}
                           </div>
                           <div>
-                            <h3 className="font-display text-xl font-semibold text-white group-hover:text-sky-200">
+                            <h3 className="font-display text-xl font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5]">
                               {candidate.name}
                             </h3>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-[#5F6388]">
                               {candidate.party}
                             </p>
                           </div>
@@ -169,37 +169,37 @@ export const Candidate: React.FC = () => {
                         </Badge>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-400">
+                      <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#5F6388]">
                         <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                          <MapPin className="h-3.5 w-3.5 text-[#4C2FE5]" />
                           {candidate.constituency}, {candidate.state}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <GraduationCap className="h-3.5 w-3.5 text-blue-400" />
+                          <GraduationCap className="h-3.5 w-3.5 text-[#6D4EFF]" />
                           {candidate.education}
                         </span>
                       </div>
 
-                      <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                      <p className="mt-4 text-sm leading-relaxed text-[#5F6388]">
                         {candidate.aiSummary}
                       </p>
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
+                    <div className="mt-6 flex items-center justify-between border-t border-[#D9D5FF]/70 pt-4">
                       <div className="flex gap-5 text-xs">
                         <div>
-                          <span className="text-slate-500">Net Assets: </span>
-                          <span className="font-semibold text-white">
+                          <span className="text-[#5F6388]">Net Assets: </span>
+                          <span className="font-semibold text-[#1A1745]">
                             {formatAssetCompact(candidate.netAssetsMillions)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-500">Cases: </span>
+                          <span className="text-[#5F6388]">Cases: </span>
                           <span
                             className={
                               candidate.criminalCases === 0
-                                ? "font-semibold text-emerald-300"
-                                : "font-semibold text-amber-300"
+                                ? "font-semibold text-[#16A34A]"
+                                : "font-semibold text-[#EF4444]"
                             }
                           >
                             {candidate.criminalCases}
@@ -209,7 +209,7 @@ export const Candidate: React.FC = () => {
 
                       <Link
                         to={`/candidates/${candidate.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 transition hover:text-white"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4C2FE5] transition hover:text-[#3F27C9]"
                       >
                         Open Profile <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
@@ -220,10 +220,10 @@ export const Candidate: React.FC = () => {
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 text-xs text-slate-400">
+              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#D9D5FF] pt-6 text-xs text-[#5F6388]">
                 <span>
-                  Showing page <strong className="text-white">{page}</strong> of{" "}
-                  <strong className="text-white">{totalPages.toLocaleString()}</strong> (
+                  Showing page <strong className="text-[#1A1745]">{page}</strong> of{" "}
+                  <strong className="text-[#1A1745]">{totalPages.toLocaleString()}</strong> (
                   {totalCandidates.toLocaleString()} total candidates)
                 </span>
                 <div className="flex items-center gap-2">
@@ -231,7 +231,7 @@ export const Candidate: React.FC = () => {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     <span>Previous</span>
@@ -240,7 +240,7 @@ export const Candidate: React.FC = () => {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span>Next</span>
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -258,8 +258,8 @@ export const Candidate: React.FC = () => {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-20 text-center sm:px-6 lg:px-8">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-sky-400" />
-        <p className="mt-4 text-sm text-slate-300">
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#4C2FE5]" />
+        <p className="mt-4 text-sm text-[#5F6388]">
           Loading verified candidate dossier...
         </p>
       </div>
@@ -272,27 +272,27 @@ export const Candidate: React.FC = () => {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
         <Link
           to="/candidates"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+          className="mb-8 inline-flex items-center gap-2 text-sm text-[#5F6388] transition hover:text-[#4C2FE5]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>All Candidates</span>
         </Link>
 
         <GlassCard className="p-8 text-center" hoverGlow={false}>
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EF4444]/15 text-[#EF4444]">
             <AlertCircle className="h-6 w-6" />
           </div>
-          <h2 className="font-display text-xl font-semibold text-white">
+          <h2 className="font-display text-xl font-bold text-[#1A1745]">
             Candidate Profile Unavailable
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-[#5F6388]">
             {error || `No dossier found for candidate "${id}".`}
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <button
               type="button"
               onClick={fetchData}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white px-4 py-2 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retry</span>
@@ -311,7 +311,7 @@ export const Candidate: React.FC = () => {
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <Link
         to="/candidates"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#5F6388] transition hover:text-[#4C2FE5]"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>All Candidates</span>
@@ -321,18 +321,18 @@ export const Candidate: React.FC = () => {
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <div
-              className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selected.accentGradient} font-display text-xl font-bold text-white shadow-glow`}
+              className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selected.accentGradient} font-display text-xl font-bold text-white shadow-[0_10px_24px_rgba(76,47,229,0.22)]`}
             >
               {selected.initials}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                <h1 className="font-display text-2xl font-extrabold text-[#1A1745] sm:text-3xl">
                   {selected.name}
                 </h1>
                 <Badge variant="default">{selected.partyShort}</Badge>
               </div>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-[#5F6388]">
                 {selected.party} · {selected.constituency}, {selected.state}
               </p>
             </div>
@@ -345,39 +345,39 @@ export const Candidate: React.FC = () => {
 
         {/* Key Snapshot Tiles */}
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-            <span className="text-xs text-slate-400">Net Assets</span>
-            <div className="mt-1 font-display text-xl font-bold text-white">
+          <div className="rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-4">
+            <span className="text-xs text-[#5F6388]">Net Assets</span>
+            <div className="mt-1 font-display text-xl font-bold text-[#1A1745]">
               {formatAssetCompact(selected.netAssetsMillions)}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-            <span className="text-xs text-slate-400">Pending Cases</span>
+          <div className="rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-4">
+            <span className="text-xs text-[#5F6388]">Pending Cases</span>
             <div className="mt-1 flex items-center gap-1.5 font-display text-xl font-bold">
               {selected.criminalCases === 0 ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  <span className="text-emerald-300">0</span>
+                  <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
+                  <span className="text-[#16A34A]">0</span>
                 </>
               ) : (
                 <>
-                  <ShieldAlert className="h-4 w-4 text-amber-400" />
-                  <span className="text-amber-300">
+                  <ShieldAlert className="h-4 w-4 text-[#EF4444]" />
+                  <span className="text-[#EF4444]">
                     {selected.criminalCases}
                   </span>
                 </>
               )}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-            <span className="text-xs text-slate-400">Attendance</span>
-            <div className="mt-1 font-display text-xl font-bold text-sky-300">
+          <div className="rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-4">
+            <span className="text-xs text-[#5F6388]">Attendance</span>
+            <div className="mt-1 font-display text-xl font-bold text-[#4C2FE5]">
               {selected.attendanceRate}%
             </div>
           </div>
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-            <span className="text-xs text-slate-400">Affidavit Score</span>
-            <div className="mt-1 font-display text-xl font-bold text-cyan-300">
+          <div className="rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-4">
+            <span className="text-xs text-[#5F6388]">Affidavit Score</span>
+            <div className="mt-1 font-display text-xl font-bold text-[#6D4EFF]">
               {selected.affidavitScore}/100
             </div>
           </div>
@@ -402,11 +402,11 @@ export const Candidate: React.FC = () => {
 
         <TabsContent value="history">
           <GlassCard hoverGlow={false}>
-            <h3 className="mb-5 font-display text-lg font-semibold text-white">
+            <h3 className="mb-5 font-display text-lg font-bold text-[#1A1745]">
               Past Electoral Contests
             </h3>
             {selected.electionHistory.length === 0 ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-[#5F6388]">
                 No historical election contests recorded for this candidate.
               </p>
             ) : (
@@ -414,13 +414,13 @@ export const Candidate: React.FC = () => {
                 {selected.electionHistory.map((entry, idx) => (
                   <div
                     key={`${entry.year}-${entry.constituency}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4"
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] p-4"
                   >
                     <div>
-                      <div className="font-display text-base font-semibold text-white">
+                      <div className="font-display text-base font-semibold text-[#1A1745]">
                         {entry.year} · {entry.constituency}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-[#5F6388]">
                         Vote Share: {entry.voteShare}
                       </div>
                     </div>

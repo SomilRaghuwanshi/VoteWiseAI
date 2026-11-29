@@ -141,32 +141,32 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0B1728]/90 p-5 shadow-glass backdrop-blur-2xl sm:p-7",
+        "relative overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-[0_8px_30px_rgba(76,47,229,0.06)] backdrop-blur-2xl sm:p-7",
         className
       )}
     >
       {/* Top subtle highlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#6D4EFF]/40 to-transparent"
       />
 
       {/* Header Strip & Metric Tabs */}
-      <div className="flex flex-col justify-between gap-4 border-b border-white/[0.06] pb-5 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#D9D5FF]/70 pb-5 lg:flex-row lg:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-sky-400" />
-            <h3 className="font-display text-base font-semibold text-white sm:text-lg">
+            <Scale className="h-4 w-4 text-[#4C2FE5]" />
+            <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">
               Comparative Longitudinal Analytics
             </h3>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#5F6388]">
             {activeConfig.description}
           </p>
         </div>
 
         {/* Metric Tabs */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.02] p-1.5 backdrop-blur-xl">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#D9D5FF] bg-[#F3F0FF] p-1.5">
           {(Object.keys(METRIC_CONFIGS) as CompareChartMetric[]).map((metricKey) => {
             const config = METRIC_CONFIGS[metricKey];
             const isSelected = activeMetric === metricKey;
@@ -177,17 +177,17 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
                 type="button"
                 onClick={() => setActiveMetric(metricKey)}
                 className={cn(
-                  "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-400",
+                  "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]",
                   isSelected
                     ? "text-white shadow-sm"
-                    : "text-slate-400 hover:bg-white/[0.03] hover:text-slate-200"
+                    : "text-[#5F6388] hover:bg-white/70 hover:text-[#1A1745]"
                 )}
               >
                 {isSelected && (
                   <motion.div
                     layoutId="activeCompareChartTab"
                     transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 rounded-full border border-blue-400/40 bg-gradient-to-r from-blue-600/30 to-blue-500/20 shadow-[0_0_15px_rgba(37,99,235,0.35)]"
+                    className="absolute inset-0 rounded-full bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] shadow-[0_6px_16px_rgba(76,47,229,0.28)]"
                   />
                 )}
                 <span className="relative z-10">{config.label}</span>
@@ -201,20 +201,20 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-            <span className="font-semibold text-white truncate max-w-[150px]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#4C2FE5] shadow-[0_0_8px_rgba(76,47,229,0.45)]" />
+            <span className="max-w-[150px] truncate font-semibold text-[#1A1745]">
               {candidateA.name}
             </span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
-            <span className="font-semibold text-white truncate max-w-[150px]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#8B6CFF] shadow-[0_0_8px_rgba(139,108,255,0.45)]" />
+            <span className="max-w-[150px] truncate font-semibold text-[#1A1745]">
               {candidateB.name}
             </span>
           </span>
         </div>
 
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-[#5F6388]">
           Source: Official Form-26 Affidavit Declarations
         </span>
       </div>
@@ -227,42 +227,42 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
             margin={{ top: 12, right: 12, left: 4, bottom: 0 }}
           >
             <defs>
-              {/* Gradient for Candidate A (Blue) */}
+              {/* Gradient for Candidate A */}
               <linearGradient id="gradCompareA" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.3} />
-                <stop offset="80%" stopColor="#3B82F6" stopOpacity={0.03} />
-                <stop offset="100%" stopColor="#3B82F6" stopOpacity={0.0} />
+                <stop offset="0%" stopColor="#4C2FE5" stopOpacity={0.28} />
+                <stop offset="80%" stopColor="#4C2FE5" stopOpacity={0.05} />
+                <stop offset="100%" stopColor="#4C2FE5" stopOpacity={0.0} />
               </linearGradient>
 
-              {/* Gradient for Candidate B (Sky) */}
+              {/* Gradient for Candidate B */}
               <linearGradient id="gradCompareB" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.25} />
-                <stop offset="80%" stopColor="#38BDF8" stopOpacity={0.03} />
-                <stop offset="100%" stopColor="#38BDF8" stopOpacity={0.0} />
+                <stop offset="0%" stopColor="#8B6CFF" stopOpacity={0.28} />
+                <stop offset="80%" stopColor="#8B6CFF" stopOpacity={0.05} />
+                <stop offset="100%" stopColor="#8B6CFF" stopOpacity={0.0} />
               </linearGradient>
             </defs>
 
             <CartesianGrid
               vertical={false}
-              stroke="rgba(255, 255, 255, 0.06)"
+              stroke="rgba(26, 23, 69, 0.08)"
               strokeDasharray="3 3"
             />
 
             <XAxis
               dataKey="year"
-              stroke="rgba(255, 255, 255, 0.15)"
+              stroke="rgba(26, 23, 69, 0.15)"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#94A3B8", fontSize: 12, fontWeight: 500 }}
+              tick={{ fill: "#5F6388", fontSize: 12, fontWeight: 500 }}
               dy={8}
             />
 
             <YAxis
-              stroke="rgba(255, 255, 255, 0.15)"
+              stroke="rgba(26, 23, 69, 0.15)"
               tickLine={false}
               axisLine={false}
               domain={activeConfig.yDomain || ["auto", "auto"]}
-              tick={{ fill: "#94A3B8", fontSize: 11 }}
+              tick={{ fill: "#5F6388", fontSize: 11 }}
               tickFormatter={activeConfig.formatter}
               width={62}
               dx={-4}
@@ -270,7 +270,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
 
             <Tooltip
               cursor={{
-                stroke: "rgba(255, 255, 255, 0.2)",
+                stroke: "rgba(76, 47, 229, 0.25)",
                 strokeWidth: 1.5,
                 strokeDasharray: "4 4",
               }}
@@ -279,28 +279,28 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
                   const valA = payload[0].value as number;
                   const valB = payload[1].value as number;
                   return (
-                    <div className="rounded-xl border border-white/15 bg-[#07111F]/95 p-3.5 shadow-2xl backdrop-blur-xl ring-1 ring-white/10">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 pb-2 border-b border-white/10">
+                    <div className="rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(76,47,229,0.16)] backdrop-blur-xl">
+                      <div className="border-b border-[#D9D5FF]/70 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6388]">
                         {label} Filing Cycle
                       </div>
 
                       <div className="mt-2 space-y-2">
                         <div className="flex items-center justify-between gap-4">
-                          <span className="flex items-center gap-1.5 text-xs text-slate-300">
-                            <span className="h-2 w-2 rounded-full bg-blue-500" />
+                          <span className="flex items-center gap-1.5 text-xs text-[#5F6388]">
+                            <span className="h-2 w-2 rounded-full bg-[#4C2FE5]" />
                             <span className="truncate max-w-[120px]">{candidateA.name}</span>
                           </span>
-                          <span className="font-display text-xs font-bold text-white">
+                          <span className="font-display text-xs font-bold text-[#1A1745]">
                             {activeConfig.formatter(valA)}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-4">
-                          <span className="flex items-center gap-1.5 text-xs text-slate-300">
-                            <span className="h-2 w-2 rounded-full bg-sky-400" />
+                          <span className="flex items-center gap-1.5 text-xs text-[#5F6388]">
+                            <span className="h-2 w-2 rounded-full bg-[#8B6CFF]" />
                             <span className="truncate max-w-[120px]">{candidateB.name}</span>
                           </span>
-                          <span className="font-display text-xs font-bold text-white">
+                          <span className="font-display text-xs font-bold text-[#1A1745]">
                             {activeConfig.formatter(valB)}
                           </span>
                         </div>
@@ -317,11 +317,11 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               type="monotone"
               dataKey={keyA}
               name={candidateA.name}
-              stroke="#3B82F6"
+              stroke="#4C2FE5"
               strokeWidth={2.5}
               fill="url(#gradCompareA)"
-              dot={{ r: 3, fill: "#3B82F6", stroke: "#07111F", strokeWidth: 1.5 }}
-              activeDot={{ r: 5.5, fill: "#60A5FA", stroke: "#ffffff", strokeWidth: 2 }}
+              dot={{ r: 3.5, fill: "#4C2FE5", stroke: "#ffffff", strokeWidth: 1.5 }}
+              activeDot={{ r: 5.5, fill: "#4C2FE5", stroke: "#ffffff", strokeWidth: 2 }}
               isAnimationActive={true}
               animationDuration={650}
               animationEasing="ease-in-out"
@@ -332,11 +332,11 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               type="monotone"
               dataKey={keyB}
               name={candidateB.name}
-              stroke="#38BDF8"
+              stroke="#8B6CFF"
               strokeWidth={2.5}
               fill="url(#gradCompareB)"
-              dot={{ r: 3, fill: "#38BDF8", stroke: "#07111F", strokeWidth: 1.5 }}
-              activeDot={{ r: 5.5, fill: "#93C5FD", stroke: "#ffffff", strokeWidth: 2 }}
+              dot={{ r: 3.5, fill: "#8B6CFF", stroke: "#ffffff", strokeWidth: 1.5 }}
+              activeDot={{ r: 5.5, fill: "#8B6CFF", stroke: "#ffffff", strokeWidth: 2 }}
               isAnimationActive={true}
               animationDuration={650}
               animationEasing="ease-in-out"
@@ -346,12 +346,12 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
       </div>
 
       {/* Footer Strip */}
-      <div className="mt-4 flex flex-wrap items-center justify-between border-t border-white/[0.06] pt-3 text-[11px] text-slate-400">
+      <div className="mt-4 flex flex-wrap items-center justify-between border-t border-[#D9D5FF]/70 pt-3 text-[11px] text-[#5F6388]">
         <span className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
           Interactive Dual-Curve Tracking Enabled
         </span>
-        <span className="text-slate-500">
+        <span>
           Switch tabs above to inspect individual metrics
         </span>
       </div>

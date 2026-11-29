@@ -34,8 +34,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
             type="button"
             onClick={() => onFilterChange(filter.id)}
             className={cn(
-              "relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
-              isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
+              "relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]/40",
+              isActive ? "text-white" : "text-[#5F6388] hover:text-[#1A1745]"
             )}
           >
             {/* Smooth background highlight animation */}
@@ -43,12 +43,12 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
               <motion.div
                 layoutId="activeFilterChip"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                className="absolute inset-0 rounded-full border border-blue-400/40 bg-gradient-to-r from-blue-600/30 via-sky-500/20 to-blue-600/30 shadow-[0_0_15px_rgba(37,99,235,0.3)]"
+                className="absolute inset-0 rounded-full bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] shadow-[0_6px_16px_-4px_rgba(76,47,229,0.45)]"
               />
             )}
 
             {!isActive && (
-              <span className="absolute inset-0 rounded-full border border-white/[0.08] bg-white/[0.03] transition-colors hover:bg-white/[0.06]" />
+              <span className="absolute inset-0 rounded-full border border-[#D9D5FF] bg-white/80 transition-colors hover:bg-[#F3F0FF]" />
             )}
 
             <span className="relative z-10">{filter.label}</span>
