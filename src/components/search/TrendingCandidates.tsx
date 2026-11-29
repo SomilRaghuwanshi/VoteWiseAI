@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Flame } from "lucide-react";
-import { Candidate, TRENDING_CANDIDATES } from "@/data/mockCandidates";
+import { ArrowUpRight, Flame, Loader2 } from "lucide-react";
+import { candidateService } from "@/services/candidate.service";
+import { Candidate } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface TrendingCandidatesProps {
@@ -11,24 +12,64 @@ interface TrendingCandidatesProps {
 }
 
 export const TrendingCandidates: React.FC<TrendingCandidatesProps> = ({
-  candidates = TRENDING_CANDIDATES,
+  candidates: propCandidates,
   onSelectCandidate,
   className,
 }) => {
+  const [candidates, setCandidates] = useState<Candidate[]>(propCandidates || []);
+  const [isLoading, setIsLoading] = useState(!propCandidates);
+
+  useEffect(() => {
+    if (propCandidates) {
+      setCandidates(propCandidates);
+      setIsLoading(false);
+      return;
+    }
+
+    let isCurrent = true;
+    setIsLoading(true);
+    candidateService
+      .getCandidates({ page: 1, limit: 6 })
+      .then((res) => {
+        if (isCurrent) {
+          setCandidates(res.candidates);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) setCandidates([]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [propCandidates]);
+
+  if (isLoading) {
+    return (
+      <div className={cn("flex items-center gap-2 px-3 py-4 text-xs text-slate-400", className)}>
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+        <span>Loading candidates...</span>
+      </div>
+    );
+  }
+
   if (candidates.length === 0) return null;
 
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
         <Flame className="h-3.5 w-3.5 text-amber-400" />
-        <span>Trending Candidates</span>
+        <span>Featured Candidates</span>
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {candidates.slice(0, 6).map((candidate, idx) => (
           <Link
             key={candidate.id}
-            to={`/candidate/${candidate.id}`}
+            to={`/candidates/${candidate.id}`}
             onClick={() => onSelectCandidate?.(candidate)}
             className="group flex items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-blue-400/40 hover:bg-white/[0.05] hover:shadow-sm"
           >

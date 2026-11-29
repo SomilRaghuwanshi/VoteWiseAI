@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Search, X } from "lucide-react";
-import { Candidate, MOCK_CANDIDATES } from "@/data/mockCandidates";
+import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
+import { candidateService } from "@/services/candidate.service";
+import { Candidate } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface CandidateSelectorProps {
@@ -21,19 +22,44 @@ export const CandidateSelector: React.FC<CandidateSelectorProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredCandidates = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return MOCK_CANDIDATES;
-    return MOCK_CANDIDATES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.party.toLowerCase().includes(q) ||
-        c.partyShort.toLowerCase().includes(q) ||
-        c.constituency.toLowerCase().includes(q) ||
-        c.state.toLowerCase().includes(q)
-    );
-  }, [query]);
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let isCurrent = true;
+    setIsLoading(true);
+    setError(null);
+
+    const timer = setTimeout(() => {
+      candidateService
+        .getCandidates({
+          search: query.trim() || undefined,
+          limit: 25,
+        })
+        .then((res) => {
+          if (isCurrent) {
+            setCandidates(res.candidates);
+          }
+        })
+        .catch(() => {
+          if (isCurrent) {
+            setError("Unable to load candidates from server.");
+            setCandidates([]);
+          }
+        })
+        .finally(() => {
+          if (isCurrent) setIsLoading(false);
+        });
+    }, 180);
+
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [isOpen, query]);
 
   return (
     <div className={cn("relative", className)}>
@@ -125,58 +151,75 @@ export const CandidateSelector: React.FC<CandidateSelectorProps> = ({
                 role="listbox"
                 className="no-scrollbar max-h-[290px] space-y-1 overflow-y-auto"
               >
-                {filteredCandidates.map((c) => {
-                  const isCurrent = c.id === selectedCandidate.id;
-                  const isDisabled = c.id === disabledCandidateId;
+                {isLoading && (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-400">
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                    <span>Searching database...</span>
+                  </div>
+                )}
 
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      disabled={isDisabled}
-                      onClick={() => {
-                        onSelect(c);
-                        setIsOpen(false);
-                        setQuery("");
-                      }}
-                      className={cn(
-                        "group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs transition-all duration-150",
-                        isCurrent
-                          ? "bg-indigo-500/20 text-white"
-                          : isDisabled
-                          ? "opacity-35 cursor-not-allowed"
-                          : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                      )}
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <div
-                          className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[10px] font-bold text-white",
-                            c.accentGradient
-                          )}
-                        >
-                          {c.initials}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate font-medium text-slate-200 group-hover:text-white">
-                            {c.name}
+                {!isLoading && error && (
+                  <div className="py-6 text-center text-xs text-rose-400">
+                    {error}
+                  </div>
+                )}
+
+                {!isLoading &&
+                  !error &&
+                  candidates.map((c) => {
+                    const isCurrent = c.id === selectedCandidate.id;
+                    const isDisabled = c.id === disabledCandidateId;
+
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={isDisabled}
+                        onClick={() => {
+                          onSelect(c);
+                          setIsOpen(false);
+                          setQuery("");
+                        }}
+                        className={cn(
+                          "group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs transition-all duration-150",
+                          isCurrent
+                            ? "bg-indigo-500/20 text-white"
+                            : isDisabled
+                            ? "opacity-35 cursor-not-allowed"
+                            : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div
+                            className={cn(
+                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[10px] font-bold text-white",
+                              c.accentGradient
+                            )}
+                          >
+                            {c.initials}
                           </div>
-                          <div className="truncate text-[10px] text-slate-400">
-                            {c.partyShort} · {c.constituency}, {c.state}
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-slate-200 group-hover:text-white">
+                              {c.name}
+                            </div>
+                            <div className="truncate text-[10px] text-slate-400">
+                              {c.partyShort} · {c.constituency}, {c.state}
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {isCurrent && (
-                        <Check className="h-4 w-4 shrink-0 text-indigo-400" />
-                      )}
-                    </button>
-                  );
-                })}
+                        {isCurrent && (
+                          <Check className="h-4 w-4 shrink-0 text-indigo-400" />
+                        )}
+                      </button>
+                    );
+                  })}
 
-                {filteredCandidates.length === 0 && (
+                {!isLoading && !error && candidates.length === 0 && (
                   <div className="py-6 text-center text-xs text-slate-400">
-                    No candidates matched "{query}".
+                    {query
+                      ? `No candidates matched "${query}".`
+                      : "No candidates available."}
                   </div>
                 )}
               </div>

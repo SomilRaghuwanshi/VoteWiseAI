@@ -1,0 +1,160 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// Normalized geographic State entity
+model State {
+  id             String           @id @default(uuid())
+  name           String           @unique
+  code           String?          @unique
+  constituencies Constituency[]
+  elections      Election[]
+  candidates     Candidate[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([name])
+}
+
+/// Normalized Constituency entity (Assembly AC or Parliamentary PC)
+model Constituency {
+  id              String           @id @default(uuid())
+  name            String
+  stateId         String
+  state           State            @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  level           String           // e.g. "AC" (Assembly), "PC" (Parliamentary)
+  seatNo          Int?
+  type            String?          // "GEN", "SC", "ST"
+  delimId         Int?
+  boundaryId      String?
+  boundaryEdition String?
+  electionResults ElectionResult[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([stateId, name, level])
+  @@index([name])
+  @@index([stateId])
+  @@index([level])
+}
+
+/// Normalized Political Party entity
+model Party {
+  id              String           @id @default(uuid())
+  abbreviation    String           @unique
+  name            String?
+  isNational      Boolean          @default(false)
+  colorHex        String?
+  symbolUrl       String?
+  electionResults ElectionResult[]
+  candidates      Candidate[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([abbreviation])
+  @@index([name])
+}
+
+/// Normalized Candidate entity representing the individual politician across election cycles
+model Candidate {
+  id              String           @id @default(uuid())
+  name            String
+  normalizedName  String           // Lowercase stripped string for deduplication & search matching
+  stateId         String?
+  state           State?           @relation(fields: [stateId], references: [id], onDelete: SetNull)
+  currentPartyId  String?
+  currentParty    Party?           @relation(fields: [currentPartyId], references: [id], onDelete: SetNull)
+  gender          String?
+
+  // Extensibility for future data pipelines (ADR / MyNeta / Digital Sansad / AI Insights)
+  education       String?
+  totalAssets     Decimal?         @db.Decimal(15, 2)
+  liabilities     Decimal?         @db.Decimal(15, 2)
+  criminalCases   Int              @default(0)
+  attendancePct   Float?
+  questionsAsked  Int              @default(0)
+  debatesCount    Int              @default(0)
+  aiSummary       String?          @db.Text
+  profileImageUrl String?
+
+  electionResults ElectionResult[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([name])
+  @@index([normalizedName])
+  @@index([stateId])
+  @@index([currentPartyId])
+}
+
+/// Normalized Election Event (Year, Level/Type, Assembly cycle)
+model Election {
+  id              String           @id @default(uuid())
+  year            Int
+  month           Int?
+  type            String           // e.g. "AE" (Assembly Election), "GE" (General/Lok Sabha Election)
+  assemblyNo      Int              @default(0)
+  pollNo          Int              @default(0)
+  stateId         String?
+  state           State?           @relation(fields: [stateId], references: [id], onDelete: SetNull)
+  electionResults ElectionResult[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([year, type, stateId, assemblyNo, pollNo])
+  @@index([year])
+  @@index([type])
+  @@index([stateId])
+}
+
+/// Central Junction Table linking Candidate, Party, Constituency, and Election with TCPD contest metrics
+model ElectionResult {
+  id              String           @id @default(uuid())
+
+  electionId      String
+  election        Election         @relation(fields: [electionId], references: [id], onDelete: Cascade)
+
+  constituencyId  String
+  constituency    Constituency     @relation(fields: [constituencyId], references: [id], onDelete: Cascade)
+
+  candidateId     String
+  candidate       Candidate        @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  partyId         String
+  party           Party            @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  // Contest metrics from TCPD
+  votes           Float            @default(0)
+  voteSharePct    Float?
+  position        Int?             // Rank in contest (1 = winner, 2 = runner up)
+  resultStatus    String?          // e.g. "highest_votes", "second_highest", etc.
+  resultIssue     String?
+  resultNote      String?
+
+  // Geospatial & Provenance metadata from TCPD
+  geometryStatus  String?
+  boundaryId      String?
+  boundaryEdition String?
+  joinStatus      String?
+  sourceFile      String?
+  sourceRow       Int?
+  delimId         Int?
+  undividedAp     Boolean          @default(false)
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([electionId, constituencyId, candidateId])
+  @@index([electionId])
+  @@index([constituencyId])
+  @@index([candidateId])
+  @@index([partyId])
+  @@index([votes])
+  @@index([position])
+  @@index([resultStatus])
+}

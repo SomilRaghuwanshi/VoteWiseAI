@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -17,14 +17,102 @@ import { HeroMockup } from "@/components/HeroMockup";
 import { SearchBar } from "@/components/SearchBar";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Badge } from "@/components/ui/badge";
-import { FEATURES, PLATFORM_STATS } from "@/data/candidates";
+import { FEATURES, PlatformStat } from "@/types/candidate";
+import { analyticsService } from "@/services/analytics.service";
+import { getApiErrorMessage } from "@/services/api";
 
 /**
  * VoteWise AI flagship landing page featuring cinematic Hero + 3D AI Orb Mockup,
- * AI Search Bar, 6-Card Feature Grid, and Animated Stats inspired by enterprise
- * healthcare-tech interfaces.
+ * AI Search Bar, 6-Card Feature Grid, and Animated Stats powered by live PostgreSQL analytics.
  */
 export const Home: React.FC = () => {
+  const [platformStats, setPlatformStats] = useState<PlatformStat[]>([
+    {
+      id: "candidates-tracked",
+      label: "Verified Candidates",
+      value: 0,
+      suffix: "",
+      sublabel: "Across Lok Sabha & Vidhan Sabha",
+    },
+    {
+      id: "election-cycles",
+      label: "Elections Analyzed",
+      value: 0,
+      suffix: "",
+      sublabel: "Assembly & General election datasets",
+    },
+    {
+      id: "constituencies-tracked",
+      label: "Constituencies",
+      value: 0,
+      suffix: "",
+      sublabel: "National & state electoral districts",
+    },
+    {
+      id: "states-covered",
+      label: "States & Parties",
+      value: 0,
+      suffix: "",
+      sublabel: "Active political coverage",
+    },
+  ]);
+  const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+
+  // Fetch live overview statistics from backend
+  useEffect(() => {
+    let isCurrent = true;
+    setIsStatsLoading(true);
+    setStatsError(null);
+
+    analyticsService
+      .getOverview()
+      .then((data) => {
+        if (!isCurrent) return;
+        setPlatformStats([
+          {
+            id: "candidates-tracked",
+            label: "Verified Candidates",
+            value: data.totalCandidates,
+            suffix: "+",
+            sublabel: "Across Lok Sabha & Vidhan Sabha",
+          },
+          {
+            id: "election-cycles",
+            label: "Elections Analyzed",
+            value: data.totalElections,
+            suffix: "+",
+            sublabel: "Assembly & General election datasets",
+          },
+          {
+            id: "constituencies-tracked",
+            label: "Constituencies",
+            value: data.totalConstituencies,
+            suffix: "",
+            sublabel: `${data.totalStates} States & Union Territories`,
+          },
+          {
+            id: "parties-tracked",
+            label: "Political Parties",
+            value: data.totalParties,
+            suffix: "",
+            sublabel: "Registered parties in TCPD database",
+          },
+        ]);
+      })
+      .catch((err) => {
+        if (isCurrent) {
+          setStatsError(getApiErrorMessage(err, "Unable to fetch live database statistics."));
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsStatsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
   return (
     <div className="pb-28">
       {/* 1. CINEMATIC HERO SECTION */}
@@ -188,8 +276,14 @@ export const Home: React.FC = () => {
                 className="pointer-events-none absolute left-1/2 top-0 h-40 w-3/4 -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-600/20 via-sky-400/25 to-blue-500/20 blur-3xl"
               />
 
+              {statsError && (
+                <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-300">
+                  {statsError}
+                </div>
+              )}
+
               <div className="relative grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-6">
-                {PLATFORM_STATS.map((stat, idx) => (
+                {platformStats.map((stat, idx) => (
                   <div
                     key={stat.id}
                     className={`flex flex-col items-center text-center ${
@@ -198,10 +292,14 @@ export const Home: React.FC = () => {
                   >
                     <div className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[44px]">
                       <span className="text-gradient">
-                        <AnimatedCounter
-                          target={stat.value}
-                          suffix={stat.suffix}
-                        />
+                        {isStatsLoading ? (
+                          <span className="animate-pulse opacity-60">—</span>
+                        ) : (
+                          <AnimatedCounter
+                            target={stat.value}
+                            suffix={stat.suffix}
+                          />
+                        )}
                       </span>
                     </div>
                     <div className="mt-2 text-sm font-semibold text-sky-200">

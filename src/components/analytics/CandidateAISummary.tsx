@@ -13,7 +13,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { CandidateProfile } from "@/data/candidates";
+import { CandidateProfile } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
 
 interface CandidateAISummaryProps {

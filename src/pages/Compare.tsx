@@ -1,7 +1,8 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  AlertCircle,
   Award,
   Building2,
   CheckCircle2,
@@ -10,15 +11,23 @@ import {
   GraduationCap,
   HelpCircle,
   Landmark,
+  Loader2,
+  RefreshCw,
   Scale,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Users,
   Vote,
 } from "lucide-react";
+import { GlassCard } from "@/components/GlassCard";
+import { GradientButton } from "@/components/GradientButton";
 import { SectionHeading } from "@/components/SectionHeading";
-import { Candidate, MOCK_CANDIDATES } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
+import { getApiErrorMessage } from "@/services/api";
+import { candidateService } from "@/services/candidate.service";
+import { CompareApiResponse, compareService } from "@/services/compare.service";
 import {
   AIInsights,
   AnalyticsChart,
@@ -33,29 +42,60 @@ import {
 export const Compare: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Pick candidates from query params or fallback to defaults (Narendra Modi vs Rahul Gandhi)
-  const candidateAId = searchParams.get("a") || "narendra-modi";
-  const candidateBId = searchParams.get("b") || "rahul-gandhi";
+  const paramA = searchParams.get("a") || searchParams.get("id1") || "";
+  const paramB = searchParams.get("b") || searchParams.get("id2") || "";
 
-  const candidateA = useMemo<Candidate>(() => {
-    return (
-      MOCK_CANDIDATES.find((c) => c.id === candidateAId) ||
-      MOCK_CANDIDATES[0]
-    );
-  }, [candidateAId]);
+  const [comparisonData, setComparisonData] = useState<CompareApiResponse | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isEmptyDataset, setIsEmptyDataset] = useState<boolean>(false);
 
-  const candidateB = useMemo<Candidate>(() => {
-    return (
-      MOCK_CANDIDATES.find((c) => c.id === candidateBId) ||
-      MOCK_CANDIDATES[3] || // Rahul Gandhi
-      MOCK_CANDIDATES[1]
-    );
-  }, [candidateBId]);
+  const loadComparison = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    setIsEmptyDataset(false);
+
+    try {
+      let id1 = paramA;
+      let id2 = paramB;
+
+      // Resolve default two real candidates from backend if query parameters are omitted
+      if (!id1 || !id2) {
+        const listRes = await candidateService.getCandidates({ page: 1, limit: 5 });
+        const pool = listRes.candidates || [];
+        if (pool.length < 2) {
+          setIsEmptyDataset(true);
+          setComparisonData(null);
+          return;
+        }
+
+        if (!id1) id1 = pool[0].id;
+        if (!id2) {
+          const second = pool.find((c) => c.id !== id1);
+          id2 = second ? second.id : pool[1].id;
+        }
+      }
+
+      const data = await compareService.compareCandidates(id1, id2);
+      setComparisonData(data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Failed to load comparison metrics from database."));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [paramA, paramB]);
+
+  useEffect(() => {
+    loadComparison();
+  }, [loadComparison]);
+
+  const candidateA = comparisonData?.candidateA;
+  const candidateB = comparisonData?.candidateB;
 
   // Handler to change Candidate A
   const handleSelectA = (candidate: Candidate) => {
     setSearchParams(
-      { a: candidate.id, b: candidateB.id },
+      { a: candidate.id, b: candidateB?.id || paramB || candidate.id },
       { replace: true }
     );
   };
@@ -63,13 +103,14 @@ export const Compare: React.FC = () => {
   // Handler to change Candidate B
   const handleSelectB = (candidate: Candidate) => {
     setSearchParams(
-      { a: candidateA.id, b: candidate.id },
+      { a: candidateA?.id || paramA || candidate.id, b: candidate.id },
       { replace: true }
     );
   };
 
   // Swap candidates A & B
   const handleSwap = () => {
+    if (!candidateA || !candidateB) return;
     setSearchParams(
       { a: candidateB.id, b: candidateA.id },
       { replace: true }
@@ -78,6 +119,11 @@ export const Compare: React.FC = () => {
 
   // Dynamic AI synthesis generation for Section 1
   const aiSynthesis = useMemo(() => {
+    if (!candidateA || !candidateB) return "";
+    if (comparisonData?.aiSummary) {
+      return comparisonData.aiSummary;
+    }
+
     const findings: string[] = [];
 
     // 1. Attendance & parliamentary sitting presence
@@ -143,7 +189,65 @@ export const Compare: React.FC = () => {
     }
 
     return findings.join(" ");
-  }, [candidateA, candidateB]);
+  }, [candidateA, candidateB, comparisonData?.aiSummary]);
+
+  if (isLoading && (!candidateA || !candidateB)) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6 lg:px-8">
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-sky-400" />
+        <p className="mt-4 text-sm text-slate-300">
+          Loading side-by-side candidate comparison...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+        <GlassCard className="p-8 text-center" hoverGlow={false}>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h2 className="font-display text-xl font-semibold text-white">
+            Unable to Load Comparison
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">{error}</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={loadComparison}
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+            <GradientButton to="/candidates" size="sm" variant="primary">
+              Browse Candidates
+            </GradientButton>
+          </div>
+        </GlassCard>
+      </div>
+    );
+  }
+
+  if (isEmptyDataset || !candidateA || !candidateB) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+        <GlassCard className="p-8 text-center" hoverGlow={false}>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-400">
+            <Users className="h-6 w-6" />
+          </div>
+          <h2 className="font-display text-xl font-semibold text-white">
+            Insufficient Candidates to Compare
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            At least two candidate records are required in the PostgreSQL database to run a side-by-side comparison.
+          </p>
+        </GlassCard>
+      </div>
+    );
+  }
 
   // Section 3: Election Performance Rows
   const electionRows: ComparisonRow[] = [
@@ -409,6 +513,14 @@ export const Compare: React.FC = () => {
         subtitle="Help voters evaluate two election candidates side by side within 60 seconds with objective, verified public affidavit data."
         className="mb-8 sm:mb-12"
       />
+
+      {isLoading && (
+        <div className="mb-6 flex justify-center py-2">
+          <span className="text-xs font-medium text-sky-400 animate-pulse">
+            Syncing comparative affidavit metrics from database...
+          </span>
+        </div>
+      )}
 
       {/* HEADER: Candidate Selectors + Candidate A vs Candidate B Side-by-Side */}
       <CompareHeader

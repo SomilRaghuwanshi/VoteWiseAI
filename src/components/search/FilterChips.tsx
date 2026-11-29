@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { FILTER_OPTIONS, SearchFilterType } from "@/data/mockCandidates";
+import { FILTER_OPTIONS, SearchFilterType } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface FilterChipsProps {

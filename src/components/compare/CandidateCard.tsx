@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Award, Briefcase, MapPin, ShieldCheck } from "lucide-react";
-import { Candidate } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface CandidateCardProps {

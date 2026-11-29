@@ -1,0 +1,20 @@
+import { Router } from "express";
+import candidateRoutes from "./candidate.routes.js";
+import electionRoutes from "./election.routes.js";
+import partyRoutes from "./party.routes.js";
+import constituencyRoutes from "./constituency.routes.js";
+import searchRoutes from "./search.routes.js";
+import comparisonRoutes from "./comparison.routes.js";
+import analyticsRoutes from "./analytics.routes.js";
+
+const router = Router();
+
+router.use("/candidates", candidateRoutes);
+router.use("/elections", electionRoutes);
+router.use("/parties", partyRoutes);
+router.use("/constituencies", constituencyRoutes);
+router.use("/search", searchRoutes);
+router.use("/compare", comparisonRoutes);
+router.use("/analytics", analyticsRoutes);
+
+export default router;

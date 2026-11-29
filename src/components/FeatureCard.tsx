@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
-import type { FeatureItem } from "@/data/candidates";
+import type { FeatureItem } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 const iconMap = {

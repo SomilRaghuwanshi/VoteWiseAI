@@ -1,6 +1,6 @@
 import React from "react";
 import { RotateCcw, SearchX } from "lucide-react";
-import { SearchFilterType } from "@/data/mockCandidates";
+import { SearchFilterType } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface SearchEmptyStateProps {

@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowLeftRight } from "lucide-react";
-import { Candidate } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { CandidateCard } from "./CandidateCard";
 import { CandidateSelector } from "./CandidateSelector";
 

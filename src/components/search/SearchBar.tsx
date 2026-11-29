@@ -1,8 +1,8 @@
 import React, { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Sparkles, X } from "lucide-react";
-import { Candidate, SearchSuggestionItem } from "@/data/mockCandidates";
+import { Loader2, Search, Sparkles, X } from "lucide-react";
+import { Candidate, SearchSuggestionItem } from "@/types/candidate";
 import { useSearch } from "@/hooks/useSearch";
 import { cn } from "@/lib/utils";
 import { FilterChips } from "./FilterChips";
@@ -79,6 +79,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     setIsFocused,
     selectedIndex,
     suggestions,
+    isSearching,
+    searchError,
     filteredCandidates,
     recentSearches,
     addRecentSearch,
@@ -98,7 +100,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   const showDropdown = isFocused;
   const isTyping = query.trim().length > 0;
-  const hasNoMatches = isTyping && filteredCandidates.length === 0;
+  const hasNoMatches =
+    isTyping &&
+    !isSearching &&
+    !searchError &&
+    suggestions.length === 0 &&
+    filteredCandidates.length === 0;
 
   return (
     <div
@@ -209,15 +216,32 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               transition={{ duration: 0.18, ease: "easeOut" }}
               className="absolute left-0 right-0 top-full z-40 mt-3 max-h-[460px] overflow-y-auto rounded-[28px] border border-white/[0.08] bg-[#0B1728]/95 p-3 shadow-2xl backdrop-blur-2xl ring-1 ring-white/10"
             >
+              {/* When typing: loading indicator */}
+              {isTyping && isSearching && (
+                <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                  <span>Searching database...</span>
+                </div>
+              )}
+
+              {/* When typing: error message */}
+              {isTyping && !isSearching && searchError && (
+                <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-center text-xs text-rose-300">
+                  {searchError}
+                </div>
+              )}
+
               {/* When typing: live suggestions */}
-              {isTyping && suggestions.length > 0 && (
+              {isTyping && !isSearching && !searchError && (suggestions.length > 0 || filteredCandidates.length > 0) && (
                 <div className="space-y-3">
-                  <SearchSuggestion
-                    suggestions={suggestions}
-                    selectedIndex={selectedIndex}
-                    query={query}
-                    onSelectSuggestion={handleSuggestionSelection}
-                  />
+                  {suggestions.length > 0 && (
+                    <SearchSuggestion
+                      suggestions={suggestions}
+                      selectedIndex={selectedIndex}
+                      query={query}
+                      onSelectSuggestion={handleSuggestionSelection}
+                    />
+                  )}
 
                   {/* Matching Candidate Cards Preview */}
                   {filteredCandidates.length > 0 && (

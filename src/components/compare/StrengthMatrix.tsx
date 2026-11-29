@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Award, BookOpen, Check, DollarSign, Scale, Users } from "lucide-react";
-import { Candidate } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface StrengthMatrixProps {

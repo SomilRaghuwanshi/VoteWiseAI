@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Check, Sparkles } from "lucide-react";
-import { Candidate } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { formatAssetCompact, cn } from "@/lib/utils";
 
 interface AIInsightsProps {

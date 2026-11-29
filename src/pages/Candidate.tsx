@@ -1,13 +1,19 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   GraduationCap,
+  Loader2,
   MapPin,
+  RefreshCw,
   ShieldAlert,
+  Users,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
 import { GradientButton } from "@/components/GradientButton";
@@ -17,8 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CandidateAISummary } from "@/components/analytics/CandidateAISummary";
 import { CandidateAnalyticsDashboard } from "@/components/analytics/CandidateAnalyticsDashboard";
-import { CANDIDATES, CandidateProfile } from "@/data/candidates";
-import { MOCK_CANDIDATES } from "@/data/mockCandidates";
+import { getApiErrorMessage } from "@/services/api";
+import { candidateService } from "@/services/candidate.service";
+import { CandidateProfile } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
 
 /**
@@ -28,17 +35,48 @@ export const Candidate: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
 
-  const selected = useMemo<CandidateProfile | undefined>(
-    () =>
-      id
-        ? CANDIDATES.find((c) => c.id === id) ||
-          MOCK_CANDIDATES.find((c) => c.id === id)
-        : undefined,
-    [id]
-  );
+  const [candidatesList, setCandidatesList] = useState<CandidateProfile[]>([]);
+  const [page, setPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalCandidates, setTotalCandidates] = useState<number>(0);
 
-  // If no candidate ID is selected, display the clean Candidate Directory
-  if (!selected) {
+  const [selected, setSelected] = useState<CandidateProfile | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (id) {
+        const profile = await candidateService.getCandidateById(id);
+        setSelected(profile);
+      } else {
+        setSelected(undefined);
+        const res = await candidateService.getCandidates({ page, limit: 12 });
+        setCandidatesList(res.candidates);
+        setTotalPages(Math.max(1, res.totalPages));
+        setTotalCandidates(res.total);
+      }
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Failed to load candidate data."));
+      if (id) {
+        setSelected(undefined);
+      } else {
+        setCandidatesList([]);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id, page]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // 1. Directory View (/candidates)
+  if (!id) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
         <SectionHeading
@@ -56,91 +94,219 @@ export const Candidate: React.FC = () => {
           }
         />
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {CANDIDATES.map((candidate, idx) => (
-            <motion.div
-              key={candidate.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
+        {error && (
+          <GlassCard className="mb-8 border-rose-500/30 bg-rose-500/10 p-6 text-center" hoverGlow={false}>
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
+              <AlertCircle className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-rose-200">{error}</p>
+            <button
+              type="button"
+              onClick={fetchData}
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
             >
-              <GlassCard className="group flex h-full flex-col justify-between">
-                <div>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white`}
-                      >
-                        {candidate.initials}
-                      </div>
-                      <div>
-                        <h3 className="font-display text-xl font-semibold text-white group-hover:text-sky-200">
-                          {candidate.name}
-                        </h3>
-                        <p className="text-xs text-slate-400">
-                          {candidate.party}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge variant="default">
-                      Score {candidate.affidavitScore}/100
-                    </Badge>
-                  </div>
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+          </GlassCard>
+        )}
 
-                  <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-sky-400" />
-                      {candidate.constituency}, {candidate.state}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <GraduationCap className="h-3.5 w-3.5 text-blue-400" />
-                      {candidate.education}
-                    </span>
-                  </div>
+        {isLoading && (
+          <div className="grid gap-6 md:grid-cols-2">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-56 animate-pulse rounded-[28px] border border-white/[0.08] bg-[#0B1728]/70 p-6"
+              />
+            ))}
+          </div>
+        )}
 
-                  <p className="mt-4 text-sm leading-relaxed text-slate-300">
-                    {candidate.aiSummary}
-                  </p>
-                </div>
+        {!isLoading && !error && candidatesList.length === 0 && (
+          <GlassCard className="p-10 text-center" hoverGlow={false}>
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-400">
+              <Users className="h-6 w-6" />
+            </div>
+            <h3 className="font-display text-lg font-semibold text-white">
+              No Candidates Found
+            </h3>
+            <p className="mt-2 text-sm text-slate-400">
+              No candidate records were returned by the database. Ensure the TCPD dataset has been imported.
+            </p>
+          </GlassCard>
+        )}
 
-                <div className="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
-                  <div className="flex gap-5 text-xs">
+        {!isLoading && !error && candidatesList.length > 0 && (
+          <>
+            <div className="grid gap-6 md:grid-cols-2">
+              {candidatesList.map((candidate, idx) => (
+                <motion.div
+                  key={candidate.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: idx * 0.04 }}
+                >
+                  <GlassCard className="group flex h-full flex-col justify-between">
                     <div>
-                      <span className="text-slate-500">Net Assets: </span>
-                      <span className="font-semibold text-white">
-                        {formatAssetCompact(candidate.netAssetsMillions)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">Cases: </span>
-                      <span
-                        className={
-                          candidate.criminalCases === 0
-                            ? "font-semibold text-emerald-300"
-                            : "font-semibold text-amber-300"
-                        }
-                      >
-                        {candidate.criminalCases}
-                      </span>
-                    </div>
-                  </div>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white`}
+                          >
+                            {candidate.initials}
+                          </div>
+                          <div>
+                            <h3 className="font-display text-xl font-semibold text-white group-hover:text-sky-200">
+                              {candidate.name}
+                            </h3>
+                            <p className="text-xs text-slate-400">
+                              {candidate.party}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="default">
+                          Score {candidate.affidavitScore}/100
+                        </Badge>
+                      </div>
 
-                  <Link
-                    to={`/candidates/${candidate.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 transition hover:text-white"
+                      <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                          {candidate.constituency}, {candidate.state}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <GraduationCap className="h-3.5 w-3.5 text-blue-400" />
+                          {candidate.education}
+                        </span>
+                      </div>
+
+                      <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                        {candidate.aiSummary}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4">
+                      <div className="flex gap-5 text-xs">
+                        <div>
+                          <span className="text-slate-500">Net Assets: </span>
+                          <span className="font-semibold text-white">
+                            {formatAssetCompact(candidate.netAssetsMillions)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500">Cases: </span>
+                          <span
+                            className={
+                              candidate.criminalCases === 0
+                                ? "font-semibold text-emerald-300"
+                                : "font-semibold text-amber-300"
+                            }
+                          >
+                            {candidate.criminalCases}
+                          </span>
+                        </div>
+                      </div>
+
+                      <Link
+                        to={`/candidates/${candidate.id}`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 transition hover:text-white"
+                      >
+                        Open Profile <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </GlassCard>
+                </motion.div>
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 text-xs text-slate-400">
+                <span>
+                  Showing page <strong className="text-white">{page}</strong> of{" "}
+                  <strong className="text-white">{totalPages.toLocaleString()}</strong> (
+                  {totalCandidates.toLocaleString()} total candidates)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Open Profile <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Previous</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              </GlassCard>
-            </motion.div>
-          ))}
-        </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     );
   }
 
-  // Detailed Candidate Dossier View
+  // 2. Loading State for Candidate Profile (/candidates/:id)
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-20 text-center sm:px-6 lg:px-8">
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-sky-400" />
+        <p className="mt-4 text-sm text-slate-300">
+          Loading verified candidate dossier...
+        </p>
+      </div>
+    );
+  }
+
+  // 3. Error / Not Found State for Candidate Profile
+  if (error || !selected) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+        <Link
+          to="/candidates"
+          className="mb-8 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>All Candidates</span>
+        </Link>
+
+        <GlassCard className="p-8 text-center" hoverGlow={false}>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-300">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h2 className="font-display text-xl font-semibold text-white">
+            Candidate Profile Unavailable
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            {error || `No dossier found for candidate "${id}".`}
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={fetchData}
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+            <GradientButton to="/candidates" size="sm" variant="primary">
+              Browse Directory
+            </GradientButton>
+          </div>
+        </GlassCard>
+      </div>
+    );
+  }
+
+  // 4. Detailed Candidate Dossier View
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <Link
@@ -172,7 +338,7 @@ export const Candidate: React.FC = () => {
             </div>
           </div>
 
-          <GradientButton to="/compare" size="md" variant="primary">
+          <GradientButton to={`/compare?a=${selected.id}`} size="md" variant="primary">
             Compare with Peer
           </GradientButton>
         </div>
@@ -239,32 +405,37 @@ export const Candidate: React.FC = () => {
             <h3 className="mb-5 font-display text-lg font-semibold text-white">
               Past Electoral Contests
             </h3>
-            <div className="space-y-3">
-              {selected.electionHistory.map((entry) => (
-                <div
-                  key={`${entry.year}-${entry.constituency}`}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4"
-                >
-                  <div>
-                    <div className="font-display text-base font-semibold text-white">
-                      {entry.year} · {entry.constituency}
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      Vote Share: {entry.voteShare}
-                    </div>
-                  </div>
-                  <Badge
-                    variant={entry.result === "Won" ? "emerald" : "outline"}
+            {selected.electionHistory.length === 0 ? (
+              <p className="text-sm text-slate-400">
+                No historical election contests recorded for this candidate.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {selected.electionHistory.map((entry, idx) => (
+                  <div
+                    key={`${entry.year}-${entry.constituency}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4"
                   >
-                    {entry.result}
-                  </Badge>
-                </div>
-              ))}
-            </div>
+                    <div>
+                      <div className="font-display text-base font-semibold text-white">
+                        {entry.year} · {entry.constituency}
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        Vote Share: {entry.voteShare}
+                      </div>
+                    </div>
+                    <Badge
+                      variant={entry.result === "Won" ? "emerald" : "outline"}
+                    >
+                      {entry.result}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
           </GlassCard>
         </TabsContent>
       </Tabs>
     </div>
   );
 };
-

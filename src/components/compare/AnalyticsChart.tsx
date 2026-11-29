@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { Scale } from "lucide-react";
-import { Candidate } from "@/data/mockCandidates";
+import { Candidate } from "@/types/candidate";
 import { formatAssetCompact, cn } from "@/lib/utils";
 
 export type CompareChartMetric =

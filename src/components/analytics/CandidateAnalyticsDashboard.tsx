@@ -20,7 +20,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { CandidateProfile } from "@/data/candidates";
+import { CandidateProfile } from "@/types/candidate";
 import { formatAssetCompact, cn } from "@/lib/utils";
 
 export type AnalyticsMetric =

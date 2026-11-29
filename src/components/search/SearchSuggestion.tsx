@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowUpRight, Briefcase, Building2, GraduationCap, MapPin, User } from "lucide-react";
-import { SearchSuggestionItem } from "@/data/mockCandidates";
+import { SearchSuggestionItem } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface SearchSuggestionProps {

@@ -1,6 +1,6 @@
 import React from "react";
 import { Clock, Trash2, X } from "lucide-react";
-import { RecentSearchItem } from "@/data/mockCandidates";
+import { RecentSearchItem } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
 interface RecentSearchesProps {
