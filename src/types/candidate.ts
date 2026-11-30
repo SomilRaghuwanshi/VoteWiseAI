@@ -26,6 +26,11 @@ export interface CandidateProfile {
     constituency: string;
     result: "Won" | "Runner-up";
     voteShare: string;
+    votes?: number;
+    voteSharePct?: number;
+    marginPct?: number;
+    position?: number;
+    party?: string;
   }[];
 }
 

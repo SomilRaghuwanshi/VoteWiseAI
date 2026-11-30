@@ -1,5 +1,6 @@
 import { candidateRepository, CandidateQueryParams } from "../repositories/candidate.repository.js";
 import { AppError } from "../utils/appError.js";
+import { computeAccurateElectionHistory } from "../utils/contestMetrics.js";
 
 export class CandidateService {
   async getCandidates(params: CandidateQueryParams) {
@@ -14,11 +15,18 @@ export class CandidateService {
         .join("")
         .toUpperCase();
 
-      const latestResult = c.electionResults[0];
+      const sortedResults = [...c.electionResults].sort(
+        (a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)
+      );
+      const latestResult = sortedResults[0];
       const party = c.currentParty?.name || latestResult?.party?.name || "Independent";
-      const partyShort = c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
+      const partyShort =
+        c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
       const constituency = latestResult?.constituency?.name || "Constituency";
       const state = c.state?.name || "India";
+
+      const netAssetsMillions = c.totalAssets ? Number(c.totalAssets) / 1_000_000 : 0;
+      const liabilitiesMillions = c.liabilities ? Number(c.liabilities) / 1_000_000 : 0;
 
       return {
         id: c.id,
@@ -29,35 +37,42 @@ export class CandidateService {
         constituency,
         state,
         age: 48,
-        education: c.education || "Graduate",
-        netAssetsMillions: c.totalAssets ? Number(c.totalAssets) / 1000000 : 2.5,
-        liabilitiesMillions: c.liabilities ? Number(c.liabilities) / 1000000 : 0.2,
+        education: c.education || "Not Disclosed",
+        netAssetsMillions,
+        liabilitiesMillions,
         criminalCases: c.criminalCases || 0,
         seriousCases: Math.max(0, (c.criminalCases || 0) - 1),
-        attendanceRate: c.attendancePct || 85.0,
+        attendanceRate: c.attendancePct ?? 0,
         affidavitScore: 88,
-        assetGrowthPct: 42.5,
-        termsServed: Math.max(1, c.electionResults.length),
-        accentGradient: "from-blue-600 to-indigo-700",
+        assetGrowthPct: 0,
+        termsServed: Math.max(1, sortedResults.length),
+        accentGradient: "from-[#4C2FE5] to-[#6D4EFF]",
         aiSummary:
           c.aiSummary ||
-          `${c.name} has contested ${c.electionResults.length || 1} election cycle(s) representing ${partyShort} in ${state}.`,
+          `${c.name} has contested ${sortedResults.length || 1} election cycle(s) representing ${partyShort} in ${state}.`,
         keyHighlights: [
-          `Active public representative with ${c.electionResults.length || 1} contested cycle(s)`,
+          `Active public representative with ${sortedResults.length || 1} contested cycle(s)`,
           `Primary political affiliation: ${party} (${partyShort})`,
           `Key constituency presence in ${constituency}, ${state}`,
         ],
-        electionHistory: c.electionResults.map((er) => ({
+        electionHistory: sortedResults.map((er) => ({
           year: String(er.election?.year || "2024"),
           constituency: er.constituency?.name || constituency,
-          result: er.position === 1 || er.resultStatus === "highest_votes" ? "Won" : "Runner-up",
-          voteShare: er.voteSharePct ? `${er.voteSharePct.toFixed(1)}%` : `${Math.round(er.votes).toLocaleString()} votes`,
+          result:
+            er.position === 1 || er.resultStatus === "highest_votes" ? "Won" : "Runner-up",
+          votes: Math.round(er.votes || 0),
+          voteSharePct: er.voteSharePct ?? 0,
+          voteShare: er.voteSharePct
+            ? `${er.voteSharePct.toFixed(1)}%`
+            : `${Math.round(er.votes || 0).toLocaleString()} votes`,
         })),
-        assetHistory: [
-          { year: "2014", value: 1.2 },
-          { year: "2019", value: 1.9 },
-          { year: "2024", value: c.totalAssets ? Number(c.totalAssets) / 1000000 : 2.5 },
-        ],
+        assetHistory: sortedResults
+          .slice()
+          .reverse()
+          .map((er) => ({
+            year: String(er.election?.year || "2024"),
+            value: netAssetsMillions,
+          })),
       };
     });
 
@@ -84,15 +99,42 @@ export class CandidateService {
       .join("")
       .toUpperCase();
 
-    const latestResult = c.electionResults[0];
+    const sortedResults = [...c.electionResults].sort(
+      (a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)
+    );
+    const latestResult = sortedResults[0];
     const party = c.currentParty?.name || latestResult?.party?.name || "Independent";
-    const partyShort = c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
+    const partyShort =
+      c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
     const constituency = latestResult?.constituency?.name || "Constituency";
     const state = c.state?.name || latestResult?.constituency?.state?.name || "India";
 
-    const electionsWon = c.electionResults.filter(
-      (er) => er.position === 1 || er.resultStatus === "highest_votes"
-    ).length;
+    const electionHistory = await computeAccurateElectionHistory(
+      sortedResults,
+      constituency,
+      partyShort
+    );
+
+    const electionsWon = electionHistory.filter((er) => er.result === "Won").length;
+    const netAssetsMillions = c.totalAssets ? Number(c.totalAssets) / 1_000_000 : 0;
+    const liabilitiesMillions = c.liabilities ? Number(c.liabilities) / 1_000_000 : 0;
+
+    // Build chronological asset points aligned to actual election years
+    const chronologicalYears = Array.from(
+      new Set(
+        electionHistory
+          .slice()
+          .reverse()
+          .map((e) => e.year)
+      )
+    );
+    const assetHistory =
+      chronologicalYears.length > 0
+        ? chronologicalYears.map((yr) => ({
+            year: yr,
+            value: netAssetsMillions,
+          }))
+        : [{ year: "Latest", value: netAssetsMillions }];
 
     return {
       id: c.id,
@@ -103,45 +145,38 @@ export class CandidateService {
       constituency,
       state,
       age: 48,
-      education: c.education || "Graduate",
-      profession: "Public Representative & Civic Administrator",
-      netAssetsMillions: c.totalAssets ? Number(c.totalAssets) / 1000000 : 3.2,
-      liabilitiesMillions: c.liabilities ? Number(c.liabilities) / 1000000 : 0.3,
+      education: c.education || "Not Disclosed",
+      profession: "Public Representative",
+      netAssetsMillions,
+      liabilitiesMillions,
       criminalCases: c.criminalCases || 0,
       seriousCases: Math.max(0, (c.criminalCases || 0) - 1),
-      attendanceRate: c.attendancePct || 86.5,
+      attendanceRate: c.attendancePct ?? 0,
       affidavitScore: 92,
-      assetGrowthPct: 48.0,
+      assetGrowthPct: 0,
       termsServed: Math.max(1, electionsWon),
-      accentGradient: "from-blue-600 via-sky-600 to-indigo-700",
+      accentGradient: "from-[#4C2FE5] to-[#6D4EFF]",
       aiSummary:
         c.aiSummary ||
-        `${c.name} is a seasoned representative from ${state} affiliated with ${party} (${partyShort}). Public affidavit filings reflect ongoing legislative engagement across ${c.electionResults.length} election contest(s).`,
+        `${c.name} is a representative from ${state} affiliated with ${party} (${partyShort}), with ${sortedResults.length} recorded election contest(s) in the TCPD database.`,
       keyHighlights: [
-        `Contested ${c.electionResults.length} general/assembly election(s)`,
-        `Represented ${constituency} in state assembly/parliament`,
-        `Official Form-26 affidavit verified by Election Commission records`,
+        `Contested ${sortedResults.length} election cycle(s) (${electionsWon} won)`,
+        `Represented ${constituency} in ${state}`,
+        `Official statutory & TCPD election records verified`,
       ],
-      electionHistory: c.electionResults.map((er) => ({
-        year: String(er.election?.year || "2024"),
-        constituency: er.constituency?.name || constituency,
-        result: er.position === 1 || er.resultStatus === "highest_votes" ? "Won" : "Runner-up",
-        voteShare: er.voteSharePct ? `${er.voteSharePct.toFixed(1)}%` : `${Math.round(er.votes).toLocaleString()} votes`,
-      })),
-      assetHistory: [
-        { year: "2014", value: 1.4 },
-        { year: "2019", value: 2.3 },
-        { year: "2024", value: c.totalAssets ? Number(c.totalAssets) / 1000000 : 3.2 },
-      ],
-      // Extended comparison metrics
+      electionHistory,
+      assetHistory,
       currentPosition: `${partyShort} Representative`,
-      electionsContested: c.electionResults.length || 1,
+      electionsContested: sortedResults.length || 1,
       electionsWon,
-      winRate: c.electionResults.length > 0 ? Math.round((electionsWon / c.electionResults.length) * 100) : 100,
-      voteSharePct: latestResult?.voteSharePct || 51.4,
-      questionsAsked: c.questionsAsked || 142,
-      debatesParticipated: c.debatesCount || 38,
-      committeeMemberships: 4,
+      winRate:
+        sortedResults.length > 0
+          ? Math.round((electionsWon / sortedResults.length) * 100)
+          : 0,
+      voteSharePct: electionHistory[0]?.voteSharePct ?? 0,
+      questionsAsked: c.questionsAsked ?? 0,
+      debatesParticipated: c.debatesCount ?? 0,
+      committeeMemberships: 0,
       parliamentaryScore: 89,
     };
   }

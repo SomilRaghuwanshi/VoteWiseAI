@@ -107,7 +107,7 @@ export function useSearch({
     if (disabled) return;
 
     const q = query.trim();
-    if (!q && !stateFilter && !educationFilter && !professionFilter) {
+    if (!q && !stateFilter && !educationFilter && !professionFilter && activeFilter === "All") {
       setSuggestions([]);
       setFilteredCandidates([]);
       setTotalCount(0);

@@ -164,7 +164,12 @@ export class SearchService {
       stateName?: string;
     }> = [];
 
-    for (const s of formattedStates.slice(0, 3)) {
+    const stateLimit = category === "State" ? limit : 3;
+    const constLimit = category === "Constituency" ? limit : 4;
+    const partyLimit = category === "Party" ? limit : 4;
+    const candLimit = category === "Candidate" ? limit : 6;
+
+    for (const s of formattedStates.slice(0, stateLimit)) {
       suggestions.push({
         id: `state-${s.id}`,
         text: s.name,
@@ -176,7 +181,7 @@ export class SearchService {
       });
     }
 
-    for (const con of formattedConstituencies.slice(0, 4)) {
+    for (const con of formattedConstituencies.slice(0, constLimit)) {
       suggestions.push({
         id: `const-${con.id}`,
         text: con.name,
@@ -188,18 +193,20 @@ export class SearchService {
       });
     }
 
-    for (const p of formattedParties.slice(0, 4)) {
+    for (const p of formattedParties.slice(0, partyLimit)) {
       suggestions.push({
         id: `party-${p.id}`,
         text: p.name || p.abbreviation,
-        subtext: `${p.abbreviation} · ${p.candidatesCount.toLocaleString()} candidates`,
+        subtext: state
+          ? `${p.abbreviation} · Active in ${state}`
+          : `${p.abbreviation} · ${p.candidatesCount.toLocaleString()} candidates`,
         type: "Party",
         entityId: p.id,
         filterValue: p.abbreviation,
       });
     }
 
-    for (const c of formattedCandidates.slice(0, 6)) {
+    for (const c of formattedCandidates.slice(0, candLimit)) {
       suggestions.push({
         id: `cand-${c.id}`,
         text: c.name,

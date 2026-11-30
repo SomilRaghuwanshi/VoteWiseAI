@@ -14,12 +14,13 @@ import { Candidate } from "@/types/candidate";
 import { formatAssetCompact, cn } from "@/lib/utils";
 
 export type CompareChartMetric =
-  | "assets"
   | "voteShare"
-  | "attendance"
-  | "questions"
+  | "votes"
   | "margin"
-  | "liabilities";
+  | "assets"
+  | "liabilities"
+  | "attendance"
+  | "questions";
 
 interface MetricConfig {
   id: CompareChartMetric;
@@ -31,43 +32,37 @@ interface MetricConfig {
 }
 
 const METRIC_CONFIGS: Record<CompareChartMetric, MetricConfig> = {
-  assets: {
-    id: "assets",
-    label: "Assets",
-    unit: "$M",
-    description: "Net asset progression across election affidavit cycles",
-    formatter: (val: number) => formatAssetCompact(val),
-  },
   voteShare: {
     id: "voteShare",
     label: "Vote Share",
     unit: "%",
-    description: "Percentage of total constituency vote share secured",
+    description: "Actual constituency vote share % secured in recorded elections",
     formatter: (val: number) => `${val.toFixed(1)}%`,
-    yDomain: [30, 80],
+    yDomain: [0, "auto"],
   },
-  attendance: {
-    id: "attendance",
-    label: "Attendance",
-    unit: "%",
-    description: "Parliamentary session sitting attendance rates",
-    formatter: (val: number) => `${val.toFixed(0)}%`,
-    yDomain: [50, 100],
-  },
-  questions: {
-    id: "questions",
-    label: "Questions Asked",
-    unit: "Qs",
-    description: "Cumulative questions raised during legislative Question Hour",
-    formatter: (val: number) => `${val} Qs`,
+  votes: {
+    id: "votes",
+    label: "Votes Polled",
+    unit: "Votes",
+    description: "Total valid votes received across election cycles",
+    formatter: (val: number) => `${Math.round(val).toLocaleString()}`,
+    yDomain: [0, "auto"],
   },
   margin: {
     id: "margin",
-    label: "Election Margin",
+    label: "Contest Margin",
     unit: "%",
-    description: "Victory margin over runner-up in general election filings",
-    formatter: (val: number) => `+${val.toFixed(1)}%`,
-    yDomain: [0, 45],
+    description: "Vote-share margin vs top rival in each recorded contest",
+    formatter: (val: number) => `${val >= 0 ? "+" : ""}${val.toFixed(1)}%`,
+    yDomain: ["auto", "auto"],
+  },
+  assets: {
+    id: "assets",
+    label: "Assets",
+    unit: "$M",
+    description: "Declared net assets across recorded affidavit disclosures",
+    formatter: (val: number) => formatAssetCompact(val),
+    yDomain: [0, "auto"],
   },
   liabilities: {
     id: "liabilities",
@@ -75,6 +70,23 @@ const METRIC_CONFIGS: Record<CompareChartMetric, MetricConfig> = {
     unit: "$M",
     description: "Declared loans, debts, and commercial bank credit",
     formatter: (val: number) => formatAssetCompact(val),
+    yDomain: [0, "auto"],
+  },
+  attendance: {
+    id: "attendance",
+    label: "Attendance",
+    unit: "%",
+    description: "Parliamentary session sitting attendance rates",
+    formatter: (val: number) => `${val.toFixed(0)}%`,
+    yDomain: [0, 100],
+  },
+  questions: {
+    id: "questions",
+    label: "Questions Asked",
+    unit: "Qs",
+    description: "Recorded questions raised during legislative Question Hour",
+    formatter: (val: number) => `${Math.round(val)} Qs`,
+    yDomain: [0, "auto"],
   },
 };
 
@@ -89,52 +101,92 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
   candidateB,
   className,
 }) => {
-  const [activeMetric, setActiveMetric] = useState<CompareChartMetric>("assets");
+  const defaultMetric: CompareChartMetric =
+    candidateA.netAssetsMillions > 0 || candidateB.netAssetsMillions > 0
+      ? "assets"
+      : "voteShare";
+  const [activeMetric, setActiveMetric] = useState<CompareChartMetric>(defaultMetric);
 
-  // Dual comparative time-series data
+  // Build exact chronological timeline from real electionHistory of Candidate A and Candidate B
   const chartData = useMemo(() => {
-    const years = ["2014", "2016", "2019", "2021", "2024"];
+    const historyA = candidateA.electionHistory || [];
+    const historyB = candidateB.electionHistory || [];
 
-    const valA = candidateA.netAssetsMillions || 20;
-    const valB = candidateB.netAssetsMillions || 25;
-    const liabA = candidateA.liabilitiesMillions || (valA * 0.1);
-    const liabB = candidateB.liabilitiesMillions || (valB * 0.12);
-    const attA = candidateA.attendanceRate || 85;
-    const attB = candidateB.attendanceRate || 80;
-    const voteA = candidateA.voteSharePct || 52.4;
-    const voteB = candidateB.voteSharePct || 50.8;
-    const qA = candidateA.questionsAsked || 180;
-    const qB = candidateB.questionsAsked || 160;
+    const byYearA = new Map<string, (typeof historyA)[number]>();
+    const byYearB = new Map<string, (typeof historyB)[number]>();
 
-    return years.map((year, idx) => {
-      const mult = 0.5 + idx * 0.125;
+    for (const h of historyA) {
+      if (!byYearA.has(h.year)) byYearA.set(h.year, h);
+    }
+    for (const h of historyB) {
+      if (!byYearB.has(h.year)) byYearB.set(h.year, h);
+    }
+
+    const yearsSet = new Set<string>([
+      ...historyA.map((h) => h.year),
+      ...historyB.map((h) => h.year),
+    ]);
+
+    const sortedYears = Array.from(yearsSet).sort(
+      (a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)
+    );
+
+    if (sortedYears.length === 0) {
+      sortedYears.push("Latest");
+    }
+
+    const valA = candidateA.netAssetsMillions ?? 0;
+    const valB = candidateB.netAssetsMillions ?? 0;
+    const liabA = candidateA.liabilitiesMillions ?? 0;
+    const liabB = candidateB.liabilitiesMillions ?? 0;
+    const attA = candidateA.attendanceRate ?? 0;
+    const attB = candidateB.attendanceRate ?? 0;
+    const qA = candidateA.questionsAsked ?? 0;
+    const qB = candidateB.questionsAsked ?? 0;
+
+    return sortedYears.map((year) => {
+      const entryA = byYearA.get(year);
+      const entryB = byYearB.get(year);
+
+      const getShare = (
+        entry: (typeof historyA)[number] | undefined,
+        fallbackPct?: number
+      ): number | null => {
+        if (!entry) return sortedYears.length === 1 && fallbackPct ? fallbackPct : null;
+        if (typeof entry.voteSharePct === "number" && entry.voteSharePct > 0) {
+          return entry.voteSharePct;
+        }
+        if (entry.voteShare && entry.voteShare.includes("%")) {
+          const parsed = parseFloat(entry.voteShare);
+          return Number.isNaN(parsed) ? 0 : parsed;
+        }
+        return 0;
+      };
+
+      const contestedA = Boolean(entryA) || sortedYears.length === 1;
+      const contestedB = Boolean(entryB) || sortedYears.length === 1;
+
       return {
         year,
-        // Assets
-        assetsA: +(valA * (0.45 + idx * 0.1375)).toFixed(2),
-        assetsB: +(valB * (0.42 + idx * 0.145)).toFixed(2),
-        // Vote Share
-        voteShareA: +(voteA - 4.5 + idx * 1.1).toFixed(1),
-        voteShareB: +(voteB - 5.0 + idx * 1.25).toFixed(1),
-        // Attendance
-        attendanceA: Math.min(100, Math.max(55, Math.round(attA - 8 + idx * 2))),
-        attendanceB: Math.min(100, Math.max(55, Math.round(attB - 6 + idx * 1.5))),
-        // Questions
-        questionsA: Math.round(qA * mult),
-        questionsB: Math.round(qB * mult),
-        // Margin
-        marginA: +(Math.max(2, (voteA - 42) * (0.6 + idx * 0.1))).toFixed(1),
-        marginB: +(Math.max(2, (voteB - 42) * (0.55 + idx * 0.11))).toFixed(1),
-        // Liabilities
-        liabilitiesA: +(liabA * (0.4 + idx * 0.15)).toFixed(2),
-        liabilitiesB: +(liabB * (0.35 + idx * 0.16)).toFixed(2),
+        voteShareA: getShare(entryA, candidateA.voteSharePct),
+        voteShareB: getShare(entryB, candidateB.voteSharePct),
+        votesA: entryA ? entryA.votes ?? 0 : null,
+        votesB: entryB ? entryB.votes ?? 0 : null,
+        marginA: entryA ? entryA.marginPct ?? 0 : null,
+        marginB: entryB ? entryB.marginPct ?? 0 : null,
+        assetsA: contestedA ? +valA.toFixed(2) : null,
+        assetsB: contestedB ? +valB.toFixed(2) : null,
+        liabilitiesA: contestedA ? +liabA.toFixed(2) : null,
+        liabilitiesB: contestedB ? +liabB.toFixed(2) : null,
+        attendanceA: contestedA ? +attA.toFixed(0) : null,
+        attendanceB: contestedB ? +attB.toFixed(0) : null,
+        questionsA: contestedA ? qA : null,
+        questionsB: contestedB ? qB : null,
       };
     });
   }, [candidateA, candidateB]);
 
   const activeConfig = METRIC_CONFIGS[activeMetric];
-
-  // Specific keys for the active metric
   const keyA = `${activeMetric}A`;
   const keyB = `${activeMetric}B`;
 
@@ -160,9 +212,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               Comparative Longitudinal Analytics
             </h3>
           </div>
-          <p className="mt-1 text-xs text-[#5F6388]">
-            {activeConfig.description}
-          </p>
+          <p className="mt-1 text-xs text-[#5F6388]">{activeConfig.description}</p>
         </div>
 
         {/* Metric Tabs */}
@@ -215,7 +265,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
         </div>
 
         <span className="text-[11px] text-[#5F6388]">
-          Source: Official Form-26 Affidavit Declarations
+          Source: Live TCPD & Election Result Records
         </span>
       </div>
 
@@ -224,17 +274,15 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
-            margin={{ top: 12, right: 12, left: 4, bottom: 0 }}
+            margin={{ top: 12, right: 12, left: 6, bottom: 0 }}
           >
             <defs>
-              {/* Gradient for Candidate A */}
               <linearGradient id="gradCompareA" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#4C2FE5" stopOpacity={0.28} />
                 <stop offset="80%" stopColor="#4C2FE5" stopOpacity={0.05} />
                 <stop offset="100%" stopColor="#4C2FE5" stopOpacity={0.0} />
               </linearGradient>
 
-              {/* Gradient for Candidate B */}
               <linearGradient id="gradCompareB" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#8B6CFF" stopOpacity={0.28} />
                 <stop offset="80%" stopColor="#8B6CFF" stopOpacity={0.05} />
@@ -261,10 +309,10 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               stroke="rgba(26, 23, 69, 0.15)"
               tickLine={false}
               axisLine={false}
-              domain={activeConfig.yDomain || ["auto", "auto"]}
+              domain={activeConfig.yDomain || [0, "auto"]}
               tick={{ fill: "#5F6388", fontSize: 11 }}
               tickFormatter={activeConfig.formatter}
-              width={62}
+              width={68}
               dx={-4}
             />
 
@@ -275,33 +323,39 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
                 strokeDasharray: "4 4",
               }}
               content={({ active, payload, label }) => {
-                if (active && payload && payload.length >= 2) {
-                  const valA = payload[0].value as number;
-                  const valB = payload[1].value as number;
+                if (active && payload && payload.length > 0) {
+                  const row = payload[0].payload as Record<string, number | string | null>;
+                  const valA = row[keyA] as number | null;
+                  const valB = row[keyB] as number | null;
+
                   return (
                     <div className="rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(76,47,229,0.16)] backdrop-blur-xl">
                       <div className="border-b border-[#D9D5FF]/70 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6388]">
-                        {label} Filing Cycle
+                        {label} Election Cycle
                       </div>
 
                       <div className="mt-2 space-y-2">
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-xs text-[#5F6388]">
                             <span className="h-2 w-2 rounded-full bg-[#4C2FE5]" />
-                            <span className="truncate max-w-[120px]">{candidateA.name}</span>
+                            <span className="max-w-[120px] truncate">{candidateA.name}</span>
                           </span>
                           <span className="font-display text-xs font-bold text-[#1A1745]">
-                            {activeConfig.formatter(valA)}
+                            {typeof valA === "number"
+                              ? activeConfig.formatter(valA)
+                              : "No contest"}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-xs text-[#5F6388]">
                             <span className="h-2 w-2 rounded-full bg-[#8B6CFF]" />
-                            <span className="truncate max-w-[120px]">{candidateB.name}</span>
+                            <span className="max-w-[120px] truncate">{candidateB.name}</span>
                           </span>
                           <span className="font-display text-xs font-bold text-[#1A1745]">
-                            {activeConfig.formatter(valB)}
+                            {typeof valB === "number"
+                              ? activeConfig.formatter(valB)
+                              : "No contest"}
                           </span>
                         </div>
                       </div>
@@ -312,7 +366,6 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               }}
             />
 
-            {/* Candidate A Area */}
             <Area
               type="monotone"
               dataKey={keyA}
@@ -320,14 +373,14 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               stroke="#4C2FE5"
               strokeWidth={2.5}
               fill="url(#gradCompareA)"
-              dot={{ r: 3.5, fill: "#4C2FE5", stroke: "#ffffff", strokeWidth: 1.5 }}
+              connectNulls={true}
+              dot={{ r: 4, fill: "#4C2FE5", stroke: "#ffffff", strokeWidth: 1.5 }}
               activeDot={{ r: 5.5, fill: "#4C2FE5", stroke: "#ffffff", strokeWidth: 2 }}
               isAnimationActive={true}
               animationDuration={650}
               animationEasing="ease-in-out"
             />
 
-            {/* Candidate B Area */}
             <Area
               type="monotone"
               dataKey={keyB}
@@ -335,7 +388,8 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
               stroke="#8B6CFF"
               strokeWidth={2.5}
               fill="url(#gradCompareB)"
-              dot={{ r: 3.5, fill: "#8B6CFF", stroke: "#ffffff", strokeWidth: 1.5 }}
+              connectNulls={true}
+              dot={{ r: 4, fill: "#8B6CFF", stroke: "#ffffff", strokeWidth: 1.5 }}
               activeDot={{ r: 5.5, fill: "#8B6CFF", stroke: "#ffffff", strokeWidth: 2 }}
               isAnimationActive={true}
               animationDuration={650}
@@ -349,11 +403,9 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
       <div className="mt-4 flex flex-wrap items-center justify-between border-t border-[#D9D5FF]/70 pt-3 text-[11px] text-[#5F6388]">
         <span className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-          Interactive Dual-Curve Tracking Enabled
+          Synced to Actual Candidate Election Years & Vote Totals
         </span>
-        <span>
-          Switch tabs above to inspect individual metrics
-        </span>
+        <span>Switch tabs above to inspect individual metrics</span>
       </div>
     </div>
   );

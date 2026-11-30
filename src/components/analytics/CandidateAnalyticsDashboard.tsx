@@ -24,9 +24,10 @@ import { CandidateProfile } from "@/types/candidate";
 import { formatAssetCompact, cn } from "@/lib/utils";
 
 export type AnalyticsMetric =
+  | "voteShare"
+  | "votes"
   | "assets"
   | "education"
-  | "voteShare"
   | "attendance"
   | "questions"
   | "committee"
@@ -45,83 +46,139 @@ interface MetricConfig {
 }
 
 const METRIC_CONFIGS: Record<AnalyticsMetric, MetricConfig> = {
+  voteShare: {
+    id: "voteShare",
+    label: "Vote Share",
+    unit: "%",
+    strokeColor: "#22C55E",
+    fillGradientId: "gradVoteShare",
+    description: "Actual constituency vote percentage computed from TCPD election results",
+    formatter: (val: number) => `${val.toFixed(1)}%`,
+    yDomain: [0, "auto"],
+  },
+  votes: {
+    id: "votes",
+    label: "Votes Polled",
+    unit: "Votes",
+    strokeColor: "#4C2FE5",
+    fillGradientId: "gradAssets",
+    description: "Total valid votes polled per recorded election cycle",
+    formatter: (val: number) => `${Math.round(val).toLocaleString()}`,
+    yDomain: [0, "auto"],
+  },
   assets: {
     id: "assets",
     label: "Assets",
     unit: "$M",
-    strokeColor: "#4C2FE5", // Primary Purple
+    strokeColor: "#4C2FE5",
     fillGradientId: "gradAssets",
-    description: "Declared net worth progression across election affidavit cycles",
+    description: "Declared net assets across recorded affidavit disclosures",
     formatter: (val: number) => formatAssetCompact(val),
+    yDomain: [0, "auto"],
   },
   education: {
     id: "education",
     label: "Education",
     unit: "Tier",
-    strokeColor: "#6D4EFF", // Secondary Violet
+    strokeColor: "#6D4EFF",
     fillGradientId: "gradEducation",
-    description: "Academic qualification milestone progression & certified degree tier",
+    description: "Academic qualification milestone tier declared in candidate records",
     formatter: (val: number) => {
       const levels: Record<number, string> = {
+        0: "Undisclosed",
         1: "Secondary",
         2: "Higher Sec.",
         3: "Bachelor's",
         4: "Master's / Postgrad",
-        5: "Doctorate / Specialized",
+        5: "Doctorate / Prof.",
       };
       return levels[Math.round(val)] || `Tier ${val}`;
     },
-    yDomain: [1, 5],
-    ticks: [1, 2, 3, 4, 5],
-  },
-  voteShare: {
-    id: "voteShare",
-    label: "Vote Share",
-    unit: "%",
-    strokeColor: "#22C55E", // Success Green
-    fillGradientId: "gradVoteShare",
-    description: "Electoral vote percentage secured in general elections",
-    formatter: (val: number) => `${val.toFixed(1)}%`,
-    yDomain: [30, 75],
+    yDomain: [0, 5],
+    ticks: [0, 1, 2, 3, 4, 5],
   },
   attendance: {
     id: "attendance",
     label: "Attendance",
     unit: "%",
-    strokeColor: "#8B6CFF", // Accent Lavender
+    strokeColor: "#8B6CFF",
     fillGradientId: "gradAttendance",
-    description: "Parliamentary legislative sitting attendance across sessions",
+    description: "Parliamentary legislative sitting attendance rate",
     formatter: (val: number) => `${val.toFixed(0)}%`,
-    yDomain: [50, 100],
+    yDomain: [0, 100],
   },
   questions: {
     id: "questions",
     label: "Questions Asked",
     unit: "Q",
-    strokeColor: "#4C2FE5", // Primary Purple
+    strokeColor: "#4C2FE5",
     fillGradientId: "gradQuestions",
-    description: "Policy and civic queries raised during parliamentary Question Hour",
-    formatter: (val: number) => `${val} Qs`,
+    description: "Recorded questions raised during legislative Question Hour",
+    formatter: (val: number) => `${Math.round(val)} Qs`,
+    yDomain: [0, "auto"],
   },
   committee: {
     id: "committee",
     label: "Committee Participation",
     unit: "Mtgs",
-    strokeColor: "#6D4EFF", // Secondary Violet
+    strokeColor: "#6D4EFF",
     fillGradientId: "gradCommittee",
-    description: "Standing and consultative committee deliberation meetings attended",
-    formatter: (val: number) => `${val} Mtgs`,
+    description: "Recorded standing and consultative committee memberships",
+    formatter: (val: number) => `${Math.round(val)}`,
+    yDomain: [0, "auto"],
   },
   liabilities: {
     id: "liabilities",
     label: "Liabilities",
     unit: "$M",
-    strokeColor: "#EF4444", // Danger Red
+    strokeColor: "#EF4444",
     fillGradientId: "gradLiabilities",
-    description: "Commercial bank credit, loans, and financial liabilities",
+    description: "Declared bank credit, loans, and financial liabilities",
     formatter: (val: number) => formatAssetCompact(val),
+    yDomain: [0, "auto"],
   },
 };
+
+function resolveEducationTier(education?: string): number {
+  const eduLower = (education || "").toLowerCase().trim();
+  if (!eduLower || eduLower === "not disclosed" || eduLower === "undisclosed") return 0;
+  if (eduLower.includes("ph.d") || eduLower.includes("doctor") || eduLower.includes("barrister")) {
+    return 5;
+  }
+  if (
+    eduLower.includes("m.") ||
+    eduLower.includes("master") ||
+    eduLower.includes("postgrad") ||
+    eduLower.includes("chartered") ||
+    eduLower.includes("m.b.a") ||
+    eduLower.includes("m.phil") ||
+    eduLower.includes("m.tech") ||
+    eduLower.includes("m.p.p")
+  ) {
+    return 4;
+  }
+  if (eduLower.includes("grad") || eduLower.includes("b.") || eduLower.includes("bachelor")) {
+    return 3;
+  }
+  if (eduLower.includes("12th") || eduLower.includes("higher")) {
+    return 2;
+  }
+  if (eduLower.includes("matric") || eduLower.includes("10th") || eduLower.includes("secondary")) {
+    return 1;
+  }
+  return 3;
+}
+
+function extractVoteSharePct(entry: CandidateProfile["electionHistory"][number]): number {
+  if (typeof entry.voteSharePct === "number" && entry.voteSharePct > 0) {
+    return entry.voteSharePct;
+  }
+  if (entry.voteShare && entry.voteShare.includes("%")) {
+    const parsed = parseFloat(entry.voteShare);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  return 0;
+}
 
 interface CandidateAnalyticsDashboardProps {
   candidate: CandidateProfile;
@@ -132,90 +189,80 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
   candidate,
   className,
 }) => {
-  const [activeMetric, setActiveMetric] = useState<AnalyticsMetric>("assets");
+  const defaultMetric: AnalyticsMetric =
+    candidate.netAssetsMillions > 0 ? "assets" : "voteShare";
+  const [activeMetric, setActiveMetric] = useState<AnalyticsMetric>(defaultMetric);
 
-  // Multi-cycle historical series tailored contextually to candidate data
+  // Build accurate chronological series directly from DB electionHistory & candidate disclosures
   const timeSeriesData = useMemo(() => {
-    const netAssets = candidate.netAssetsMillions || 20;
-    const liabilities = candidate.liabilitiesMillions || (netAssets * 0.12);
-    const attendance = candidate.attendanceRate || 85;
+    const netAssets = candidate.netAssetsMillions ?? 0;
+    const liabilities = candidate.liabilitiesMillions ?? 0;
+    const attendance = candidate.attendanceRate ?? 0;
+    const eduTier = resolveEducationTier(candidate.education);
+    const questions = (candidate as { questionsAsked?: number }).questionsAsked ?? 0;
+    const committee = (candidate as { committeeMemberships?: number }).committeeMemberships ?? 0;
 
-    // Calculate realistic education milestone tier
-    const eduLower = (candidate.education || "").toLowerCase();
-    let maxEduTier = 3; // default Bachelor's
-    if (eduLower.includes("ph.d") || eduLower.includes("doctor") || eduLower.includes("barrister")) {
-      maxEduTier = 5;
-    } else if (
-      eduLower.includes("m.") ||
-      eduLower.includes("master") ||
-      eduLower.includes("chartered") ||
-      eduLower.includes("m.b.a") ||
-      eduLower.includes("m.phil") ||
-      eduLower.includes("m.tech") ||
-      eduLower.includes("m.p.p")
-    ) {
-      maxEduTier = 4;
-    } else if (eduLower.includes("matric") || eduLower.includes("10th") || eduLower.includes("12th")) {
-      maxEduTier = eduLower.includes("12th") ? 2 : 1;
+    const sortedHistory = [...(candidate.electionHistory || [])].sort(
+      (a, b) => (parseInt(a.year, 10) || 0) - (parseInt(b.year, 10) || 0)
+    );
+
+    if (sortedHistory.length > 0) {
+      const assetMap = new Map<string, number>();
+      for (const a of candidate.assetHistory || []) {
+        assetMap.set(String(a.year), a.value);
+      }
+
+      return sortedHistory.map((entry, idx) => {
+        const assetVal = assetMap.has(entry.year)
+          ? assetMap.get(entry.year)!
+          : idx === sortedHistory.length - 1
+          ? netAssets
+          : netAssets;
+
+        return {
+          year: entry.year,
+          constituency: entry.constituency,
+          result: entry.result,
+          voteShare: +extractVoteSharePct(entry).toFixed(1),
+          votes: entry.votes ?? 0,
+          assets: +assetVal.toFixed(2),
+          education: eduTier,
+          attendance: +attendance.toFixed(0),
+          questions,
+          committee,
+          liabilities: +liabilities.toFixed(2),
+        };
+      });
     }
 
-    // Extract vote share numbers from electionHistory if available, or generate realistic trajectory
-    const lastVoteShare = candidate.electionHistory?.[0]
-      ? parseFloat(candidate.electionHistory[0].voteShare) || 52.4
-      : 51.5;
-    const prevVoteShare = candidate.electionHistory?.[1]
-      ? parseFloat(candidate.electionHistory[1].voteShare) || (lastVoteShare - 3.2)
-      : (lastVoteShare - 2.8);
+    if (candidate.assetHistory && candidate.assetHistory.length > 0) {
+      return candidate.assetHistory.map((a) => ({
+        year: String(a.year),
+        constituency: candidate.constituency,
+        result: "Recorded" as const,
+        voteShare: 0,
+        votes: 0,
+        assets: +a.value.toFixed(2),
+        education: eduTier,
+        attendance: +attendance.toFixed(0),
+        questions,
+        committee,
+        liabilities: +liabilities.toFixed(2),
+      }));
+    }
 
     return [
       {
-        year: "2014",
-        assets: +(netAssets * 0.48).toFixed(2),
-        education: Math.max(1, maxEduTier - 1.5),
-        voteShare: +(prevVoteShare - 4.1).toFixed(1),
-        attendance: Math.max(62, attendance - 9),
-        questions: 38,
-        committee: 14,
-        liabilities: +(liabilities * 0.42).toFixed(2),
-      },
-      {
-        year: "2016",
-        assets: +(netAssets * 0.58).toFixed(2),
-        education: Math.max(2, maxEduTier - 1.0),
-        voteShare: +(prevVoteShare - 2.0).toFixed(1),
-        attendance: Math.max(68, attendance - 5),
-        questions: 72,
-        committee: 26,
-        liabilities: +(liabilities * 0.55).toFixed(2),
-      },
-      {
-        year: "2019",
-        assets: +(netAssets * 0.74).toFixed(2),
-        education: Math.max(2, maxEduTier - 0.5),
-        voteShare: +prevVoteShare.toFixed(1),
-        attendance: Math.max(74, attendance - 2),
-        questions: 118,
-        committee: 42,
-        liabilities: +(liabilities * 0.76).toFixed(2),
-      },
-      {
-        year: "2021",
-        assets: +(netAssets * 0.85).toFixed(2),
-        education: maxEduTier,
-        voteShare: +(lastVoteShare - 1.2).toFixed(1),
-        attendance: Math.max(70, attendance + 1),
-        questions: 164,
-        committee: 58,
-        liabilities: +(liabilities * 0.88).toFixed(2),
-      },
-      {
-        year: "2024",
+        year: "Latest",
+        constituency: candidate.constituency,
+        result: "Recorded" as const,
+        voteShare: 0,
+        votes: 0,
         assets: +netAssets.toFixed(2),
-        education: maxEduTier,
-        voteShare: +lastVoteShare.toFixed(1),
+        education: eduTier,
         attendance: +attendance.toFixed(0),
-        questions: 214,
-        committee: 76,
+        questions,
+        committee,
         liabilities: +liabilities.toFixed(2),
       },
     ];
@@ -223,33 +270,52 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
 
   const activeConfig = METRIC_CONFIGS[activeMetric];
 
-  // Latest and delta calculation for the active metric
-  const currentMetricValue = timeSeriesData[timeSeriesData.length - 1][activeMetric];
-  const initialMetricValue = timeSeriesData[0][activeMetric];
+  const latestPoint = timeSeriesData[timeSeriesData.length - 1];
+  const firstPoint = timeSeriesData[0];
+  const currentMetricValue = latestPoint[activeMetric];
+  const initialMetricValue = firstPoint[activeMetric];
+
   const percentageDelta =
-    initialMetricValue !== 0
-      ? (((currentMetricValue - initialMetricValue) / initialMetricValue) * 100).toFixed(1)
-      : "0";
+    timeSeriesData.length > 1 && initialMetricValue !== 0
+      ? (((currentMetricValue - initialMetricValue) / Math.abs(initialMetricValue)) * 100).toFixed(1)
+      : "0.0";
   const isPositiveGrowth = parseFloat(percentageDelta) >= 0;
 
-  // Active dataset for the single Recharts graph
   const chartData = useMemo(() => {
     return timeSeriesData.map((d) => ({
       year: d.year,
+      constituency: d.constituency,
+      result: d.result,
       value: d[activeMetric],
     }));
   }, [timeSeriesData, activeMetric]);
 
-  // Derived KPI values
-  const latestVoteShare = candidate.electionHistory?.[0]?.voteShare || "52.4%";
+  const latestHistory = candidate.electionHistory?.[0];
+  const latestVoteShareDisplay = latestHistory
+    ? latestHistory.voteSharePct && latestHistory.voteSharePct > 0
+      ? `${latestHistory.voteSharePct.toFixed(1)}%`
+      : latestHistory.voteShare
+    : "N/A";
+  const latestVotesSub =
+    latestHistory && typeof latestHistory.votes === "number" && latestHistory.votes > 0
+      ? `${latestHistory.year} · ${latestHistory.votes.toLocaleString()} votes`
+      : latestHistory
+      ? `${latestHistory.year} · ${latestHistory.result}`
+      : "No contest recorded";
+
   const educationDegree = candidate.education.split(",")[0].trim();
-  const educationSub = candidate.education.split(",")[1]?.trim() || "Verified Credential";
+  const educationSub =
+    candidate.education.split(",")[1]?.trim() ||
+    (educationDegree === "Not Disclosed" ? "Awaiting affidavit sync" : "Verified Credential");
+
+  const rangeLabel =
+    timeSeriesData.length > 1
+      ? `${firstPoint.year}–${latestPoint.year} recorded`
+      : `${latestPoint.year} cycle`;
 
   return (
     <div className={cn("space-y-6", className)}>
-      {/* =========================================================================
-          1. KPI CARDS ROW (5 Cards: Total Assets, Education, Vote Share, Attendance, Criminal Cases)
-          ========================================================================= */}
+      {/* 1. KPI CARDS ROW */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {/* KPI 1: Total Assets */}
         <div className="group relative overflow-hidden rounded-[20px] border border-[#D9D5FF] bg-white/95 p-4 shadow-glass transition-all duration-300 hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/50">
@@ -258,14 +324,16 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
             <Coins className="h-4 w-4 text-[#4C2FE5]" />
           </div>
           <div className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#1A1745] sm:text-2xl">
-            {formatAssetCompact(candidate.netAssetsMillions)}
+            {candidate.netAssetsMillions > 0
+              ? formatAssetCompact(candidate.netAssetsMillions)
+              : "N/A"}
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center text-[11px] font-bold text-[#22C55E]">
-              <TrendingUp className="mr-0.5 h-3 w-3" />
-              +{candidate.assetGrowthPct}%
+            <span className="text-[11px] text-[#5F6388]">
+              {candidate.netAssetsMillions > 0
+                ? `${candidate.assetGrowthPct >= 0 ? "+" : ""}${candidate.assetGrowthPct}% growth`
+                : "Form-26 pending"}
             </span>
-            <span className="text-[11px] text-[#5F6388]">5-yr growth</span>
           </div>
         </div>
 
@@ -275,7 +343,10 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
             <span className="font-bold uppercase tracking-wider text-[11px]">Education</span>
             <GraduationCap className="h-4 w-4 text-[#6D4EFF]" />
           </div>
-          <div className="mt-2.5 truncate font-display text-lg font-extrabold tracking-tight text-[#1A1745] sm:text-xl" title={candidate.education}>
+          <div
+            className="mt-2.5 truncate font-display text-lg font-extrabold tracking-tight text-[#1A1745] sm:text-xl"
+            title={candidate.education}
+          >
             {educationDegree}
           </div>
           <div className="mt-2 truncate text-[11px] text-[#5F6388]" title={educationSub}>
@@ -290,11 +361,11 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
             <Award className="h-4 w-4 text-[#22C55E]" />
           </div>
           <div className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#15803D] sm:text-2xl">
-            {latestVoteShare}
+            {latestVoteShareDisplay}
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-[#5F6388]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-            <span className="text-[11px]">General Election 2024</span>
+            <span className="truncate text-[11px]">{latestVotesSub}</span>
           </div>
         </div>
 
@@ -305,11 +376,10 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
             <Users className="h-4 w-4 text-[#4C2FE5]" />
           </div>
           <div className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#4C2FE5] sm:text-2xl">
-            {candidate.attendanceRate}%
+            {candidate.attendanceRate > 0 ? `${candidate.attendanceRate}%` : "N/A"}
           </div>
           <div className="mt-2 text-[11px] text-[#5F6388]">
-            <span>Nat. Avg: </span>
-            <span className="font-bold text-[#1A1745]">79%</span>
+            {candidate.attendanceRate > 0 ? "Parliamentary record" : "Lok Sabha data pending"}
           </div>
         </div>
 
@@ -341,9 +411,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         </div>
       </div>
 
-      {/* =========================================================================
-          2. INTERACTIVE GRAPH CONTAINER (Single Graph with Metric Tabs)
-          ========================================================================= */}
+      {/* 2. INTERACTIVE GRAPH CONTAINER */}
       <div className="relative overflow-hidden rounded-[24px] border border-[#D9D5FF] bg-white/95 p-5 shadow-glass backdrop-blur-xl sm:p-7">
         {/* Header Strip */}
         <div className="flex flex-col justify-between gap-4 border-b border-[#D9D5FF]/70 pb-5 lg:flex-row lg:items-center">
@@ -354,9 +422,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 Multi-Cycle Analytics
               </h3>
             </div>
-            <p className="mt-1 text-xs text-[#5F6388]">
-              {activeConfig.description}
-            </p>
+            <p className="mt-1 text-xs text-[#5F6388]">{activeConfig.description}</p>
           </div>
 
           {/* Metric Tabs */}
@@ -397,7 +463,9 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
             <span className="font-display text-2xl font-extrabold tracking-tight text-[#1A1745] sm:text-3xl">
               {activeConfig.formatter(currentMetricValue)}
             </span>
-            <span className="text-xs font-medium text-[#5F6388]">2024 Declared</span>
+            <span className="text-xs font-medium text-[#5F6388]">
+              {latestPoint.year} Recorded
+            </span>
           </div>
 
           <div className="flex items-center gap-2 text-xs">
@@ -416,21 +484,19 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
               )}
               {isPositiveGrowth ? `+${percentageDelta}%` : `${percentageDelta}%`}
             </span>
-            <span className="text-[#5F6388]">10-yr cycle trend</span>
+            <span className="text-[#5F6388]">{rangeLabel}</span>
           </div>
         </div>
 
-        {/* =========================================================================
-            3. THE SINGLE INTERACTIVE RECHARTS GRAPH (Stripe/Vercel/GitHub styled)
-            ========================================================================= */}
-        <div className="mt-6 h-[200px] w-full sm:h-[225px]">
+        {/* 3. SINGLE INTERACTIVE RECHARTS GRAPH */}
+        <div className="mt-6 h-[210px] w-full sm:h-[235px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
               margin={{
                 top: 12,
                 right: 12,
-                left: activeMetric === "education" ? 14 : 0,
+                left: activeMetric === "education" ? 14 : 6,
                 bottom: 0,
               }}
             >
@@ -497,7 +563,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 stroke="#D9D5FF"
                 tickLine={false}
                 axisLine={false}
-                domain={activeConfig.yDomain || ["auto", "auto"]}
+                domain={activeConfig.yDomain || [0, "auto"]}
                 ticks={activeConfig.ticks}
                 tick={{
                   fill: "#5F6388",
@@ -505,7 +571,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                   fontWeight: 500,
                 }}
                 tickFormatter={activeConfig.formatter}
-                width={activeMetric === "education" ? 135 : 60}
+                width={activeMetric === "education" ? 135 : 68}
                 dx={-4}
               />
 
@@ -517,28 +583,35 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 }}
                 content={({ active, payload, label }) => {
                   if (active && payload && payload.length) {
-                    const value = payload[0].value as number;
+                    const point = payload[0].payload as {
+                      year: string;
+                      constituency: string;
+                      result: string;
+                      value: number;
+                    };
                     return (
                       <div className="rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-glass-elevated backdrop-blur-xl">
                         <div className="flex items-center justify-between gap-4 text-xs">
-                          <span className="font-bold text-[#1A1745]">
-                            {label} Cycle
-                          </span>
+                          <span className="font-bold text-[#1A1745]">{label} Cycle</span>
                           <span className="rounded bg-[#F3F0FF] px-1.5 py-0.5 text-[10px] font-bold text-[#4C2FE5]">
-                            Verified
+                            {point.result}
                           </span>
+                        </div>
+                        <div className="mt-1 text-[11px] text-[#5F6388]">
+                          {point.constituency}
                         </div>
                         <div className="mt-1.5 flex items-baseline gap-2">
                           <span className="font-display text-lg font-extrabold text-[#4C2FE5]">
-                            {activeConfig.formatter(value)}
+                            {activeConfig.formatter(point.value)}
                           </span>
-                          <span className="text-xs text-[#5F6388]">
-                            {activeConfig.label}
-                          </span>
+                          <span className="text-xs text-[#5F6388]">{activeConfig.label}</span>
                         </div>
                         {activeMetric === "education" && (
                           <div className="mt-2 border-t border-[#D9D5FF]/60 pt-2 text-[11px] text-[#5F6388]">
-                            Certified: <span className="font-semibold text-[#1A1745]">{candidate.education}</span>
+                            Declared:{" "}
+                            <span className="font-semibold text-[#1A1745]">
+                              {candidate.education}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -555,7 +628,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 strokeWidth={2.75}
                 fill={`url(#${activeConfig.fillGradientId})`}
                 dot={{
-                  r: 3.5,
+                  r: chartData.length === 1 ? 5.5 : 3.5,
                   fill: activeConfig.strokeColor,
                   stroke: "#FFFFFF",
                   strokeWidth: 1.5,
@@ -578,11 +651,9 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         <div className="mt-4 flex flex-wrap items-center justify-between border-t border-[#D9D5FF]/70 pt-3 text-[11px] text-[#5F6388]">
           <span className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-            Synthesized from Form-26 Affidavit Declarations & Lok Sabha Question Hour Archives
+            Derived directly from live PostgreSQL TCPD Election & Candidate records
           </span>
-          <span className="font-medium text-[#4C2FE5]">
-            Interactive Hover Enabled
-          </span>
+          <span className="font-medium text-[#4C2FE5]">Interactive Hover Enabled</span>
         </div>
       </div>
     </div>

@@ -1,7 +1,8 @@
 import { comparisonRepository } from "../repositories/comparison.repository.js";
 import { AppError } from "../utils/appError.js";
+import { computeAccurateElectionHistory } from "../utils/contestMetrics.js";
 
-function formatComparisonCandidate(c: any, defaultName: string = "Candidate") {
+async function formatComparisonCandidate(c: any, defaultName: string = "Candidate") {
   if (!c) {
     return {
       id: "unknown",
@@ -12,17 +13,23 @@ function formatComparisonCandidate(c: any, defaultName: string = "Candidate") {
       constituency: "Constituency",
       state: "India",
       age: 50,
-      education: "Graduate",
+      education: "Not Disclosed",
       profession: "Public Representative",
-      netAssetsMillions: 2.0,
-      liabilitiesMillions: 0.2,
+      netAssetsMillions: 0,
+      liabilitiesMillions: 0,
       criminalCases: 0,
-      attendanceRate: 85,
-      electionsContested: 1,
-      electionsWon: 1,
-      winRate: 100,
-      voteSharePct: 50.0,
-      totalVotes: 75000,
+      attendanceRate: 0,
+      electionsContested: 0,
+      electionsWon: 0,
+      winRate: 0,
+      voteSharePct: 0,
+      totalVotes: 0,
+      avgVotes: 0,
+      maxVoteShare: 0,
+      questionsAsked: 0,
+      debatesParticipated: 0,
+      committeeMemberships: 0,
+      parliamentaryScore: 0,
       electionHistory: [],
     };
   }
@@ -35,23 +42,31 @@ function formatComparisonCandidate(c: any, defaultName: string = "Candidate") {
     .join("")
     .toUpperCase();
 
-  const results = c.electionResults || [];
+  const results = [...(c.electionResults || [])].sort(
+    (a: any, b: any) => (b.election?.year ?? 0) - (a.election?.year ?? 0)
+  );
   const latestResult = results[0];
   const party = c.currentParty?.name || latestResult?.party?.name || "Independent";
   const partyShort = c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
   const constituency = latestResult?.constituency?.name || "Constituency";
   const state = c.state?.name || latestResult?.constituency?.state?.name || "India";
 
-  const electionsWon = results.filter(
-    (er: any) => er.position === 1 || er.resultStatus === "highest_votes"
-  ).length;
+  const electionHistory = await computeAccurateElectionHistory(
+    results,
+    constituency,
+    partyShort
+  );
 
-  const totalVotes = results.reduce((acc: number, er: any) => acc + (er.votes || 0), 0);
-  const avgVotes = results.length > 0 ? Math.round(totalVotes / results.length) : 0;
-  const maxVoteShare = results.reduce(
-    (max: number, er: any) => Math.max(max, er.voteSharePct || 0),
+  const electionsWon = electionHistory.filter((er) => er.result === "Won").length;
+  const totalVotes = electionHistory.reduce((acc, er) => acc + (er.votes || 0), 0);
+  const avgVotes = electionHistory.length > 0 ? Math.round(totalVotes / electionHistory.length) : 0;
+  const maxVoteShare = electionHistory.reduce(
+    (max, er) => Math.max(max, er.voteSharePct || 0),
     0
   );
+
+  const netAssetsMillions = c.totalAssets ? Number(c.totalAssets) / 1_000_000 : 0;
+  const liabilitiesMillions = c.liabilities ? Number(c.liabilities) / 1_000_000 : 0;
 
   return {
     id: c.id,
@@ -62,34 +77,30 @@ function formatComparisonCandidate(c: any, defaultName: string = "Candidate") {
     constituency,
     state,
     age: 49,
-    education: c.education || "Postgraduate",
-    profession: "Public Policy & Administration",
-    netAssetsMillions: c.totalAssets ? Number(c.totalAssets) / 1000000 : 3.5,
-    liabilitiesMillions: c.liabilities ? Number(c.liabilities) / 1000000 : 0.4,
+    education: c.education || "Not Disclosed",
+    profession: "Public Representative",
+    netAssetsMillions,
+    liabilitiesMillions,
     criminalCases: c.criminalCases || 0,
     seriousCases: Math.max(0, (c.criminalCases || 0) - 1),
-    attendanceRate: c.attendancePct || 88.0,
+    attendanceRate: c.attendancePct ?? 0,
     affidavitScore: 91,
     currentPosition: `${partyShort} Parliamentary Representative`,
-    electionsContested: Math.max(1, results.length),
+    electionsContested: Math.max(1, electionHistory.length),
     electionsWon,
-    winRate: results.length > 0 ? Math.round((electionsWon / results.length) * 100) : 100,
-    voteSharePct: latestResult?.voteSharePct || 52.3,
+    winRate:
+      electionHistory.length > 0
+        ? Math.round((electionsWon / electionHistory.length) * 100)
+        : 0,
+    voteSharePct: electionHistory[0]?.voteSharePct ?? 0,
     totalVotes,
     avgVotes,
     maxVoteShare,
-    questionsAsked: c.questionsAsked || 145,
-    debatesParticipated: c.debatesCount || 42,
-    committeeMemberships: 4,
+    questionsAsked: c.questionsAsked ?? 0,
+    debatesParticipated: c.debatesCount ?? 0,
+    committeeMemberships: 0,
     parliamentaryScore: 88,
-    electionHistory: results.map((er: any) => ({
-      year: String(er.election?.year || "2024"),
-      constituency: er.constituency?.name || constituency,
-      result: er.position === 1 || er.resultStatus === "highest_votes" ? "Won" : "Runner-up",
-      voteShare: er.voteSharePct ? `${er.voteSharePct.toFixed(1)}%` : `${Math.round(er.votes).toLocaleString()} votes`,
-      votes: Math.round(er.votes || 0),
-      party: er.party?.abbreviation || partyShort,
-    })),
+    electionHistory,
   };
 }
 
@@ -108,10 +119,11 @@ export class ComparisonService {
       comparisonRepository.getCandidateData(id2),
     ]);
 
-    const candidateA = formatComparisonCandidate(rawA, id1);
-    const candidateB = formatComparisonCandidate(rawB, id2);
+    const [candidateA, candidateB] = await Promise.all([
+      formatComparisonCandidate(rawA, id1),
+      formatComparisonCandidate(rawB, id2),
+    ]);
 
-    // Vote Comparison Metrics
     const voteComparison = {
       candidateA: {
         totalVotes: candidateA.totalVotes,
@@ -129,7 +141,6 @@ export class ComparisonService {
       },
     };
 
-    // Party Comparison
     const partyComparison = {
       candidateA: {
         party: candidateA.party,
@@ -142,7 +153,6 @@ export class ComparisonService {
       isSameParty: candidateA.partyShort === candidateB.partyShort,
     };
 
-    // Win/Loss Comparison
     const winLossComparison = {
       candidateA: {
         contested: candidateA.electionsContested,

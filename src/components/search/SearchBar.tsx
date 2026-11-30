@@ -262,7 +262,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     Boolean(stateFilter) || Boolean(educationFilter) || Boolean(professionFilter);
   const hasAnyFilter = hasFilterDropdowns || activeFilter !== "All";
   const showDropdown = showSuggestions && isFocused;
-  const isActivelySearching = query.trim().length > 0 || hasFilterDropdowns;
+  const isActivelySearching = query.trim().length > 0 || hasAnyFilter;
   const hasNoMatches =
     isActivelySearching &&
     !isSearching &&
@@ -375,7 +375,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <select
                   aria-label="Filter by state"
                   value={stateFilter}
-                  onChange={(e) => handleStateUpdate(e.target.value)}
+                  onChange={(e) => {
+                    handleStateUpdate(e.target.value);
+                    if (showSuggestions) setIsFocused(true);
+                  }}
                   className={cn(
                     "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     stateFilter
@@ -399,7 +402,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <select
                   aria-label="Filter by education"
                   value={educationFilter}
-                  onChange={(e) => handleEducationUpdate(e.target.value)}
+                  onChange={(e) => {
+                    handleEducationUpdate(e.target.value);
+                    if (showSuggestions) setIsFocused(true);
+                  }}
                   className={cn(
                     "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     educationFilter
@@ -423,7 +429,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <select
                   aria-label="Filter by profession"
                   value={professionFilter}
-                  onChange={(e) => handleProfessionUpdate(e.target.value)}
+                  onChange={(e) => {
+                    handleProfessionUpdate(e.target.value);
+                    if (showSuggestions) setIsFocused(true);
+                  }}
                   className={cn(
                     "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     professionFilter

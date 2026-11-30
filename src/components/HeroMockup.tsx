@@ -223,38 +223,56 @@ export const HeroMockup: React.FC = () => {
               <div className="rounded-[20px] border border-[#D9D5FF] bg-[#FAFAFF] p-3.5 sm:col-span-7">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-[11px] font-bold text-[#1A1745]">
-                    Declared Asset Trajectory
+                    {primary?.netAssetsMillions || secondary?.netAssetsMillions
+                      ? "Declared Asset Comparison"
+                      : "Electoral Terms Comparison"}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4C2FE5]">
-                    <TrendingUp className="h-3 w-3" /> 2014–2024
+                    <TrendingUp className="h-3 w-3" /> Live DB
                   </span>
                 </div>
 
                 <div className="space-y-2.5">
-                  {[primary, secondary].filter(Boolean).map((cand, idx) => (
-                    <div key={cand.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#1A1745]">
-                          {cand.initials} Net Worth
-                        </span>
-                        <span className="font-medium text-[#5F6388]">
-                          {formatAssetCompact(cand.netAssetsMillions)}
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8E2FF]">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: idx === 0 ? "48%" : "78%" }}
-                          transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-                          className={`h-full rounded-full ${
-                            idx === 0
-                              ? "bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)]"
-                              : "bg-[linear-gradient(135deg,#6D4EFF,#8B6CFF)]"
-                          }`}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                  {(() => {
+                    const list = [primary, secondary].filter(Boolean) as Candidate[];
+                    const useAssets = list.some((c) => (c.netAssetsMillions || 0) > 0);
+                    const maxVal = Math.max(
+                      1,
+                      ...list.map((c) =>
+                        useAssets ? c.netAssetsMillions || 0 : c.termsServed || 1
+                      )
+                    );
+                    return list.map((cand, idx) => {
+                      const val = useAssets ? cand.netAssetsMillions || 0 : cand.termsServed || 1;
+                      const pct = Math.max(12, Math.round((val / maxVal) * 100));
+                      return (
+                        <div key={cand.id} className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-[#1A1745]">
+                              {cand.initials} {useAssets ? "Net Worth" : "Terms"}
+                            </span>
+                            <span className="font-medium text-[#5F6388]">
+                              {useAssets
+                                ? formatAssetCompact(cand.netAssetsMillions)
+                                : `${cand.termsServed} cycle${cand.termsServed > 1 ? "s" : ""}`}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8E2FF]">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
+                              className={`h-full rounded-full ${
+                                idx === 0
+                                  ? "bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)]"
+                                  : "bg-[linear-gradient(135deg,#6D4EFF,#8B6CFF)]"
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
 
