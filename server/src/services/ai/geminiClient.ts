@@ -60,6 +60,13 @@ export class GeminiClient implements LlmProvider {
       );
 
       try {
+        console.log("[DEBUG AI CHAT] 2. Immediately before calling Gemini fetch()", {
+          timestamp: new Date().toISOString(),
+          model,
+          attempt,
+          timeoutMs: config.geminiTimeoutMs || 25000,
+        });
+
         const response = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -71,6 +78,12 @@ export class GeminiClient implements LlmProvider {
         });
 
         clearTimeout(timeoutHandle);
+
+        console.log("[DEBUG AI CHAT] 3. Immediately after Gemini fetch() returned", {
+          timestamp: new Date().toISOString(),
+          status: response.status,
+          ok: response.ok,
+        });
 
         if (!response.ok) {
           const errorBody = (await response.json().catch(() => null)) as GeminiApiResponse | null;
@@ -138,6 +151,12 @@ export class GeminiClient implements LlmProvider {
         return text;
       } catch (err) {
         clearTimeout(timeoutHandle);
+
+        console.error(
+          "[DEBUG AI CHAT] 4. Caught error in GeminiClient:",
+          err,
+          err instanceof Error ? err.stack : "No stack trace"
+        );
 
         if (err instanceof AppError) {
           throw err;

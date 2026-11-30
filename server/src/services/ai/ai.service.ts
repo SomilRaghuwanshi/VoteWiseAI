@@ -100,9 +100,32 @@ export class AiService {
     );
     const contents = buildGeminiContents(sanitizedMessage, history);
 
-    const rawReply = await this.llmProvider.generateReply({
-      systemInstruction,
-      contents,
+    console.log("[DEBUG AI CHAT] 2. Immediately before calling Gemini provider", {
+      timestamp: new Date().toISOString(),
+      intent: retrievalResult.intent,
+      requiresDatabase: retrievalResult.requiresDatabase,
+      recordsCount: retrievalResult.records.length,
+      contentsCount: contents.length,
+    });
+
+    let rawReply: string;
+    try {
+      rawReply = await this.llmProvider.generateReply({
+        systemInstruction,
+        contents,
+      });
+    } catch (error) {
+      console.error(
+        "[DEBUG AI CHAT] 4. Caught error calling Gemini provider in AiService:",
+        error,
+        error instanceof Error ? error.stack : "No stack trace"
+      );
+      throw error;
+    }
+
+    console.log("[DEBUG AI CHAT] 3. Immediately after Gemini provider returned", {
+      timestamp: new Date().toISOString(),
+      replyLength: rawReply.length,
     });
 
     const finalReply = retrievalResult.requiresDatabase

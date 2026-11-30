@@ -26,18 +26,34 @@ const chatRequestSchema = z.object({
 
 export class AiController {
   chat = asyncHandler(async (req: Request, res: Response) => {
-    const parsed = chatRequestSchema.safeParse(req.body);
+    console.log("[DEBUG AI CHAT] 1. POST /api/ai/chat received", {
+      timestamp: new Date().toISOString(),
+      originalUrl: req.originalUrl,
+      messageLength: typeof req.body?.message === "string" ? req.body.message.length : 0,
+      historyLength: Array.isArray(req.body?.history) ? req.body.history.length : 0,
+    });
 
-    if (!parsed.success) {
-      throw AppError.badRequest(
-        parsed.error.issues[0]?.message || "Invalid AI chat request payload",
-        parsed.error.flatten()
+    try {
+      const parsed = chatRequestSchema.safeParse(req.body);
+
+      if (!parsed.success) {
+        throw AppError.badRequest(
+          parsed.error.issues[0]?.message || "Invalid AI chat request payload",
+          parsed.error.flatten()
+        );
+      }
+
+      const result = await aiService.chat(parsed.data.message, parsed.data.history);
+
+      res.status(200).json(result);
+    } catch (error) {
+      console.error(
+        "[DEBUG AI CHAT] 4. Caught error in AiController.chat:",
+        error,
+        error instanceof Error ? error.stack : "No stack trace"
       );
+      throw error;
     }
-
-    const result = await aiService.chat(parsed.data.message, parsed.data.history);
-
-    res.status(200).json(result);
   });
 }
 
