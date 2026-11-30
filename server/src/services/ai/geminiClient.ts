@@ -104,9 +104,9 @@ export class GeminiClient implements LlmProvider {
 
           logger.error(`Gemini API returned ${response.status}:`, providerMessage);
           throw new AppError(
-            "Unable to generate an AI response right now. Please try again shortly.",
-            502
-          );
+  `Gemini API Error: ${providerMessage}`,
+  502
+);
         }
 
         const data = (await response.json()) as GeminiApiResponse;
