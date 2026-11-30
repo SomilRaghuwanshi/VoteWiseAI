@@ -90,13 +90,8 @@ export class GeminiClient implements LlmProvider {
           const providerMessage = errorBody?.error?.message || response.statusText;
 
           if (response.status === 429) {
-            if (attempt < this.maxRetries) {
-              attempt++;
-              await this.sleep(800 * attempt);
-              continue;
-            }
             throw new AppError(
-              "The AI assistant is currently receiving high traffic (rate limit reached). Please wait a few seconds and try again.",
+              "VoteWise AI is temporarily unavailable because the AI service quota has been reached. Please try again later.",
               429
             );
           }

@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { API_CONFIG_ERROR } from "@/services/api";
 import { useAiChat } from "@/hooks/useAiChat";
 import { cn } from "@/lib/utils";
 import { ChatMessageBubble } from "./ChatMessageBubble";
@@ -128,6 +129,15 @@ export const AiAssistantWidget: React.FC = () => {
 
             {/* Scrollable Messages Area */}
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+              {API_CONFIG_ERROR && (
+                <div className="rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/5 p-3 text-xs text-[#DC2626]">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span className="leading-relaxed">{API_CONFIG_ERROR}</span>
+                  </div>
+                </div>
+              )}
+
               {messages.map((msg) => (
                 <ChatMessageBubble key={msg.id} message={msg} />
               ))}
