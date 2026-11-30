@@ -12,7 +12,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || "",
   logLevel: process.env.LOG_LEVEL || "dev",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
-  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+ geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
   geminiTimeoutMs: parseInt(process.env.GEMINI_TIMEOUT_MS || "25000", 10),
   isProduction: env === "production",
   isDevelopment: env === "development",

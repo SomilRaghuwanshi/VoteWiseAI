@@ -36,7 +36,7 @@ export class GeminiClient implements LlmProvider {
       );
     }
 
-    const model = config.geminiModel || "gemini-2.5-flash";
+    const model = config.geminiModel || "gemini-3.8-flash";
     const endpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
 
     const payload = {
