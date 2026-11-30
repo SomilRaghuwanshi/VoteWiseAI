@@ -1,6 +1,7 @@
 import React from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { AiAssistantWidget } from "@/components/ai/AiAssistantWidget";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -38,6 +39,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       <Navbar />
       <main className="relative z-10 flex-1">{children}</main>
       <Footer />
+      <AiAssistantWidget />
     </div>
   );
 };

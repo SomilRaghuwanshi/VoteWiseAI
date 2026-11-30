@@ -11,6 +11,9 @@ export const config = {
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
   databaseUrl: process.env.DATABASE_URL || "",
   logLevel: process.env.LOG_LEVEL || "dev",
+  geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  geminiTimeoutMs: parseInt(process.env.GEMINI_TIMEOUT_MS || "25000", 10),
   isProduction: env === "production",
   isDevelopment: env === "development",
 };
