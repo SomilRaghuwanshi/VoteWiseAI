@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight, Briefcase, Building2, GraduationCap, MapPin, User } from "lucide-react";
+import { ArrowUpRight, Briefcase, Building2, Globe, GraduationCap, MapPin, User } from "lucide-react";
 import { SearchSuggestionItem } from "@/types/candidate";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +8,7 @@ interface SearchSuggestionProps {
   selectedIndex: number;
   query: string;
   onSelectSuggestion: (item: SearchSuggestionItem) => void;
+  headingLabel?: string;
   className?: string;
 }
 
@@ -15,7 +16,7 @@ const typeIcons = {
   Candidate: User,
   Party: Building2,
   Constituency: MapPin,
-  State: MapPin,
+  State: Globe,
   Education: GraduationCap,
   Profession: Briefcase,
 };
@@ -46,6 +47,7 @@ export const SearchSuggestion: React.FC<SearchSuggestionProps> = ({
   selectedIndex,
   query,
   onSelectSuggestion,
+  headingLabel = "Suggestions",
   className,
 }) => {
   if (suggestions.length === 0) return null;
@@ -57,7 +59,7 @@ export const SearchSuggestion: React.FC<SearchSuggestionProps> = ({
       className={cn("divide-y divide-[#D9D5FF]/50", className)}
     >
       <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
-        Suggestions
+        {headingLabel}
       </div>
       <div className="space-y-0.5 pt-1">
         {suggestions.map((item, idx) => {

@@ -1,8 +1,23 @@
 import React, { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Search, Sparkles, X } from "lucide-react";
-import { Candidate, SearchSuggestionItem } from "@/types/candidate";
+import {
+  Briefcase,
+  ChevronDown,
+  GraduationCap,
+  MapPin,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import {
+  Candidate,
+  SearchFilterOptions,
+  SearchFilterType,
+  SearchSuggestionItem,
+} from "@/types/candidate";
 import { useSearch } from "@/hooks/useSearch";
 import { cn } from "@/lib/utils";
 import { FilterChips } from "./FilterChips";
@@ -15,26 +30,58 @@ import { TrendingCandidates } from "./TrendingCandidates";
 export interface SearchBarProps {
   className?: string;
   showFilters?: boolean;
+  showSuggestions?: boolean;
   showResultsInline?: boolean;
   onSelectCandidate?: (candidateId: string) => void;
   placeholder?: string;
+  // Optional controlled props for full Search/Directory page synchronization
+  queryValue?: string;
+  onQueryChange?: (query: string) => void;
+  activeFilterValue?: SearchFilterType;
+  onFilterChange?: (filter: SearchFilterType) => void;
+  stateValue?: string;
+  onStateChange?: (state: string) => void;
+  educationValue?: string;
+  onEducationChange?: (education: string) => void;
+  professionValue?: string;
+  onProfessionChange?: (profession: string) => void;
+  filterOptionsOverride?: SearchFilterOptions;
+  onResetAllFilters?: () => void;
 }
 
 /**
- * Reusable, premium AI-powered Candidate Search Bar with glassmorphic aesthetics,
- * live autocomplete suggestions, filter chips, recent search persistence,
- * trending candidates, and full keyboard accessibility (Arrows, Enter, Escape).
+ * Reusable AI-powered Candidate Search Bar with glassmorphic aesthetics,
+ * live autocomplete suggestions, category filter chips, dynamic DB dropdown filters,
+ * recent search persistence, trending candidates, and full keyboard accessibility.
  */
 export const SearchBar: React.FC<SearchBarProps> = ({
   className,
   showFilters = true,
+  showSuggestions = true,
   showResultsInline = false,
   onSelectCandidate,
   placeholder = "Search candidates, parties, constituencies...",
+  queryValue,
+  onQueryChange,
+  activeFilterValue,
+  onFilterChange,
+  stateValue,
+  onStateChange,
+  educationValue,
+  onEducationChange,
+  professionValue,
+  onProfessionChange,
+  filterOptionsOverride,
+  onResetAllFilters,
 }) => {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const isControlled =
+    queryValue !== undefined ||
+    onQueryChange !== undefined ||
+    showSuggestions === false;
 
   const handleCandidateSelection = (candidate: Candidate) => {
     addRecentSearch({
@@ -49,32 +96,61 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     if (onSelectCandidate) {
       onSelectCandidate(candidate.id);
     } else {
-      navigate(`/candidate/${candidate.id}`);
+      navigate(`/candidates/${candidate.id}`);
     }
   };
 
   const handleSuggestionSelection = (item: SearchSuggestionItem) => {
-    if (item.candidateId) {
+    setIsFocused(false);
+
+    if (item.type === "Candidate" && item.candidateId) {
       handleCandidateSelection({
         id: item.candidateId,
         name: item.text,
-        partyShort: item.subtext?.split(" · ")[0] || "",
-        constituency: item.subtext?.split(" · ")[1] || "",
+        partyShort: item.subtext?.split(" • ")[0] || "",
+        constituency: item.subtext?.split(" • ")[1] || "",
       } as Candidate);
-    } else {
-      setQuery(item.text);
-      addRecentSearch({ query: item.text });
-      setIsFocused(true);
-      inputRef.current?.focus();
+      return;
     }
+
+    const params = new URLSearchParams();
+    params.set("category", "Candidate");
+    if (educationFilter) params.set("education", educationFilter);
+    if (professionFilter) params.set("profession", professionFilter);
+
+    if (item.type === "Party") {
+      params.set("party", item.filterValue || item.text);
+      if (stateFilter) params.set("state", stateFilter);
+    } else if (item.type === "Constituency") {
+      params.set("constituency", item.filterValue || item.text);
+      if (item.stateName) params.set("state", item.stateName);
+      else if (stateFilter) params.set("state", stateFilter);
+    } else if (item.type === "State") {
+      params.set("state", item.filterValue || item.text);
+    } else {
+      params.set("query", item.text);
+      if (stateFilter) params.set("state", stateFilter);
+    }
+
+    addRecentSearch({ query: item.text });
+    navigate(`/candidates?${params.toString()}`);
   };
 
   const {
-    query,
-    setQuery,
-    clearQuery,
-    activeFilter,
-    setActiveFilter,
+    query: internalQuery,
+    setQuery: setInternalQuery,
+    clearQuery: clearInternalQuery,
+    activeFilter: internalActiveFilter,
+    setActiveFilter: setInternalActiveFilter,
+    stateFilter: internalStateFilter,
+    setStateFilter: setInternalStateFilter,
+    educationFilter: internalEducationFilter,
+    setEducationFilter: setInternalEducationFilter,
+    professionFilter: internalProfessionFilter,
+    setProfessionFilter: setInternalProfessionFilter,
+    filterOptions: hookFilterOptions,
+    resetAllFilters: resetHookFilters,
+    retrySearch,
     isFocused,
     setIsFocused,
     selectedIndex,
@@ -88,20 +164,107 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     clearRecentSearches,
     handleKeyDown,
   } = useSearch({
+    disabled: isControlled || !showSuggestions,
     onSelectCandidate: handleCandidateSelection,
+    onSelectSuggestionItem: handleSuggestionSelection,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (filteredCandidates.length > 0) {
-      handleCandidateSelection(filteredCandidates[0]);
+  const query = queryValue !== undefined ? queryValue : internalQuery;
+  const activeFilter =
+    activeFilterValue !== undefined ? activeFilterValue : internalActiveFilter;
+  const stateFilter = stateValue !== undefined ? stateValue : internalStateFilter;
+  const educationFilter =
+    educationValue !== undefined ? educationValue : internalEducationFilter;
+  const professionFilter =
+    professionValue !== undefined ? professionValue : internalProfessionFilter;
+  const filterOptions = filterOptionsOverride || hookFilterOptions;
+
+  const handleQueryUpdate = (nextQuery: string) => {
+    if (onQueryChange) {
+      onQueryChange(nextQuery);
+    } else {
+      setInternalQuery(nextQuery);
     }
   };
 
-  const showDropdown = isFocused;
-  const isTyping = query.trim().length > 0;
+  const handleClearQuery = () => {
+    if (onQueryChange) {
+      onQueryChange("");
+    } else {
+      clearInternalQuery();
+    }
+  };
+
+  const handleCategoryUpdate = (filter: SearchFilterType) => {
+    if (onFilterChange) {
+      onFilterChange(filter);
+    } else {
+      setInternalActiveFilter(filter);
+    }
+  };
+
+  const handleStateUpdate = (nextState: string) => {
+    if (onStateChange) {
+      onStateChange(nextState);
+    } else {
+      setInternalStateFilter(nextState);
+    }
+  };
+
+  const handleEducationUpdate = (nextEducation: string) => {
+    if (onEducationChange) {
+      onEducationChange(nextEducation);
+    } else {
+      setInternalEducationFilter(nextEducation);
+    }
+  };
+
+  const handleProfessionUpdate = (nextProfession: string) => {
+    if (onProfessionChange) {
+      onProfessionChange(nextProfession);
+    } else {
+      setInternalProfessionFilter(nextProfession);
+    }
+  };
+
+  const handleResetFilters = () => {
+    if (onResetAllFilters) {
+      onResetAllFilters();
+    } else {
+      resetHookFilters();
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isControlled) {
+      // Directory view already searches live via query/filter params
+      setIsFocused(false);
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("query", query.trim());
+    if (activeFilter && activeFilter !== "All") params.set("category", activeFilter);
+    if (stateFilter) params.set("state", stateFilter);
+    if (educationFilter) params.set("education", educationFilter);
+    if (professionFilter) params.set("profession", professionFilter);
+
+    if (query.trim()) {
+      addRecentSearch({ query: query.trim() });
+    }
+    setIsFocused(false);
+    const qs = params.toString();
+    navigate(qs ? `/candidates?${qs}` : "/candidates");
+  };
+
+  const hasFilterDropdowns =
+    Boolean(stateFilter) || Boolean(educationFilter) || Boolean(professionFilter);
+  const hasAnyFilter = hasFilterDropdowns || activeFilter !== "All";
+  const showDropdown = showSuggestions && isFocused;
+  const isActivelySearching = query.trim().length > 0 || hasFilterDropdowns;
   const hasNoMatches =
-    isTyping &&
+    isActivelySearching &&
     !isSearching &&
     !searchError &&
     suggestions.length === 0 &&
@@ -112,7 +275,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       ref={containerRef}
       className={cn("relative mx-auto w-full max-w-3xl", className)}
       onBlur={(e) => {
-        // If clicking outside container, close dropdown
         if (!containerRef.current?.contains(e.relatedTarget as Node)) {
           setIsFocused(false);
         }
@@ -157,13 +319,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               role="combobox"
               aria-expanded={showDropdown}
               aria-autocomplete="list"
-              aria-label="Search candidates by name, party, constituency, state, education, or profession"
+              aria-label="Search candidates by name, party, or constituency"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => handleQueryUpdate(e.target.value)}
               onFocus={() => setIsFocused(true)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="w-full bg-transparent text-sm text-[#1A1745] placeholder:text-[#5F6388]/70 focus:outline-none sm:text-base font-medium"
+              className="w-full bg-transparent text-sm font-medium text-[#1A1745] placeholder:text-[#5F6388]/70 focus:outline-none sm:text-base"
             />
 
             {/* Clear button */}
@@ -171,7 +333,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  clearQuery();
+                  handleClearQuery();
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search input"
@@ -181,7 +343,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </button>
             )}
 
-            {/* Submit / Ask AI CTA */}
+            {/* Submit / Search CTA */}
             <button
               type="submit"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] hover:bg-[linear-gradient(135deg,#4026CC,#5D40F0)] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.45)] transition sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5] hover:scale-[1.02] active:scale-[0.98]"
@@ -192,17 +354,104 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </div>
         </form>
 
-        {/* 3. Filter Chips */}
+        {/* 3. Category Filter Chips + Dynamic State / Education / Profession Dropdowns */}
         {showFilters && (
-          <div className="mt-3 px-1">
+          <div className="mt-3 space-y-2.5 px-1">
             <FilterChips
               activeFilter={activeFilter}
               onFilterChange={(filter) => {
-                setActiveFilter(filter);
-                setIsFocused(true);
-                inputRef.current?.focus();
+                handleCategoryUpdate(filter);
+                if (showSuggestions) {
+                  setIsFocused(true);
+                  inputRef.current?.focus();
+                }
               }}
             />
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Dynamic State Dropdown */}
+              <div className="relative">
+                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#4C2FE5]" />
+                <select
+                  aria-label="Filter by state"
+                  value={stateFilter}
+                  onChange={(e) => handleStateUpdate(e.target.value)}
+                  className={cn(
+                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    stateFilter
+                      ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
+                      : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+                  )}
+                >
+                  <option value="">All States</option>
+                  {filterOptions.states.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F6388]" />
+              </div>
+
+              {/* Dynamic Education Dropdown */}
+              <div className="relative">
+                <GraduationCap className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6D4EFF]" />
+                <select
+                  aria-label="Filter by education"
+                  value={educationFilter}
+                  onChange={(e) => handleEducationUpdate(e.target.value)}
+                  className={cn(
+                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    educationFilter
+                      ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
+                      : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+                  )}
+                >
+                  <option value="">All Education</option>
+                  {filterOptions.educations.map((edu) => (
+                    <option key={edu} value={edu}>
+                      {edu}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F6388]" />
+              </div>
+
+              {/* Dynamic Profession Dropdown */}
+              <div className="relative">
+                <Briefcase className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8B6CFF]" />
+                <select
+                  aria-label="Filter by profession"
+                  value={professionFilter}
+                  onChange={(e) => handleProfessionUpdate(e.target.value)}
+                  className={cn(
+                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    professionFilter
+                      ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
+                      : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+                  )}
+                >
+                  <option value="">All Professions</option>
+                  {filterOptions.professions.map((prof) => (
+                    <option key={prof} value={prof}>
+                      {prof}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F6388]" />
+              </div>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#D9D5FF] bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#4C2FE5] transition hover:bg-[#F3F0FF]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Clear filters</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -216,72 +465,92 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               transition={{ duration: 0.18, ease: "easeOut" }}
               className="absolute left-0 right-0 top-full z-40 mt-3 max-h-[460px] overflow-y-auto rounded-[24px] border border-[#D9D5FF] bg-white/95 p-3 shadow-[0_24px_60px_-14px_rgba(76,47,229,0.18)] backdrop-blur-2xl"
             >
-              {/* When typing: loading indicator */}
-              {isTyping && isSearching && (
-                <div className="flex items-center justify-center gap-2 py-6 text-xs font-medium text-[#5F6388]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#4C2FE5]" />
-                  <span>Searching database...</span>
-                </div>
-              )}
-
-              {/* When typing: error message */}
-              {isTyping && !isSearching && searchError && (
-                <div className="rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-4 text-center text-xs font-medium text-[#DC2626]">
-                  {searchError}
-                </div>
-              )}
-
-              {/* When typing: live suggestions */}
-              {isTyping && !isSearching && !searchError && (suggestions.length > 0 || filteredCandidates.length > 0) && (
-                <div className="space-y-3">
-                  {suggestions.length > 0 && (
-                    <SearchSuggestion
-                      suggestions={suggestions}
-                      selectedIndex={selectedIndex}
-                      query={query}
-                      onSelectSuggestion={handleSuggestionSelection}
+              {/* When searching: skeleton loading state */}
+              {isActivelySearching && isSearching && (
+                <div className="space-y-2.5 p-2">
+                  {[0, 1, 2].map((idx) => (
+                    <div
+                      key={idx}
+                      className="h-14 animate-pulse rounded-2xl border border-[#D9D5FF]/60 bg-[#F3F0FF]/60"
                     />
-                  )}
-
-                  {/* Matching Candidate Cards Preview */}
-                  {filteredCandidates.length > 0 && (
-                    <div className="border-t border-[#D9D5FF]/60 pt-3">
-                      <div className="mb-2.5 flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
-                        <span>Top Matching Profiles ({filteredCandidates.length})</span>
-                        <span className="text-[10px] lowercase font-medium text-[#5F6388]">
-                          press Enter to open top result
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {filteredCandidates.slice(0, 4).map((candidate) => (
-                          <SearchResultCard
-                            key={candidate.id}
-                            candidate={candidate}
-                            query={query}
-                            onClick={() => handleCandidateSelection(candidate)}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  ))}
                 </div>
               )}
 
-              {/* When typing and no matches: Empty State */}
+              {/* When searching: error message with Retry */}
+              {isActivelySearching && !isSearching && searchError && (
+                <div className="rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-4 text-center">
+                  <p className="text-xs font-medium text-[#DC2626]">{searchError}</p>
+                  <button
+                    type="button"
+                    onClick={retrySearch}
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D9D5FF] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              )}
+
+              {/* When searching: live suggestions */}
+              {isActivelySearching &&
+                !isSearching &&
+                !searchError &&
+                (suggestions.length > 0 || filteredCandidates.length > 0) && (
+                  <div className="space-y-3">
+                    {suggestions.length > 0 && (
+                      <SearchSuggestion
+                        suggestions={suggestions}
+                        selectedIndex={selectedIndex}
+                        query={query}
+                        headingLabel={
+                          stateFilter && (activeFilter === "All" || activeFilter === "Candidate")
+                            ? `Candidates in ${stateFilter}`
+                            : "Suggestions"
+                        }
+                        onSelectSuggestion={handleSuggestionSelection}
+                      />
+                    )}
+
+                    {/* Matching Candidate Cards Preview */}
+                    {filteredCandidates.length > 0 && (
+                      <div className="border-t border-[#D9D5FF]/60 pt-3">
+                        <div className="mb-2.5 flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
+                          <span>Top Matching Profiles ({filteredCandidates.length})</span>
+                          <span className="text-[10px] font-medium lowercase text-[#5F6388]">
+                            press Enter to inspect or submit
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {filteredCandidates.slice(0, 4).map((candidate) => (
+                            <SearchResultCard
+                              key={candidate.id}
+                              candidate={candidate}
+                              query={query}
+                              onClick={() => handleCandidateSelection(candidate)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+              {/* When searching and no matches: Empty State */}
               {hasNoMatches && (
                 <SearchEmptyState
                   query={query}
                   activeFilter={activeFilter}
-                  onResetFilter={() => setActiveFilter("All")}
+                  onResetFilter={handleResetFilters}
                   onClearQuery={() => {
-                    clearQuery();
+                    handleClearQuery();
                     inputRef.current?.focus();
                   }}
                 />
               )}
 
-              {/* When input is focused but not typing: Recent Searches & Trending Candidates */}
-              {!isTyping && (
+              {/* When input is focused without query/dropdown filters: Recent Searches & Trending Candidates */}
+              {!isActivelySearching && (
                 <div className="space-y-4 p-1">
                   {recentSearches.length > 0 && (
                     <RecentSearches
@@ -295,7 +564,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                             constituency: item.constituency || "",
                           } as Candidate);
                         } else {
-                          setQuery(item.query);
+                          handleQueryUpdate(item.query);
                           inputRef.current?.focus();
                         }
                       }}
@@ -304,10 +573,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     />
                   )}
 
-                  <div className={cn(recentSearches.length > 0 && "border-t border-[#D9D5FF]/60 pt-3")}>
-                    <TrendingCandidates
-                      onSelectCandidate={handleCandidateSelection}
-                    />
+                  <div
+                    className={cn(
+                      recentSearches.length > 0 && "border-t border-[#D9D5FF]/60 pt-3"
+                    )}
+                  >
+                    <TrendingCandidates onSelectCandidate={handleCandidateSelection} />
                   </div>
                 </div>
               )}
@@ -316,7 +587,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* 5. Optional Inline Search Results (if showResultsInline is true) */}
+      {/* 5. Optional Inline Search Results */}
       {showResultsInline && filteredCandidates.length > 0 && (
         <div className="mt-8 space-y-4">
           <div className="flex items-center justify-between text-xs font-medium text-[#5F6388]">

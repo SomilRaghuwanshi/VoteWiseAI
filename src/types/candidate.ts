@@ -58,14 +58,24 @@ export interface Candidate extends CandidateProfile {
   previousPublicOffices?: string;
 }
 
-export type SearchFilterType =
+export type SearchCategoryType =
   | "All"
   | "Candidate"
   | "Party"
   | "Constituency"
-  | "State"
+  | "State";
+
+export type SearchFilterType =
+  | SearchCategoryType
   | "Education"
   | "Profession";
+
+export interface SearchFilterOptions {
+  categories: SearchCategoryType[];
+  states: string[];
+  educations: string[];
+  professions: string[];
+}
 
 export interface SearchSuggestionItem {
   id: string;
@@ -73,6 +83,9 @@ export interface SearchSuggestionItem {
   subtext?: string;
   type: "Candidate" | "Party" | "Constituency" | "State" | "Education" | "Profession";
   candidateId?: string;
+  entityId?: string;
+  filterValue?: string;
+  stateName?: string;
 }
 
 export interface RecentSearchItem {
@@ -108,14 +121,12 @@ export interface PlatformStat {
   sublabel: string;
 }
 
-export const FILTER_OPTIONS: { id: SearchFilterType; label: string }[] = [
+export const FILTER_OPTIONS: { id: SearchCategoryType; label: string }[] = [
   { id: "All", label: "All" },
   { id: "Candidate", label: "Candidate" },
   { id: "Party", label: "Party" },
   { id: "Constituency", label: "Constituency" },
   { id: "State", label: "State" },
-  { id: "Education", label: "Education" },
-  { id: "Profession", label: "Profession" },
 ];
 
 export const FEATURES: FeatureItem[] = [

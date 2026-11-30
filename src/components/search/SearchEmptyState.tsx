@@ -32,7 +32,7 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
       </div>
 
       <h4 className="mt-4 font-display text-base font-bold text-[#1A1745] sm:text-lg">
-        No matching candidate found.
+        No matching results found
       </h4>
 
       <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#5F6388] sm:text-sm">
@@ -40,11 +40,11 @@ export const SearchEmptyState: React.FC<SearchEmptyStateProps> = ({
           <>
             No records matched <span className="font-semibold text-[#1A1745]">"{query}"</span>
             {activeFilter !== "All" && (
-              <> in the <span className="font-semibold text-[#4C2FE5]">{activeFilter}</span> filter</>
-            )}. Try checking spelling or searching across another party, constituency, or state.
+              <> in the <span className="font-semibold text-[#4C2FE5]">{activeFilter}</span> category</>
+            )}. Try adjusting your keywords or clearing active filters.
           </>
         ) : (
-          "Try adjusting your search criteria or resetting filters to explore all candidate affidavits."
+          "No matching results found for the selected filters. Try adjusting or resetting your filters."
         )}
       </p>
 

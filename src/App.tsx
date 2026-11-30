@@ -12,6 +12,7 @@ export function App() {
       <MainLayout>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/search" element={<Candidate />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/candidates" element={<Candidate />} />
           <Route path="/candidates/:id" element={<Candidate />} />

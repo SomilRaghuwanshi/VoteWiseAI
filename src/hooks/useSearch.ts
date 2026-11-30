@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { getApiErrorMessage } from "@/services/api";
-import { candidateService, CandidateQueryParams } from "@/services/candidate.service";
 import { searchService } from "@/services/search.service";
 import {
   Candidate,
   RecentSearchItem,
+  SearchFilterOptions,
   SearchFilterType,
   SearchSuggestionItem,
 } from "@/types/candidate";
@@ -14,23 +14,49 @@ const MAX_RECENT_SEARCHES = 5;
 
 interface UseSearchOptions {
   initialFilter?: SearchFilterType;
+  initialQuery?: string;
+  initialState?: string;
+  initialEducation?: string;
+  initialProfession?: string;
+  disabled?: boolean;
   onSelectCandidate?: (candidate: Candidate) => void;
+  onSelectSuggestionItem?: (item: SearchSuggestionItem) => void;
   onSelectQuery?: (query: string) => void;
 }
 
 export function useSearch({
   initialFilter = "All",
+  initialQuery = "",
+  initialState = "",
+  initialEducation = "",
+  initialProfession = "",
+  disabled = false,
   onSelectCandidate,
+  onSelectSuggestionItem,
   onSelectQuery,
 }: UseSearchOptions = {}) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [activeFilter, setActiveFilter] = useState<SearchFilterType>(initialFilter);
+  const [stateFilter, setStateFilter] = useState(initialState);
+  const [educationFilter, setEducationFilter] = useState(initialEducation);
+  const [professionFilter, setProfessionFilter] = useState(initialProfession);
+
+  const [filterOptions, setFilterOptions] = useState<SearchFilterOptions>({
+    categories: ["All", "Candidate", "Party", "Constituency", "State"],
+    states: [],
+    educations: [],
+    professions: [],
+  });
+  const [isLoadingOptions, setIsLoadingOptions] = useState(false);
+
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [suggestions, setSuggestions] = useState<SearchSuggestionItem[]>([]);
   const [filteredCandidates, setFilteredCandidates] = useState<Candidate[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [retryCounter, setRetryCounter] = useState(0);
 
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>(() => {
     try {
@@ -47,12 +73,44 @@ export function useSearch({
     return [];
   });
 
-  // Live backend search & autocomplete fetching with debouncing
+  // Load distinct filter dropdown options dynamically from backend
   useEffect(() => {
+    let isCurrent = true;
+    setIsLoadingOptions(true);
+
+    searchService
+      .getFilterOptions()
+      .then((opts) => {
+        if (isCurrent) setFilterOptions(opts);
+      })
+      .catch(() => {
+        // Non-fatal fallback keeps empty dynamic lists
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoadingOptions(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const hasAnyActiveInput =
+    query.trim().length > 0 ||
+    stateFilter.trim().length > 0 ||
+    educationFilter.trim().length > 0 ||
+    professionFilter.trim().length > 0 ||
+    activeFilter !== "All";
+
+  // Live backend search & filtering with 300ms debounce on text input
+  useEffect(() => {
+    if (disabled) return;
+
     const q = query.trim();
-    if (!q) {
+    if (!q && !stateFilter && !educationFilter && !professionFilter) {
       setSuggestions([]);
       setFilteredCandidates([]);
+      setTotalCount(0);
       setIsSearching(false);
       setSearchError(null);
       return;
@@ -62,55 +120,80 @@ export function useSearch({
     setIsSearching(true);
     setSearchError(null);
 
+    const delayMs = q ? 300 : 0;
+
+    // When a State / Education / Profession filter is applied (and user hasn't explicitly picked Party/Constituency/State),
+    // restrict suggestions strictly to matching Candidates of that state/filter.
+    const hasScopedCandidateFilter = Boolean(stateFilter || educationFilter || professionFilter);
+    const effectiveCategory =
+      hasScopedCandidateFilter && activeFilter === "All" ? "Candidate" : activeFilter;
+
     const timer = setTimeout(async () => {
       try {
-        const candidateParams: CandidateQueryParams = { limit: 12 };
-        switch (activeFilter) {
-          case "Party":
-            candidateParams.party = q;
-            break;
-          case "Constituency":
-            candidateParams.constituency = q;
-            break;
-          case "State":
-            candidateParams.state = q;
-            break;
-          default:
-            candidateParams.search = q;
-            break;
-        }
-
-        const [searchRes, candidatesRes] = await Promise.all([
-          searchService.search(q, 8),
-          candidateService.getCandidates(candidateParams),
+        const [searchRes, autoSuggestions] = await Promise.all([
+          searchService.search({
+            query: q,
+            category: effectiveCategory,
+            state: stateFilter,
+            education: educationFilter,
+            profession: professionFilter,
+            page: 1,
+            limit: 12,
+          }),
+          // When no state filter & category is All, fetch balanced suggestions across all 4 entities
+          !hasScopedCandidateFilter && effectiveCategory === "All" && q
+            ? searchService.getSuggestions(q, 10)
+            : Promise.resolve(null),
         ]);
 
         if (!isCurrent) return;
 
-        // Filter suggestions by active chip if not "All"
-        const rawSuggestions = searchRes.suggestions || [];
-        const filteredSugg =
-          activeFilter === "All"
-            ? rawSuggestions
-            : rawSuggestions.filter((s) => s.type === activeFilter);
+        const rawSuggestions = autoSuggestions ?? (searchRes.suggestions || []);
+        const filteredSuggestions =
+          hasScopedCandidateFilter && effectiveCategory === "Candidate"
+            ? rawSuggestions.filter((item) => item.type === "Candidate")
+            : rawSuggestions;
 
-        setSuggestions(filteredSugg.length > 0 ? filteredSugg : rawSuggestions);
-        setFilteredCandidates(candidatesRes.candidates || []);
+        setSuggestions(filteredSuggestions);
+        setFilteredCandidates(searchRes.candidates || []);
+        setTotalCount(searchRes.totalCount ?? 0);
       } catch (err) {
         if (!isCurrent) return;
-        setSearchError(getApiErrorMessage(err, "Search failed. Please verify the backend is running."));
+        setSearchError(
+          getApiErrorMessage(err, "Search failed. Please verify the backend is running.")
+        );
         setSuggestions([]);
         setFilteredCandidates([]);
+        setTotalCount(0);
       } finally {
         if (isCurrent) setIsSearching(false);
       }
-    }, 200);
+    }, delayMs);
 
     return () => {
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [query, activeFilter]);
+  }, [
+    disabled,
+    query,
+    activeFilter,
+    stateFilter,
+    educationFilter,
+    professionFilter,
+    retryCounter,
+  ]);
+
+  const retrySearch = useCallback(() => {
+    setRetryCounter((c) => c + 1);
+  }, []);
+
+  const resetAllFilters = useCallback(() => {
+    setActiveFilter("All");
+    setStateFilter("");
+    setEducationFilter("");
+    setProfessionFilter("");
+  }, []);
 
   const addRecentSearch = useCallback(
     (item: Omit<RecentSearchItem, "id" | "timestamp">) => {
@@ -164,15 +247,15 @@ export function useSearch({
     setSelectedIndex(-1);
     setSuggestions([]);
     setFilteredCandidates([]);
+    setTotalCount(0);
     setSearchError(null);
   }, []);
 
-  // Reset selected keyboard index when query or filter changes
   useEffect(() => {
     setSelectedIndex(-1);
-  }, [query, activeFilter]);
+  }, [query, activeFilter, stateFilter, educationFilter, professionFilter]);
 
-  const navigableCount = query.trim().length > 0 ? suggestions.length : 0;
+  const navigableCount = suggestions.length;
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -215,6 +298,9 @@ export function useSearch({
                 constituency: candidateObj.constituency,
               });
               onSelectCandidate?.(candidateObj);
+            } else if (onSelectSuggestionItem) {
+              addRecentSearch({ query: selected.text });
+              onSelectSuggestionItem(selected);
             } else {
               setQuery(selected.text);
               addRecentSearch({ query: selected.text });
@@ -232,6 +318,7 @@ export function useSearch({
       filteredCandidates,
       addRecentSearch,
       onSelectCandidate,
+      onSelectSuggestionItem,
       onSelectQuery,
     ]
   );
@@ -242,6 +329,17 @@ export function useSearch({
     clearQuery,
     activeFilter,
     setActiveFilter,
+    stateFilter,
+    setStateFilter,
+    educationFilter,
+    setEducationFilter,
+    professionFilter,
+    setProfessionFilter,
+    filterOptions,
+    isLoadingOptions,
+    hasAnyActiveInput,
+    resetAllFilters,
+    retrySearch,
     isFocused,
     setIsFocused,
     selectedIndex,
@@ -250,6 +348,7 @@ export function useSearch({
     isSearching,
     searchError,
     filteredCandidates,
+    totalCount,
     recentSearches,
     addRecentSearch,
     removeRecentSearch,

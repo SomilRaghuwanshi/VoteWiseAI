@@ -1,34 +1,82 @@
 import { apiClient, ApiEnvelope } from "./api";
-import { SearchSuggestionItem } from "@/types/candidate";
+import {
+  Candidate,
+  SearchCategoryType,
+  SearchFilterOptions,
+  SearchSuggestionItem,
+} from "@/types/candidate";
 
-export interface SearchEntityCandidate {
-  id: string;
-  name: string;
+export interface SearchQueryParams {
+  query?: string;
+  q?: string;
+  category?: SearchCategoryType | string;
+  state?: string;
+  party?: string;
+  constituency?: string;
+  education?: string;
+  profession?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface SearchEntityCandidate extends Candidate {
+  type: "Candidate";
   currentParty?: { abbreviation: string; name: string | null } | null;
-  state?: { name: string } | null;
 }
 
 export interface SearchEntityParty {
+  type: "Party";
   id: string;
   abbreviation: string;
   name: string | null;
+  isNational?: boolean;
+  colorHex?: string | null;
+  candidatesCount?: number;
+  contestsCount?: number;
 }
 
 export interface SearchEntityConstituency {
+  type: "Constituency";
   id: string;
   name: string;
   level: string;
-  state?: { name: string } | null;
+  seatNo?: number | null;
+  state?: string | { name: string } | null;
+  resultsCount?: number;
 }
 
 export interface SearchEntityState {
+  type: "State";
   id: string;
   name: string;
   code: string | null;
+  candidatesCount?: number;
+  constituenciesCount?: number;
+  electionsCount?: number;
 }
+
+export type UnifiedSearchResult =
+  | SearchEntityCandidate
+  | SearchEntityParty
+  | SearchEntityConstituency
+  | SearchEntityState;
 
 export interface SearchApiResponse {
   query: string;
+  category: SearchCategoryType;
+  page: number;
+  limit: number;
+  total: number;
+  totalCount: number;
+  totalPages: number;
+  availablePages: number;
+  counts?: {
+    candidates: number;
+    parties: number;
+    constituencies: number;
+    states?: number;
+  };
+  results: UnifiedSearchResult[];
   candidates: SearchEntityCandidate[];
   parties: SearchEntityParty[];
   constituencies: SearchEntityConstituency[];
@@ -36,30 +84,78 @@ export interface SearchApiResponse {
   suggestions: SearchSuggestionItem[];
 }
 
+function buildSearchParams(params: SearchQueryParams): Record<string, string | number> {
+  const clean: Record<string, string | number> = {};
+  const queryText = (params.query ?? params.q ?? "").trim();
+  if (queryText) clean.query = queryText;
+  if (params.category && params.category.trim()) clean.category = params.category.trim();
+  if (params.state && params.state.trim()) clean.state = params.state.trim();
+  if (params.party && params.party.trim()) clean.party = params.party.trim();
+  if (params.constituency && params.constituency.trim()) {
+    clean.constituency = params.constituency.trim();
+  }
+  if (params.education && params.education.trim()) clean.education = params.education.trim();
+  if (params.profession && params.profession.trim()) clean.profession = params.profession.trim();
+  if (params.page && params.page >= 1) clean.page = params.page;
+  if (params.limit && params.limit >= 1) clean.limit = params.limit;
+  return clean;
+}
+
 export const searchService = {
-  async search(q: string, limit = 10): Promise<SearchApiResponse> {
-    if (!q.trim()) {
-      return {
-        query: "",
-        candidates: [],
-        parties: [],
-        constituencies: [],
-        states: [],
-        suggestions: [],
-      };
-    }
+  async search(
+    paramsOrQuery: SearchQueryParams | string,
+    legacyLimit = 12
+  ): Promise<SearchApiResponse> {
+    const params: SearchQueryParams =
+      typeof paramsOrQuery === "string"
+        ? { query: paramsOrQuery, limit: legacyLimit, page: 1 }
+        : paramsOrQuery;
+
+    const cleanParams = buildSearchParams(params);
 
     const response = await apiClient.get<ApiEnvelope<SearchApiResponse>>("/search", {
-      params: { q: q.trim(), limit },
+      params: cleanParams,
     });
-    return response.data.data;
+    const data = response.data.data;
+
+    return {
+      query: data.query ?? "",
+      category: (data.category as SearchCategoryType) || "All",
+      page: data.page ?? 1,
+      limit: data.limit ?? (params.limit || 12),
+      total: data.totalCount ?? data.total ?? 0,
+      totalCount: data.totalCount ?? data.total ?? 0,
+      totalPages: data.availablePages ?? data.totalPages ?? 0,
+      availablePages: data.availablePages ?? data.totalPages ?? 0,
+      counts: data.counts,
+      results: data.results || [],
+      candidates: data.candidates || [],
+      parties: data.parties || [],
+      constituencies: data.constituencies || [],
+      states: data.states || [],
+      suggestions: data.suggestions || [],
+    };
+  },
+
+  async getFilterOptions(): Promise<SearchFilterOptions> {
+    const response = await apiClient.get<ApiEnvelope<SearchFilterOptions>>("/search/filters");
+    const data = response.data.data;
+    return {
+      categories: data?.categories || ["All", "Candidate", "Party", "Constituency", "State"],
+      states: data?.states || [],
+      educations: data?.educations || [],
+      professions: data?.professions || [],
+    };
   },
 
   async getSuggestions(q: string, limit = 8): Promise<SearchSuggestionItem[]> {
     if (!q.trim()) return [];
-    const response = await apiClient.get<ApiEnvelope<SearchSuggestionItem[]>>("/search/suggestions", {
-      params: { q: q.trim(), limit },
-    });
+    const response = await apiClient.get<ApiEnvelope<SearchSuggestionItem[]>>(
+      "/search/suggestions",
+      {
+        params: { query: q.trim(), limit },
+      }
+    );
     return response.data.data || [];
   },
 };
