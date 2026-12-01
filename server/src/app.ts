@@ -11,11 +11,22 @@ import { sendResponse } from "./utils/apiResponse.js";
 export const createApp = (): Application => {
   const app: Application = express();
 
+  const allowedOrigins = [
+    "https://vote-wise-ai-ten.vercel.app",
+    "https://vote-wise-go00b9usc-somil21.vercel.app",
+    "http://localhost:5173",
+  ];
+
   // Security Middlewares
   app.use(helmet());
   app.use(
     cors({
-      origin: config.clientUrl,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("Not allowed by CORS"));
+      },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
