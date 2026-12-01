@@ -96,14 +96,25 @@ interface AnalyticsChartProps {
   className?: string;
 }
 
-export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
+export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
   candidateA,
   candidateB,
   className,
 }) => {
+  const hasVoteShare =
+    (candidateA.electionHistory || []).some((h) => (h.voteSharePct ?? 0) > 0) ||
+    (candidateB.electionHistory || []).some((h) => (h.voteSharePct ?? 0) > 0);
+  const hasVotes =
+    (candidateA.electionHistory || []).some((h) => (h.votes ?? 0) > 0) ||
+    (candidateB.electionHistory || []).some((h) => (h.votes ?? 0) > 0);
+
   const defaultMetric: CompareChartMetric =
     candidateA.netAssetsMillions > 0 || candidateB.netAssetsMillions > 0
       ? "assets"
+      : hasVoteShare
+      ? "voteShare"
+      : hasVotes
+      ? "votes"
       : "voteShare";
   const [activeMetric, setActiveMetric] = useState<CompareChartMetric>(defaultMetric);
 
@@ -112,19 +123,23 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
     const historyA = candidateA.electionHistory || [];
     const historyB = candidateB.electionHistory || [];
 
-    const byYearA = new Map<string, (typeof historyA)[number]>();
-    const byYearB = new Map<string, (typeof historyB)[number]>();
+    const groupByYear = (list: typeof historyA) => {
+      const map = new Map<string, (typeof historyA)>();
+      for (const h of list) {
+        if (!h.year) continue;
+        const arr = map.get(h.year) || [];
+        arr.push(h);
+        map.set(h.year, arr);
+      }
+      return map;
+    };
 
-    for (const h of historyA) {
-      if (!byYearA.has(h.year)) byYearA.set(h.year, h);
-    }
-    for (const h of historyB) {
-      if (!byYearB.has(h.year)) byYearB.set(h.year, h);
-    }
+    const byYearA = groupByYear(historyA);
+    const byYearB = groupByYear(historyB);
 
     const yearsSet = new Set<string>([
-      ...historyA.map((h) => h.year),
-      ...historyB.map((h) => h.year),
+      ...historyA.map((h) => h.year).filter(Boolean),
+      ...historyB.map((h) => h.year).filter(Boolean),
     ]);
 
     const sortedYears = Array.from(yearsSet).sort(
@@ -145,35 +160,48 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
     const qB = candidateB.questionsAsked ?? 0;
 
     return sortedYears.map((year) => {
-      const entryA = byYearA.get(year);
-      const entryB = byYearB.get(year);
+      const entriesA = byYearA.get(year);
+      const entriesB = byYearB.get(year);
 
-      const getShare = (
-        entry: (typeof historyA)[number] | undefined,
-        fallbackPct?: number
-      ): number | null => {
-        if (!entry) return sortedYears.length === 1 && fallbackPct ? fallbackPct : null;
-        if (typeof entry.voteSharePct === "number" && entry.voteSharePct > 0) {
-          return entry.voteSharePct;
-        }
-        if (entry.voteShare && entry.voteShare.includes("%")) {
-          const parsed = parseFloat(entry.voteShare);
-          return Number.isNaN(parsed) ? 0 : parsed;
-        }
-        return 0;
+      const extractYearShare = (entries: typeof historyA | undefined): number | null => {
+        if (!entries || entries.length === 0) return null;
+        const shares = entries
+          .map((e) => {
+            if (typeof e.voteSharePct === "number" && e.voteSharePct > 0) return e.voteSharePct;
+            if (e.voteShare && e.voteShare.includes("%")) {
+              const parsed = parseFloat(e.voteShare);
+              return Number.isNaN(parsed) ? 0 : parsed;
+            }
+            return 0;
+          })
+          .filter((s) => s > 0);
+        if (shares.length === 0) return 0;
+        const avg = shares.reduce((acc, s) => acc + s, 0) / shares.length;
+        return Number(avg.toFixed(1));
       };
 
-      const contestedA = Boolean(entryA) || sortedYears.length === 1;
-      const contestedB = Boolean(entryB) || sortedYears.length === 1;
+      const sumVotes = (entries: typeof historyA | undefined): number | null => {
+        if (!entries || entries.length === 0) return null;
+        return entries.reduce((sum, e) => sum + (e.votes ?? 0), 0);
+      };
+
+      const avgMargin = (entries: typeof historyA | undefined): number | null => {
+        if (!entries || entries.length === 0) return null;
+        const avg = entries.reduce((sum, e) => sum + (e.marginPct ?? 0), 0) / entries.length;
+        return Number(avg.toFixed(1));
+      };
+
+      const contestedA = Boolean(entriesA && entriesA.length > 0) || sortedYears[0] === "Latest";
+      const contestedB = Boolean(entriesB && entriesB.length > 0) || sortedYears[0] === "Latest";
 
       return {
         year,
-        voteShareA: getShare(entryA, candidateA.voteSharePct),
-        voteShareB: getShare(entryB, candidateB.voteSharePct),
-        votesA: entryA ? entryA.votes ?? 0 : null,
-        votesB: entryB ? entryB.votes ?? 0 : null,
-        marginA: entryA ? entryA.marginPct ?? 0 : null,
-        marginB: entryB ? entryB.marginPct ?? 0 : null,
+        voteShareA: extractYearShare(entriesA),
+        voteShareB: extractYearShare(entriesB),
+        votesA: sumVotes(entriesA),
+        votesB: sumVotes(entriesB),
+        marginA: avgMargin(entriesA),
+        marginB: avgMargin(entriesB),
         assetsA: contestedA ? +valA.toFixed(2) : null,
         assetsB: contestedB ? +valB.toFixed(2) : null,
         liabilitiesA: contestedA ? +liabA.toFixed(2) : null,
@@ -409,4 +437,4 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
       </div>
     </div>
   );
-};
+});

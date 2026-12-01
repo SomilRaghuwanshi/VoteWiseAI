@@ -15,7 +15,7 @@ interface MetricCardProps {
   unit?: string;
 }
 
-export const MetricCard: React.FC<MetricCardProps> = ({
+export const MetricCard: React.FC<MetricCardProps> = React.memo(({
   label,
   icon: Icon,
   valA,
@@ -134,4 +134,4 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       )}
     </div>
   );
-};
+});

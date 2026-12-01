@@ -10,15 +10,20 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
+import { AnalyticsOverview } from "@/services/analytics.service";
 import { candidateService } from "@/services/candidate.service";
 import { Candidate } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
+
+interface HeroMockupProps {
+  overview?: AnalyticsOverview | null;
+}
 
 /**
  * Election-inspired AI Intelligence Hub featuring an interactive AI Globe & Network node,
  * floating India election statistics, live candidate cards, and mini analytics charts.
  */
-export const HeroMockup: React.FC = () => {
+export const HeroMockup: React.FC<HeroMockupProps> = React.memo(({ overview }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [activated, setActivated] = useState(true);
 
@@ -92,7 +97,11 @@ export const HeroMockup: React.FC = () => {
         >
           <BarChart3 className="h-4 w-4 text-[#6D4EFF]" />
           <div className="text-left">
-            <div className="text-xs font-bold text-[#1A1745]">543+ Seats</div>
+            <div className="text-xs font-bold text-[#1A1745]">
+              {overview?.totalConstituencies
+                ? `${overview.totalConstituencies.toLocaleString()} Seats`
+                : "Live Seats"}
+            </div>
             <div className="text-[10px] text-[#5F6388]">TCPD & Form-26</div>
           </div>
         </motion.div>
@@ -239,22 +248,22 @@ export const HeroMockup: React.FC = () => {
                     const maxVal = Math.max(
                       1,
                       ...list.map((c) =>
-                        useAssets ? c.netAssetsMillions || 0 : c.termsServed || 1
+                        useAssets ? c.netAssetsMillions || 0 : c.termsServed || 0
                       )
                     );
                     return list.map((cand, idx) => {
-                      const val = useAssets ? cand.netAssetsMillions || 0 : cand.termsServed || 1;
-                      const pct = Math.max(12, Math.round((val / maxVal) * 100));
+                      const val = useAssets ? cand.netAssetsMillions || 0 : cand.termsServed || 0;
+                      const pct = val > 0 ? Math.max(12, Math.round((val / maxVal) * 100)) : 0;
                       return (
                         <div key={cand.id} className="space-y-1">
                           <div className="flex items-center justify-between text-[11px]">
                             <span className="font-semibold text-[#1A1745]">
-                              {cand.initials} {useAssets ? "Net Worth" : "Terms"}
+                              {cand.initials} {useAssets ? "Net Worth" : "Wins"}
                             </span>
                             <span className="font-medium text-[#5F6388]">
                               {useAssets
                                 ? formatAssetCompact(cand.netAssetsMillions)
-                                : `${cand.termsServed} cycle${cand.termsServed > 1 ? "s" : ""}`}
+                                : `${cand.termsServed || 0} win${(cand.termsServed || 0) === 1 ? "" : "s"}`}
                             </span>
                           </div>
                           <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8E2FF]">
@@ -285,7 +294,7 @@ export const HeroMockup: React.FC = () => {
                 </div>
                 <div className="my-2">
                   <div className="font-display text-2xl font-extrabold text-[#4C2FE5]">
-                    98.6%
+                    {overview?.totalStates ? `${overview.totalStates} States` : "Live DB"}
                   </div>
                   <p className="text-[11px] text-[#5F6388]">
                     TCPD Data Parity
@@ -302,4 +311,4 @@ export const HeroMockup: React.FC = () => {
       </motion.div>
     </div>
   );
-};
+});

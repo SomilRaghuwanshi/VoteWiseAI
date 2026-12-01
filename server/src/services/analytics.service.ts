@@ -1,20 +1,50 @@
-import { analyticsRepository } from "../repositories/analytics.repository.js";
+import { AnalyticsFilter, analyticsRepository } from "../repositories/analytics.repository.js";
 
 export class AnalyticsService {
-  async getOverview() {
-    return analyticsRepository.getOverview();
+  async getOverview(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getOverview(filter);
   }
 
-  async getStates() {
-    return analyticsRepository.getStatesAnalytics();
+  async getStates(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getStatesAnalytics(filter);
   }
 
-  async getParties() {
-    return analyticsRepository.getPartiesAnalytics();
+  async getParties(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getPartiesAnalytics(filter);
   }
 
-  async getElections() {
-    return analyticsRepository.getElectionsAnalytics();
+  async getElections(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getElectionsAnalytics(filter);
+  }
+
+  async getTrends(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getElectionTrends(filter);
+  }
+
+  async getConstituencies(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getConstituenciesAnalytics(filter);
+  }
+
+  async getCandidates(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getCandidateStatistics(filter);
+  }
+
+  async getDashboard(filter: AnalyticsFilter = {}) {
+    const [overview, trends, states, parties, candidates] = await Promise.all([
+      analyticsRepository.getOverview(filter),
+      analyticsRepository.getElectionTrends(filter),
+      analyticsRepository.getStatesAnalytics(filter),
+      analyticsRepository.getPartiesAnalytics(filter),
+      analyticsRepository.getCandidateStatistics({ ...filter, limit: filter.limit || 10 }),
+    ]);
+
+    return {
+      overview,
+      trends,
+      states,
+      parties,
+      candidates,
+    };
   }
 }
 

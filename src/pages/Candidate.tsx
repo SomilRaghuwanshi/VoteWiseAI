@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Globe,
   GraduationCap,
-  Loader2,
   MapPin,
   RefreshCw,
   RotateCcw,
@@ -195,61 +194,72 @@ export const Candidate: React.FC = () => {
     };
   }, [id]);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchData = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      if (id) {
-        const profile = await candidateService.getCandidateById(id);
-        setSelected(profile);
-      } else {
-        setSelected(undefined);
-        const res = await searchService.search({
-          query: urlQuery,
-          category: urlCategory,
-          state: urlState,
-          education: urlEducation,
-          profession: urlProfession,
-          party: urlParty,
-          constituency: urlConstituency,
-          page,
-          limit: 12,
-        });
-        setResultsList(res.results || []);
-        setTotalPages(res.availablePages ?? res.totalPages ?? 0);
-        setTotalResults(res.totalCount ?? res.total ?? 0);
-        setGroupCounts({
-          candidates: res.counts?.candidates ?? 0,
-          parties: res.counts?.parties ?? 0,
-          constituencies: res.counts?.constituencies ?? 0,
-          states: res.counts?.states ?? 0,
-        });
+      try {
+        if (id) {
+          const profile = await candidateService.getCandidateById(id);
+          if (!signal?.aborted) setSelected(profile);
+        } else {
+          setSelected(undefined);
+          const res = await searchService.search(
+            {
+              query: urlQuery,
+              category: urlCategory,
+              state: urlState,
+              education: urlEducation,
+              profession: urlProfession,
+              party: urlParty,
+              constituency: urlConstituency,
+              page,
+              limit: 12,
+            },
+            12,
+            signal
+          );
+          if (signal?.aborted) return;
+          setResultsList(res.results || []);
+          setTotalPages(res.availablePages ?? res.totalPages ?? 0);
+          setTotalResults(res.totalCount ?? res.total ?? 0);
+          setGroupCounts({
+            candidates: res.counts?.candidates ?? 0,
+            parties: res.counts?.parties ?? 0,
+            constituencies: res.counts?.constituencies ?? 0,
+            states: res.counts?.states ?? 0,
+          });
+        }
+      } catch (err) {
+        if (signal?.aborted) return;
+        setError(getApiErrorMessage(err, "Failed to load search results."));
+        if (id) {
+          setSelected(undefined);
+        } else {
+          setResultsList([]);
+        }
+      } finally {
+        if (!signal?.aborted) setIsLoading(false);
       }
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Failed to load search results."));
-      if (id) {
-        setSelected(undefined);
-      } else {
-        setResultsList([]);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    id,
-    urlQuery,
-    urlCategory,
-    urlState,
-    urlEducation,
-    urlProfession,
-    urlParty,
-    urlConstituency,
-    page,
-  ]);
+    },
+    [
+      id,
+      urlQuery,
+      urlCategory,
+      urlState,
+      urlEducation,
+      urlProfession,
+      urlParty,
+      urlConstituency,
+      page,
+    ]
+  );
 
   useEffect(() => {
-    fetchData();
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
   }, [fetchData]);
 
   const clearAllFilters = () => {
@@ -658,7 +668,7 @@ export const Candidate: React.FC = () => {
             <p className="text-sm font-medium text-[#EF4444]">{error}</p>
             <button
               type="button"
-              onClick={fetchData}
+              onClick={() => fetchData()}
               className="mt-4 inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white px-4 py-2 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -810,11 +820,11 @@ export const Candidate: React.FC = () => {
   // 2. Loading State for Candidate Profile (/candidates/:id)
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-20 text-center sm:px-6 lg:px-8">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#4C2FE5]" />
-        <p className="mt-4 text-sm text-[#5F6388]">
-          Loading verified candidate dossier...
-        </p>
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="h-5 w-32 animate-pulse rounded-lg bg-[#F3F0FF]" />
+        <div className="h-52 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-8" />
+        <div className="h-10 w-80 animate-pulse rounded-xl bg-[#F3F0FF]" />
+        <div className="h-80 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-8" />
       </div>
     );
   }
@@ -844,7 +854,7 @@ export const Candidate: React.FC = () => {
           <div className="mt-6 flex justify-center gap-3">
             <button
               type="button"
-              onClick={fetchData}
+              onClick={() => fetchData()}
               className="inline-flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white px-4 py-2 text-xs font-semibold text-[#1A1745] transition hover:bg-[#F3F0FF]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -950,7 +960,7 @@ export const Candidate: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="assets">
-          <CandidateAnalyticsDashboard candidate={selected} />
+          <CandidateAnalyticsDashboard key={selected.id} candidate={selected} />
         </TabsContent>
 
         <TabsContent value="history">

@@ -21,14 +21,18 @@ interface CandidateAISummaryProps {
   className?: string;
 }
 
-export const CandidateAISummary: React.FC<CandidateAISummaryProps> = ({
+export const CandidateAISummary: React.FC<CandidateAISummaryProps> = React.memo(({
   candidate,
   className,
 }) => {
-  const netAssets = candidate.netAssetsMillions || 20;
-  const liabilities = candidate.liabilitiesMillions || netAssets * 0.1;
-  const liabilityRatio = ((liabilities / (netAssets + liabilities)) * 100).toFixed(1);
-  const attendance = candidate.attendanceRate || 85;
+  const netAssets = candidate.netAssetsMillions ?? 0;
+  const liabilities = candidate.liabilitiesMillions ?? 0;
+  const liabilityRatio =
+    netAssets + liabilities > 0
+      ? ((liabilities / (netAssets + liabilities)) * 100).toFixed(1)
+      : null;
+  const attendance = candidate.attendanceRate ?? 0;
+  const hasAttendance = attendance > 0;
   const isAttendanceAboveAverage = attendance >= 79;
   const attendanceDelta = Math.abs(attendance - 79);
 
@@ -76,10 +80,26 @@ export const CandidateAISummary: React.FC<CandidateAISummaryProps> = ({
           <p className="text-[#5F6388]">{candidate.aiSummary}</p>
 
           <p className="text-[#5F6388]">
-            Synthesized longitudinal analysis across past filing cycles demonstrates a{" "}
-            <span className="font-semibold text-[#15803D]">+{candidate.assetGrowthPct}% five-year net asset trajectory</span>, reflecting consistent alignment between declared commercial/parliamentary compensation and liquid asset accumulation. With an overall legislative participation rate of{" "}
-            <span className="font-semibold text-[#4C2FE5]">{candidate.attendanceRate}%</span>, the candidate ranks in the{" "}
-            <span className="font-bold text-[#1A1745]">{isAttendanceAboveAverage ? "upper quartile" : "median tier"}</span> of parliamentarians nationwide.
+            {netAssets > 0 || hasAttendance ? (
+              <>
+                Synthesized longitudinal analysis across recorded filing cycles shows{" "}
+                {netAssets > 0 && (
+                  <>
+                    a <span className="font-semibold text-[#15803D]">{candidate.assetGrowthPct >= 0 ? `+${candidate.assetGrowthPct}` : candidate.assetGrowthPct}% net asset trajectory</span>
+                    {hasAttendance ? " alongside " : "."}
+                  </>
+                )}
+                {hasAttendance && (
+                  <>
+                    a legislative participation rate of{" "}
+                    <span className="font-semibold text-[#4C2FE5]">{candidate.attendanceRate}%</span>, ranking in the{" "}
+                    <span className="font-bold text-[#1A1745]">{isAttendanceAboveAverage ? "upper quartile" : "median tier"}</span> of parliamentarians nationwide.
+                  </>
+                )}
+              </>
+            ) : (
+              "Affidavit asset valuation and parliamentary sitting records are awaiting Form-26 / Digital Sansad ingestion; electoral win history below reflects verified TCPD PostgreSQL records."
+            )}
           </p>
         </div>
 
@@ -92,14 +112,25 @@ export const CandidateAISummary: React.FC<CandidateAISummaryProps> = ({
               <span>Financial Audit & Wealth Velocity</span>
             </div>
             <div className="mt-3 font-display text-xl font-extrabold text-[#1A1745]">
-              {formatAssetCompact(candidate.netAssetsMillions)} Net Declared
+              {netAssets > 0 ? `${formatAssetCompact(netAssets)} Net Declared` : "Not Disclosed"}
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#5F6388] sm:text-sm">
-              Declared liabilities stand at <span className="font-bold text-[#1A1745]">{formatAssetCompact(liabilities)}</span> ({liabilityRatio}% debt-to-asset ratio). Fixed holdings encompass registered residential and agrarian real estate, complemented by diversified liquid mutual fund portfolios and scheduled banking facilities.
+              {netAssets > 0 || liabilities > 0 ? (
+                <>
+                  Declared liabilities stand at <span className="font-bold text-[#1A1745]">{formatAssetCompact(liabilities)}</span>
+                  {liabilityRatio ? ` (${liabilityRatio}% debt-to-asset ratio)` : ""}. Figures reflect recorded affidavit disclosures stored in PostgreSQL.
+                </>
+              ) : (
+                "Sworn Form-26 financial assets and liabilities have not yet been populated for this record."
+              )}
             </p>
             <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#5F6388]">
               <TrendingUp className="h-3.5 w-3.5 text-[#22C55E]" />
-              <span>Reported annual asset appreciation: {candidate.assetGrowthPct}%</span>
+              <span>
+                {netAssets > 0
+                  ? `Reported asset trajectory: ${candidate.assetGrowthPct}%`
+                  : "Awaiting Form-26 financial filing sync"}
+              </span>
             </div>
           </div>
 
@@ -142,10 +173,12 @@ export const CandidateAISummary: React.FC<CandidateAISummaryProps> = ({
               <span>Legislative Accountability & Presence</span>
             </div>
             <div className="mt-3 font-display text-xl font-extrabold text-[#4C2FE5]">
-              {candidate.attendanceRate}% Sitting Attendance
+              {hasAttendance ? `${candidate.attendanceRate}% Sitting Attendance` : "Attendance Pending"}
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#5F6388] sm:text-sm">
-              Participated in legislative committee deliberations with an attendance rate {isAttendanceAboveAverage ? `${attendanceDelta}% above` : `${attendanceDelta}% below`} the national parliamentary average (79%). Regular voting record recorded on constitutional and economic policy amendments.
+              {hasAttendance
+                ? `Participated in legislative committee deliberations with an attendance rate ${isAttendanceAboveAverage ? `${attendanceDelta}% above` : `${attendanceDelta}% below`} the national parliamentary average (79%).`
+                : "Parliamentary session attendance records are not disclosed in the current dataset for this representative."}
             </p>
             <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#5F6388]">
               <Award className="h-3.5 w-3.5 text-[#6D4EFF]" />
@@ -197,13 +230,13 @@ export const CandidateAISummary: React.FC<CandidateAISummaryProps> = ({
         {/* Footer Disclaimer & Trust Signal */}
         <div className="mt-6 flex flex-wrap items-center justify-between border-t border-[#D9D5FF]/70 pt-4 text-[11px] text-[#5F6388]">
           <span>
-            Synthesized by VoteWise Civic Intelligence Engine · Cross-verified with ADR & Lok Sabha Archives
+            Synthesized by VoteWise Civic Intelligence Engine · Verified against PostgreSQL TCPD Records
           </span>
           <span className="font-medium text-[#4C2FE5]">
-            Last Updated for 2024 General Elections
+            Live Database Record
           </span>
         </div>
       </div>
     </div>
   );
-};
+});

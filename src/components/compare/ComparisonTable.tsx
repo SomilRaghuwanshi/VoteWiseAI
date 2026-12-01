@@ -23,7 +23,7 @@ interface ComparisonTableProps {
   className?: string;
 }
 
-export const ComparisonTable: React.FC<ComparisonTableProps> = ({
+export const ComparisonTable: React.FC<ComparisonTableProps> = React.memo(({
   title,
   subtitle,
   icon: Icon,
@@ -148,4 +148,4 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
       </div>
     </div>
   );
-};
+});

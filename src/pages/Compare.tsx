@@ -12,7 +12,6 @@ import {
   GraduationCap,
   HelpCircle,
   Landmark,
-  Loader2,
   RefreshCw,
   Scale,
   ShieldAlert,
@@ -219,257 +218,275 @@ export const Compare: React.FC = () => {
 
   const hasActiveComparison = Boolean(candidateA && candidateB && !isLoading && !error);
 
-  // Build comparison table rows only when both candidates are active
-  const comparisonTables =
-    hasActiveComparison && candidateA && candidateB
-      ? {
-          electionRows: [
-            {
-              label: "Elections Contested",
-      valA: `${candidateA.electionsContested || candidateA.termsServed || 3}`,
-      valB: `${candidateB.electionsContested || candidateB.termsServed || 3}`,
-      rawA: candidateA.electionsContested || candidateA.termsServed || 3,
-      rawB: candidateB.electionsContested || candidateB.termsServed || 3,
-    },
-    {
-      label: "Elections Won",
-      valA: `${candidateA.electionsWon || candidateA.termsServed || 2}`,
-      valB: `${candidateB.electionsWon || candidateB.termsServed || 2}`,
-      rawA: candidateA.electionsWon || candidateA.termsServed || 2,
-      rawB: candidateB.electionsWon || candidateB.termsServed || 2,
-    },
-    {
-      label: "Win Rate",
-      valA: `${candidateA.winRate || 75}%`,
-      valB: `${candidateB.winRate || 66}%`,
-      rawA: candidateA.winRate || 75,
-      rawB: candidateB.winRate || 66,
-    },
-    {
-      label: "Constituency Vote Share",
-      valA: `${candidateA.voteSharePct || 54.2}%`,
-      valB: `${candidateB.voteSharePct || 51.4}%`,
-      rawA: candidateA.voteSharePct || 54.2,
-      rawB: candidateB.voteSharePct || 51.4,
-    },
-    {
-      label: "Winning Margin",
-      valA: candidateA.winningMargin || "+152,513 votes",
-      valB: candidateB.winningMargin || "+112,840 votes",
-      subA: "General Election",
-      subB: "General Election",
-    },
-            {
-              label: "First Election Year",
-              valA: `${candidateA.firstElectionYear || 2014}`,
-              valB: `${candidateB.firstElectionYear || 2009}`,
-              rawA: candidateA.firstElectionYear || 2014,
-              rawB: candidateB.firstElectionYear || 2009,
-              inverse: true,
-            },
-          ] as ComparisonRow[],
-          legislativeRows: [
-    {
-      label: "Attendance Rate",
-      valA: `${candidateA.attendanceRate}%`,
-      valB: `${candidateB.attendanceRate}%`,
-      rawA: candidateA.attendanceRate,
-      rawB: candidateB.attendanceRate,
-    },
-    {
-      label: "Questions Asked",
-      valA: `${candidateA.questionsAsked || 120}`,
-      valB: `${candidateB.questionsAsked || 95}`,
-      rawA: candidateA.questionsAsked || 120,
-      rawB: candidateB.questionsAsked || 95,
-      subA: "Question Hour archives",
-      subB: "Question Hour archives",
-    },
-    {
-      label: "Debates Participated",
-      valA: `${candidateA.debatesParticipated || 48}`,
-      valB: `${candidateB.debatesParticipated || 36}`,
-      rawA: candidateA.debatesParticipated || 48,
-      rawB: candidateB.debatesParticipated || 36,
-    },
-    {
-      label: "Private Member Bills",
-      valA: `${candidateA.privateMemberBills || 2}`,
-      valB: `${candidateB.privateMemberBills || 3}`,
-      rawA: candidateA.privateMemberBills || 2,
-      rawB: candidateB.privateMemberBills || 3,
-    },
-    {
-      label: "Committees Served",
-      valA: `${candidateA.committeeMemberships || 3}`,
-      valB: `${candidateB.committeeMemberships || 2}`,
-      rawA: candidateA.committeeMemberships || 3,
-      rawB: candidateB.committeeMemberships || 2,
-    },
-            {
-              label: "Parliamentary Score",
-              valA: `${candidateA.parliamentaryScore || 88} / 100`,
-              valB: `${candidateB.parliamentaryScore || 82} / 100`,
-              rawA: candidateA.parliamentaryScore || 88,
-              rawB: candidateB.parliamentaryScore || 82,
-            },
-          ] as ComparisonRow[],
-          financialRows: [
-    {
-      label: "Total Net Assets",
-      valA: formatAssetCompact(candidateA.netAssetsMillions),
-      valB: formatAssetCompact(candidateB.netAssetsMillions),
-      rawA: candidateA.netAssetsMillions,
-      rawB: candidateB.netAssetsMillions,
-    },
-    {
-      label: "Asset Growth (10-Yr Cycle)",
-      valA: `+${candidateA.assetGrowthPct}%`,
-      valB: `+${candidateB.assetGrowthPct}%`,
-      rawA: candidateA.assetGrowthPct,
-      rawB: candidateB.assetGrowthPct,
-    },
-    {
-      label: "Total Liabilities",
-      valA: formatAssetCompact(candidateA.liabilitiesMillions),
-      valB: formatAssetCompact(candidateB.liabilitiesMillions),
-      rawA: candidateA.liabilitiesMillions,
-      rawB: candidateB.liabilitiesMillions,
-      inverse: true,
-    },
-    {
-      label: "Annual Income",
-      valA: formatAssetCompact(candidateA.annualIncomeMillions || 0.25),
-      valB: formatAssetCompact(candidateB.annualIncomeMillions || 0.18),
-      rawA: candidateA.annualIncomeMillions || 0.25,
-      rawB: candidateB.annualIncomeMillions || 0.18,
-    },
-    {
-      label: "Movable Property",
-      valA: formatAssetCompact(candidateA.movablePropertyMillions || candidateA.netAssetsMillions * 0.4),
-      valB: formatAssetCompact(candidateB.movablePropertyMillions || candidateB.netAssetsMillions * 0.4),
-      rawA: candidateA.movablePropertyMillions || candidateA.netAssetsMillions * 0.4,
-      rawB: candidateB.movablePropertyMillions || candidateB.netAssetsMillions * 0.4,
-    },
-    {
-      label: "Immovable Property",
-      valA: formatAssetCompact(candidateA.immovablePropertyMillions || candidateA.netAssetsMillions * 0.6),
-      valB: formatAssetCompact(candidateB.immovablePropertyMillions || candidateB.netAssetsMillions * 0.6),
-      rawA: candidateA.immovablePropertyMillions || candidateA.netAssetsMillions * 0.6,
-      rawB: candidateB.immovablePropertyMillions || candidateB.netAssetsMillions * 0.6,
-    },
-            {
-              label: "Outstanding Loans",
-              valA: formatAssetCompact(candidateA.loansMillions || 0),
-              valB: formatAssetCompact(candidateB.loansMillions || 0),
-              rawA: candidateA.loansMillions || 0,
-              rawB: candidateB.loansMillions || 0,
-              inverse: true,
-            },
-          ] as ComparisonRow[],
-          legalRows: [
-    {
-      label: "Criminal Cases",
-      valA:
-        candidateA.criminalCases === 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
-            <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
-            <ShieldAlert className="h-4 w-4" /> {candidateA.criminalCases} Pending Cases
-          </span>
-        ),
-      valB:
-        candidateB.criminalCases === 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
-            <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
-            <ShieldAlert className="h-4 w-4" /> {candidateB.criminalCases} Pending Cases
-          </span>
-        ),
-      rawA: candidateA.criminalCases,
-      rawB: candidateB.criminalCases,
-      inverse: true,
-    },
-    {
-      label: "Serious Criminal Charges",
-      valA:
-        candidateA.seriousCases === 0 ? (
-          <span className="text-[#16A34A] font-medium">0 Charges</span>
-        ) : (
-          <span className="text-[#EF4444] font-medium">{candidateA.seriousCases} Charges</span>
-        ),
-      valB:
-        candidateB.seriousCases === 0 ? (
-          <span className="text-[#16A34A] font-medium">0 Charges</span>
-        ) : (
-          <span className="text-[#EF4444] font-medium">{candidateB.seriousCases} Charges</span>
-        ),
-      rawA: candidateA.seriousCases,
-      rawB: candidateB.seriousCases,
-      inverse: true,
-    },
-    {
-      label: "Convictions",
-      valA:
-        (candidateA.convictions || 0) === 0 ? (
-          <span className="text-[#16A34A] font-medium">0 (None)</span>
-        ) : (
-          <span className="text-[#EF4444] font-medium">{candidateA.convictions} Recorded</span>
-        ),
-      valB:
-        (candidateB.convictions || 0) === 0 ? (
-          <span className="text-[#16A34A] font-medium">0 (None)</span>
-        ) : (
-          <span className="text-[#EF4444] font-medium">{candidateB.convictions} Recorded</span>
-        ),
-      rawA: candidateA.convictions || 0,
-      rawB: candidateB.convictions || 0,
-      inverse: true,
-    },
-            {
-              label: "Pending Cases in Courts",
-              valA: `${candidateA.pendingCasesCount || candidateA.criminalCases || 0} In Progress`,
-              valB: `${candidateB.pendingCasesCount || candidateB.criminalCases || 0} In Progress`,
-              rawA: candidateA.pendingCasesCount || candidateA.criminalCases || 0,
-              rawB: candidateB.pendingCasesCount || candidateB.criminalCases || 0,
-              inverse: true,
-              subA: "Sub judice judicial matters",
-              subB: "Sub judice judicial matters",
-            },
-          ] as ComparisonRow[],
-          educationRows: [
-    {
-      label: "Highest Qualification",
-      valA: candidateA.education,
-      valB: candidateB.education,
-      highlightAdvantage: false,
-    },
-    {
-      label: "Profession",
-      valA: candidateA.profession,
-      valB: candidateB.profession,
-      highlightAdvantage: false,
-    },
-    {
-      label: "Political Experience",
-      valA: `${candidateA.politicalExperienceYears || (candidateA.termsServed || 1) * 5} Years Active`,
-      valB: `${candidateB.politicalExperienceYears || (candidateB.termsServed || 1) * 5} Years Active`,
-      rawA: candidateA.politicalExperienceYears || (candidateA.termsServed || 1) * 5,
-      rawB: candidateB.politicalExperienceYears || (candidateB.termsServed || 1) * 5,
-    },
-            {
-              label: "Previous Public Offices",
-              valA: candidateA.previousPublicOffices || "Member of Parliament",
-              valB: candidateB.previousPublicOffices || "Member of Parliament",
-              highlightAdvantage: false,
-            },
-          ] as ComparisonRow[],
-        }
-      : null;
+  // Build comparison table rows strictly from real database values, memoized to avoid re-renders
+  const comparisonTables = useMemo(() => {
+    if (!hasActiveComparison || !candidateA || !candidateB) return null;
+
+    const contestedA = candidateA.electionsContested ?? candidateA.electionHistory?.length ?? 0;
+    const contestedB = candidateB.electionsContested ?? candidateB.electionHistory?.length ?? 0;
+    const wonA = candidateA.electionsWon ?? candidateA.termsServed ?? 0;
+    const wonB = candidateB.electionsWon ?? candidateB.termsServed ?? 0;
+    const winRateA = candidateA.winRate ?? 0;
+    const winRateB = candidateB.winRate ?? 0;
+    const voteShareA = candidateA.voteSharePct ?? 0;
+    const voteShareB = candidateB.voteSharePct ?? 0;
+    const qA = candidateA.questionsAsked ?? 0;
+    const qB = candidateB.questionsAsked ?? 0;
+    const debatesA = candidateA.debatesParticipated ?? 0;
+    const debatesB = candidateB.debatesParticipated ?? 0;
+    const billsA = candidateA.privateMemberBills ?? 0;
+    const billsB = candidateB.privateMemberBills ?? 0;
+    const commA = candidateA.committeeMemberships ?? 0;
+    const commB = candidateB.committeeMemberships ?? 0;
+
+    return {
+      electionRows: [
+        {
+          label: "Elections Contested",
+          valA: `${contestedA}`,
+          valB: `${contestedB}`,
+          rawA: contestedA,
+          rawB: contestedB,
+        },
+        {
+          label: "Elections Won",
+          valA: `${wonA}`,
+          valB: `${wonB}`,
+          rawA: wonA,
+          rawB: wonB,
+        },
+        {
+          label: "Win Rate",
+          valA: `${winRateA}%`,
+          valB: `${winRateB}%`,
+          rawA: winRateA,
+          rawB: winRateB,
+        },
+        {
+          label: "Constituency Vote Share",
+          valA: voteShareA > 0 ? `${voteShareA}%` : "N/A",
+          valB: voteShareB > 0 ? `${voteShareB}%` : "N/A",
+          rawA: voteShareA,
+          rawB: voteShareB,
+        },
+        {
+          label: "Winning Margin",
+          valA: candidateA.winningMargin || "Not Disclosed",
+          valB: candidateB.winningMargin || "Not Disclosed",
+          subA: candidateA.winningMargin ? "Recorded contest" : undefined,
+          subB: candidateB.winningMargin ? "Recorded contest" : undefined,
+        },
+        {
+          label: "First Election Year",
+          valA: candidateA.firstElectionYear ? `${candidateA.firstElectionYear}` : "N/A",
+          valB: candidateB.firstElectionYear ? `${candidateB.firstElectionYear}` : "N/A",
+          rawA: candidateA.firstElectionYear,
+          rawB: candidateB.firstElectionYear,
+          inverse: true,
+        },
+      ] as ComparisonRow[],
+      legislativeRows: [
+        {
+          label: "Attendance Rate",
+          valA: candidateA.attendanceRate > 0 ? `${candidateA.attendanceRate}%` : "N/A",
+          valB: candidateB.attendanceRate > 0 ? `${candidateB.attendanceRate}%` : "N/A",
+          rawA: candidateA.attendanceRate,
+          rawB: candidateB.attendanceRate,
+        },
+        {
+          label: "Questions Asked",
+          valA: `${qA}`,
+          valB: `${qB}`,
+          rawA: qA,
+          rawB: qB,
+          subA: "Question Hour archives",
+          subB: "Question Hour archives",
+        },
+        {
+          label: "Debates Participated",
+          valA: `${debatesA}`,
+          valB: `${debatesB}`,
+          rawA: debatesA,
+          rawB: debatesB,
+        },
+        {
+          label: "Private Member Bills",
+          valA: `${billsA}`,
+          valB: `${billsB}`,
+          rawA: billsA,
+          rawB: billsB,
+        },
+        {
+          label: "Committees Served",
+          valA: `${commA}`,
+          valB: `${commB}`,
+          rawA: commA,
+          rawB: commB,
+        },
+        {
+          label: "Record Completeness Score",
+          valA: `${candidateA.affidavitScore ?? 0} / 100`,
+          valB: `${candidateB.affidavitScore ?? 0} / 100`,
+          rawA: candidateA.affidavitScore ?? 0,
+          rawB: candidateB.affidavitScore ?? 0,
+        },
+      ] as ComparisonRow[],
+      financialRows: [
+        {
+          label: "Total Net Assets",
+          valA: candidateA.netAssetsMillions > 0 ? formatAssetCompact(candidateA.netAssetsMillions) : "Not Disclosed",
+          valB: candidateB.netAssetsMillions > 0 ? formatAssetCompact(candidateB.netAssetsMillions) : "Not Disclosed",
+          rawA: candidateA.netAssetsMillions,
+          rawB: candidateB.netAssetsMillions,
+        },
+        {
+          label: "Asset Growth",
+          valA: candidateA.netAssetsMillions > 0 ? `${candidateA.assetGrowthPct >= 0 ? "+" : ""}${candidateA.assetGrowthPct}%` : "N/A",
+          valB: candidateB.netAssetsMillions > 0 ? `${candidateB.assetGrowthPct >= 0 ? "+" : ""}${candidateB.assetGrowthPct}%` : "N/A",
+          rawA: candidateA.assetGrowthPct,
+          rawB: candidateB.assetGrowthPct,
+        },
+        {
+          label: "Total Liabilities",
+          valA: candidateA.liabilitiesMillions > 0 ? formatAssetCompact(candidateA.liabilitiesMillions) : "Not Disclosed",
+          valB: candidateB.liabilitiesMillions > 0 ? formatAssetCompact(candidateB.liabilitiesMillions) : "Not Disclosed",
+          rawA: candidateA.liabilitiesMillions,
+          rawB: candidateB.liabilitiesMillions,
+          inverse: true,
+        },
+        {
+          label: "Annual Income",
+          valA: candidateA.annualIncomeMillions ? formatAssetCompact(candidateA.annualIncomeMillions) : "Not Disclosed",
+          valB: candidateB.annualIncomeMillions ? formatAssetCompact(candidateB.annualIncomeMillions) : "Not Disclosed",
+          rawA: candidateA.annualIncomeMillions ?? 0,
+          rawB: candidateB.annualIncomeMillions ?? 0,
+        },
+        {
+          label: "Movable Property",
+          valA: candidateA.movablePropertyMillions ? formatAssetCompact(candidateA.movablePropertyMillions) : "Not Disclosed",
+          valB: candidateB.movablePropertyMillions ? formatAssetCompact(candidateB.movablePropertyMillions) : "Not Disclosed",
+          rawA: candidateA.movablePropertyMillions ?? 0,
+          rawB: candidateB.movablePropertyMillions ?? 0,
+        },
+        {
+          label: "Immovable Property",
+          valA: candidateA.immovablePropertyMillions ? formatAssetCompact(candidateA.immovablePropertyMillions) : "Not Disclosed",
+          valB: candidateB.immovablePropertyMillions ? formatAssetCompact(candidateB.immovablePropertyMillions) : "Not Disclosed",
+          rawA: candidateA.immovablePropertyMillions ?? 0,
+          rawB: candidateB.immovablePropertyMillions ?? 0,
+        },
+        {
+          label: "Outstanding Loans",
+          valA: candidateA.loansMillions ? formatAssetCompact(candidateA.loansMillions) : "Not Disclosed",
+          valB: candidateB.loansMillions ? formatAssetCompact(candidateB.loansMillions) : "Not Disclosed",
+          rawA: candidateA.loansMillions || 0,
+          rawB: candidateB.loansMillions || 0,
+          inverse: true,
+        },
+      ] as ComparisonRow[],
+      legalRows: [
+        {
+          label: "Criminal Cases",
+          valA:
+            candidateA.criminalCases === 0 ? (
+              <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
+                <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
+                <ShieldAlert className="h-4 w-4" /> {candidateA.criminalCases} Pending Cases
+              </span>
+            ),
+          valB:
+            candidateB.criminalCases === 0 ? (
+              <span className="inline-flex items-center gap-1.5 text-[#16A34A] font-semibold">
+                <CheckCircle2 className="h-4 w-4" /> 0 (Clean Record)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[#EF4444] font-semibold">
+                <ShieldAlert className="h-4 w-4" /> {candidateB.criminalCases} Pending Cases
+              </span>
+            ),
+          rawA: candidateA.criminalCases,
+          rawB: candidateB.criminalCases,
+          inverse: true,
+        },
+        {
+          label: "Serious Criminal Charges",
+          valA:
+            candidateA.seriousCases === 0 ? (
+              <span className="text-[#16A34A] font-medium">0 Charges</span>
+            ) : (
+              <span className="text-[#EF4444] font-medium">{candidateA.seriousCases} Charges</span>
+            ),
+          valB:
+            candidateB.seriousCases === 0 ? (
+              <span className="text-[#16A34A] font-medium">0 Charges</span>
+            ) : (
+              <span className="text-[#EF4444] font-medium">{candidateB.seriousCases} Charges</span>
+            ),
+          rawA: candidateA.seriousCases,
+          rawB: candidateB.seriousCases,
+          inverse: true,
+        },
+        {
+          label: "Convictions",
+          valA:
+            (candidateA.convictions || 0) === 0 ? (
+              <span className="text-[#16A34A] font-medium">0 (None)</span>
+            ) : (
+              <span className="text-[#EF4444] font-medium">{candidateA.convictions} Recorded</span>
+            ),
+          valB:
+            (candidateB.convictions || 0) === 0 ? (
+              <span className="text-[#16A34A] font-medium">0 (None)</span>
+            ) : (
+              <span className="text-[#EF4444] font-medium">{candidateB.convictions} Recorded</span>
+            ),
+          rawA: candidateA.convictions || 0,
+          rawB: candidateB.convictions || 0,
+          inverse: true,
+        },
+        {
+          label: "Pending Cases in Courts",
+          valA: `${candidateA.pendingCasesCount ?? candidateA.criminalCases ?? 0} In Progress`,
+          valB: `${candidateB.pendingCasesCount ?? candidateB.criminalCases ?? 0} In Progress`,
+          rawA: candidateA.pendingCasesCount ?? candidateA.criminalCases ?? 0,
+          rawB: candidateB.pendingCasesCount ?? candidateB.criminalCases ?? 0,
+          inverse: true,
+          subA: "Sub judice judicial matters",
+          subB: "Sub judice judicial matters",
+        },
+      ] as ComparisonRow[],
+      educationRows: [
+        {
+          label: "Highest Qualification",
+          valA: candidateA.education,
+          valB: candidateB.education,
+          highlightAdvantage: false,
+        },
+        {
+          label: "Profession",
+          valA: candidateA.profession,
+          valB: candidateB.profession,
+          highlightAdvantage: false,
+        },
+        {
+          label: "Elections Won (Terms)",
+          valA: `${wonA} Win${wonA === 1 ? "" : "s"}`,
+          valB: `${wonB} Win${wonB === 1 ? "" : "s"}`,
+          rawA: wonA,
+          rawB: wonB,
+        },
+        {
+          label: "Previous Public Offices",
+          valA: candidateA.previousPublicOffices || candidateA.currentPosition || "Public Representative",
+          valB: candidateB.previousPublicOffices || candidateB.currentPosition || "Public Representative",
+          highlightAdvantage: false,
+        },
+      ] as ComparisonRow[],
+    };
+  }, [hasActiveComparison, candidateA, candidateB]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
@@ -494,12 +511,18 @@ export const Compare: React.FC = () => {
 
       {/* Loading Indicator */}
       {isLoading && (
-        <GlassCard className="p-10 text-center" hoverGlow={false}>
-          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#4C2FE5]" />
-          <p className="mt-4 text-sm text-[#5F6388]">
-            Loading side-by-side candidate comparison...
-          </p>
-        </GlassCard>
+        <div className="space-y-6">
+          <div className="h-36 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-6" />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-32 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-5"
+              />
+            ))}
+          </div>
+          <div className="h-72 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80 p-6" />
+        </div>
       )}
 
       {/* Error State */}
@@ -661,10 +684,10 @@ export const Compare: React.FC = () => {
           <MetricCard
             label="Constituency Vote Share"
             icon={Vote}
-            valA={`${candidateA.voteSharePct || 54.2}%`}
-            valB={`${candidateB.voteSharePct || 51.4}%`}
-            rawA={candidateA.voteSharePct || 54.2}
-            rawB={candidateB.voteSharePct || 51.4}
+            valA={candidateA.voteSharePct && candidateA.voteSharePct > 0 ? `${candidateA.voteSharePct}%` : "N/A"}
+            valB={candidateB.voteSharePct && candidateB.voteSharePct > 0 ? `${candidateB.voteSharePct}%` : "N/A"}
+            rawA={candidateA.voteSharePct ?? 0}
+            rawB={candidateB.voteSharePct ?? 0}
             nameA={candidateA.name}
             nameB={candidateB.name}
           />
@@ -672,10 +695,10 @@ export const Compare: React.FC = () => {
           <MetricCard
             label="Parliamentary Wins"
             icon={Award}
-            valA={`${candidateA.electionsWon || candidateA.termsServed || 2} Wins`}
-            valB={`${candidateB.electionsWon || candidateB.termsServed || 2} Wins`}
-            rawA={candidateA.electionsWon || candidateA.termsServed || 2}
-            rawB={candidateB.electionsWon || candidateB.termsServed || 2}
+            valA={`${candidateA.electionsWon ?? candidateA.termsServed ?? 0} Wins`}
+            valB={`${candidateB.electionsWon ?? candidateB.termsServed ?? 0} Wins`}
+            rawA={candidateA.electionsWon ?? candidateA.termsServed ?? 0}
+            rawB={candidateB.electionsWon ?? candidateB.termsServed ?? 0}
             nameA={candidateA.name}
             nameB={candidateB.name}
           />
@@ -683,8 +706,8 @@ export const Compare: React.FC = () => {
           <MetricCard
             label="Sitting Attendance"
             icon={CheckCircle2}
-            valA={`${candidateA.attendanceRate}%`}
-            valB={`${candidateB.attendanceRate}%`}
+            valA={candidateA.attendanceRate > 0 ? `${candidateA.attendanceRate}%` : "N/A"}
+            valB={candidateB.attendanceRate > 0 ? `${candidateB.attendanceRate}%` : "N/A"}
             rawA={candidateA.attendanceRate}
             rawB={candidateB.attendanceRate}
             nameA={candidateA.name}
@@ -694,10 +717,10 @@ export const Compare: React.FC = () => {
           <MetricCard
             label="Questions Asked"
             icon={HelpCircle}
-            valA={candidateA.questionsAsked || 120}
-            valB={candidateB.questionsAsked || 95}
-            rawA={candidateA.questionsAsked || 120}
-            rawB={candidateB.questionsAsked || 95}
+            valA={candidateA.questionsAsked ?? 0}
+            valB={candidateB.questionsAsked ?? 0}
+            rawA={candidateA.questionsAsked ?? 0}
+            rawB={candidateB.questionsAsked ?? 0}
             nameA={candidateA.name}
             nameB={candidateB.name}
           />
@@ -705,10 +728,10 @@ export const Compare: React.FC = () => {
           <MetricCard
             label="Committee Memberships"
             icon={Building2}
-            valA={candidateA.committeeMemberships || 3}
-            valB={candidateB.committeeMemberships || 2}
-            rawA={candidateA.committeeMemberships || 3}
-            rawB={candidateB.committeeMemberships || 2}
+            valA={candidateA.committeeMemberships ?? 0}
+            valB={candidateB.committeeMemberships ?? 0}
+            rawA={candidateA.committeeMemberships ?? 0}
+            rawB={candidateB.committeeMemberships ?? 0}
             nameA={candidateA.name}
             nameB={candidateB.name}
           />
@@ -770,7 +793,11 @@ export const Compare: React.FC = () => {
 
       {/* SECTION 8: INTERACTIVE ANALYTICS (EXACTLY ONE GRAPH ON THE PAGE) */}
       <section className="mb-10 sm:mb-12">
-        <AnalyticsChart candidateA={candidateA} candidateB={candidateB} />
+        <AnalyticsChart
+          key={`${candidateA.id}-${candidateB.id}`}
+          candidateA={candidateA}
+          candidateB={candidateB}
+        />
       </section>
 
       {/* SECTION 9: AI INSIGHTS */}

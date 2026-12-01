@@ -185,12 +185,25 @@ interface CandidateAnalyticsDashboardProps {
   className?: string;
 }
 
-export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardProps> = ({
+export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardProps> = React.memo(({
   candidate,
   className,
 }) => {
+  const hasVoteShare = (candidate.electionHistory || []).some(
+    (entry) => extractVoteSharePct(entry) > 0
+  );
+  const hasVotes = (candidate.electionHistory || []).some(
+    (entry) => typeof entry.votes === "number" && entry.votes > 0
+  );
+
   const defaultMetric: AnalyticsMetric =
-    candidate.netAssetsMillions > 0 ? "assets" : "voteShare";
+    candidate.netAssetsMillions > 0
+      ? "assets"
+      : hasVoteShare
+      ? "voteShare"
+      : hasVotes
+      ? "votes"
+      : "voteShare";
   const [activeMetric, setActiveMetric] = useState<AnalyticsMetric>(defaultMetric);
 
   // Build accurate chronological series directly from DB electionHistory & candidate disclosures
@@ -212,15 +225,21 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
         assetMap.set(String(a.year), a.value);
       }
 
-      return sortedHistory.map((entry, idx) => {
-        const assetVal = assetMap.has(entry.year)
-          ? assetMap.get(entry.year)!
-          : idx === sortedHistory.length - 1
-          ? netAssets
-          : netAssets;
+      const yearCounts = new Map<string, number>();
+      for (const entry of sortedHistory) {
+        yearCounts.set(entry.year, (yearCounts.get(entry.year) || 0) + 1);
+      }
+
+      return sortedHistory.map((entry) => {
+        const assetVal = assetMap.has(entry.year) ? assetMap.get(entry.year)! : netAssets;
+        const axisLabel =
+          (yearCounts.get(entry.year) || 0) > 1
+            ? `${entry.year} · ${entry.constituency.slice(0, 12)}`
+            : entry.year;
 
         return {
-          year: entry.year,
+          year: axisLabel,
+          rawYear: entry.year,
           constituency: entry.constituency,
           result: entry.result,
           voteShare: +extractVoteSharePct(entry).toFixed(1),
@@ -294,7 +313,9 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
   const latestVoteShareDisplay = latestHistory
     ? latestHistory.voteSharePct && latestHistory.voteSharePct > 0
       ? `${latestHistory.voteSharePct.toFixed(1)}%`
-      : latestHistory.voteShare
+      : latestHistory.voteShare === "Unopposed"
+      ? "Unopposed"
+      : "N/A"
     : "N/A";
   const latestVotesSub =
     latestHistory && typeof latestHistory.votes === "number" && latestHistory.votes > 0
@@ -658,4 +679,4 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       </div>
     </div>
   );
-};
+});

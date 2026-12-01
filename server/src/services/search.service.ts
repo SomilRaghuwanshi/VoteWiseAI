@@ -3,6 +3,11 @@ import {
   SearchCategory,
   searchRepository,
 } from "../repositories/search.repository.js";
+import {
+  computeRecordCompletenessScore,
+  getInitials,
+  isWinningElectionResult,
+} from "../utils/contestMetrics.js";
 
 function normalizeCategory(raw?: string): SearchCategory {
   const val = (raw || "").trim().toLowerCase();
@@ -84,21 +89,32 @@ export class SearchService {
     }));
 
     const formattedCandidates = rawResults.candidates.map((c) => {
-      const initials =
-        c.name
-          .split(" ")
-          .map((w: string) => w[0])
-          .filter(Boolean)
-          .slice(0, 2)
-          .join("")
-          .toUpperCase() || "C";
+      const initials = getInitials(c.name);
 
-      const latestResult = c.electionResults[0];
+      const sortedResults = [...c.electionResults].sort(
+        (a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)
+      );
+      const latestResult = sortedResults[0];
       const partyName = c.currentParty?.name || latestResult?.party?.name || "Independent";
       const partyShort =
         c.currentParty?.abbreviation || latestResult?.party?.abbreviation || "IND";
       const constName = latestResult?.constituency?.name || "Constituency";
       const stateName = c.state?.name || "India";
+
+      const winsCount = sortedResults.filter((er) =>
+        isWinningElectionResult(er.position, er.resultStatus)
+      ).length;
+      const affidavitScore = computeRecordCompletenessScore({
+        stateId: c.stateId,
+        currentPartyId: c.currentPartyId,
+        education: c.education,
+        totalAssets: c.totalAssets,
+        liabilities: c.liabilities,
+        attendancePct: c.attendancePct,
+        questionsAsked: c.questionsAsked,
+        debatesCount: c.debatesCount,
+        electionResultsCount: sortedResults.length,
+      });
 
       return {
         type: "Candidate" as const,
@@ -117,32 +133,40 @@ export class SearchService {
         netAssetsMillions: c.totalAssets ? Number(c.totalAssets) / 1_000_000 : 0,
         liabilitiesMillions: c.liabilities ? Number(c.liabilities) / 1_000_000 : 0,
         criminalCases: c.criminalCases || 0,
-        seriousCases: Math.max(0, (c.criminalCases || 0) - 1),
-        attendanceRate: c.attendancePct || 85,
-        affidavitScore: 88,
+        seriousCases: 0,
+        attendanceRate: c.attendancePct ?? 0,
+        affidavitScore,
         assetGrowthPct: 0,
-        termsServed: Math.max(1, c.electionResults.length),
+        termsServed: winsCount,
         accentGradient: "from-[#4C2FE5] to-[#6D4EFF]",
         aiSummary:
           c.aiSummary ||
-          `${c.name} has contested ${c.electionResults.length || 1} election cycle(s) representing ${partyShort} in ${stateName}.`,
+          `${c.name} has ${sortedResults.length} recorded election contest(s) representing ${partyShort} in ${stateName}.`,
         keyHighlights: [
-          `Active public representative with ${c.electionResults.length || 1} contested cycle(s)`,
+          `${winsCount} recorded win(s) across ${sortedResults.length} contested cycle(s)`,
           `Primary political affiliation: ${partyName} (${partyShort})`,
           `Key constituency presence in ${constName}, ${stateName}`,
         ],
         assetHistory: [],
-        electionHistory: c.electionResults.map((er) => ({
-          year: String(er.election?.year || "2024"),
-          constituency: er.constituency?.name || constName,
-          result:
-            er.position === 1 || er.resultStatus === "highest_votes"
-              ? ("Won" as const)
-              : ("Runner-up" as const),
-          voteShare: er.voteSharePct
-            ? `${er.voteSharePct.toFixed(1)}%`
-            : `${Math.round(er.votes).toLocaleString()} votes`,
-        })),
+        electionHistory: sortedResults.map((er) => {
+          const isWinner = isWinningElectionResult(er.position, er.resultStatus);
+          const sharePct =
+            typeof er.voteSharePct === "number" && er.voteSharePct > 0 ? er.voteSharePct : 0;
+          const votes = Math.round(er.votes || 0);
+          return {
+            year: String(er.election?.year || ""),
+            constituency: er.constituency?.name || constName,
+            result: isWinner ? ("Won" as const) : ("Runner-up" as const),
+            votes,
+            voteSharePct: sharePct,
+            voteShare:
+              sharePct > 0
+                ? `${sharePct.toFixed(1)}%`
+                : er.resultStatus === "unopposed"
+                ? "Unopposed"
+                : `${votes.toLocaleString()} votes`,
+          };
+        }),
       };
     });
 

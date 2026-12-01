@@ -9,7 +9,7 @@ interface AIInsightsProps {
   className?: string;
 }
 
-export const AIInsights: React.FC<AIInsightsProps> = ({
+export const AIInsights: React.FC<AIInsightsProps> = React.memo(({
   candidateA,
   candidateB,
   className,
@@ -18,7 +18,11 @@ export const AIInsights: React.FC<AIInsightsProps> = ({
     const list: string[] = [];
 
     // 1. Attendance Insight
-    if (candidateA.attendanceRate >= 90) {
+    if (candidateA.attendanceRate === 0 && candidateB.attendanceRate === 0) {
+      list.push(
+        "Legislative sitting attendance data is pending synchronization for both candidates."
+      );
+    } else if (candidateA.attendanceRate >= 90) {
       list.push(
         `${candidateA.name} has maintained a top-tier legislative attendance rate above 90% (${candidateA.attendanceRate}% vs ${candidateB.attendanceRate}% for ${candidateB.name}).`
       );
@@ -35,74 +39,90 @@ export const AIInsights: React.FC<AIInsightsProps> = ({
     }
 
     // 2. Electoral Record Insight
-    if ((candidateA.termsServed || 0) >= 3) {
+    const winsA = candidateA.electionsWon ?? candidateA.termsServed ?? 0;
+    const winsB = candidateB.electionsWon ?? candidateB.termsServed ?? 0;
+    if (winsA >= 3 && winsA >= winsB) {
       list.push(
-        `${candidateA.name} brings seasoned electoral mandate with ${candidateA.termsServed} consecutive parliamentary election victories.`
+        `${candidateA.name} brings an extensive electoral record with ${winsA} recorded election victories.`
       );
-    } else if ((candidateB.termsServed || 0) >= 3) {
+    } else if (winsB >= 3 && winsB > winsA) {
       list.push(
-        `${candidateB.name} brings seasoned electoral mandate with ${candidateB.termsServed} consecutive parliamentary election victories.`
+        `${candidateB.name} brings an extensive electoral record with ${winsB} recorded election victories.`
       );
     } else {
-      const leader = (candidateA.termsServed || 0) >= (candidateB.termsServed || 0) ? candidateA : candidateB;
+      const leader = winsA >= winsB ? candidateA : candidateB;
       const other = leader === candidateA ? candidateB : candidateA;
+      const leaderWins = leader === candidateA ? winsA : winsB;
+      const otherWins = leader === candidateA ? winsB : winsA;
       list.push(
-        `${leader.name} holds greater legislative tenure with ${leader.termsServed || 1} terms served compared to ${other.termsServed || 0} terms for ${other.name}.`
+        `${leader.name} holds ${leaderWins} recorded election win(s) compared to ${otherWins} for ${other.name}.`
       );
     }
 
     // 3. Liabilities Insight
     const liabA = candidateA.liabilitiesMillions || 0;
     const liabB = candidateB.liabilitiesMillions || 0;
-    if (liabA < liabB) {
+    if (liabA === 0 && liabB === 0) {
       list.push(
-        `${candidateA.name} reports significantly lower personal debt obligations (${formatAssetCompact(liabA)} vs ${formatAssetCompact(liabB)} for ${candidateB.name}).`
+        "No financial liabilities are recorded for either candidate in current database disclosures."
+      );
+    } else if (liabA < liabB) {
+      list.push(
+        `${candidateA.name} reports lower personal debt obligations (${formatAssetCompact(liabA)} vs ${formatAssetCompact(liabB)} for ${candidateB.name}).`
       );
     } else if (liabB < liabA) {
       list.push(
-        `${candidateB.name} reports significantly lower personal debt obligations (${formatAssetCompact(liabB)} vs ${formatAssetCompact(liabA)} for ${candidateA.name}).`
+        `${candidateB.name} reports lower personal debt obligations (${formatAssetCompact(liabB)} vs ${formatAssetCompact(liabA)} for ${candidateA.name}).`
       );
     } else {
       list.push(
-        `Both candidates disclose balanced liabilities profiles relative to their declared asset base.`
+        `Both candidates disclose comparable liabilities profiles (${formatAssetCompact(liabA)}).`
       );
     }
 
     // 4. Asset Holdings Insight
     const assetA = candidateA.netAssetsMillions || 0;
     const assetB = candidateB.netAssetsMillions || 0;
-    if (assetA > assetB) {
+    if (assetA === 0 && assetB === 0) {
+      list.push(
+        "Declared asset valuations are awaiting Form-26 affidavit synchronization for both profiles."
+      );
+    } else if (assetA > assetB) {
       list.push(
         `${candidateA.name} declares a higher net asset portfolio (${formatAssetCompact(assetA)} vs ${formatAssetCompact(assetB)} for ${candidateB.name}).`
       );
-    } else {
+    } else if (assetB > assetA) {
       list.push(
         `${candidateB.name} declares a higher net asset portfolio (${formatAssetCompact(assetB)} vs ${formatAssetCompact(assetA)} for ${candidateA.name}).`
+      );
+    } else {
+      list.push(
+        `Both candidates declare identical net asset totals (${formatAssetCompact(assetA)}).`
       );
     }
 
     // 5. Criminal Cases & Legal Background Insight
     if (candidateA.criminalCases === 0 && candidateB.criminalCases === 0) {
       list.push(
-        `Both candidates maintain unblemished judicial records with zero pending criminal cases or convictions.`
+        `Both candidates currently show 0 pending criminal cases in database records.`
       );
     } else if (candidateA.criminalCases === 0) {
       list.push(
-        `${candidateA.name} reports zero criminal or civil charge-sheets, whereas ${candidateB.name} declares ${candidateB.criminalCases} pending matter${candidateB.criminalCases > 1 ? "s" : ""} (0 convictions).`
+        `${candidateA.name} reports 0 criminal cases, whereas ${candidateB.name} lists ${candidateB.criminalCases} pending matter${candidateB.criminalCases > 1 ? "s" : ""}.`
       );
     } else if (candidateB.criminalCases === 0) {
       list.push(
-        `${candidateB.name} reports zero criminal or civil charge-sheets, whereas ${candidateA.name} declares ${candidateA.criminalCases} pending matter${candidateA.criminalCases > 1 ? "s" : ""} (0 convictions).`
+        `${candidateB.name} reports 0 criminal cases, whereas ${candidateA.name} lists ${candidateA.criminalCases} pending matter${candidateA.criminalCases > 1 ? "s" : ""}.`
       );
     } else {
       list.push(
-        `Neither candidate has any criminal convictions; all disclosed matters represent ongoing non-convicted political/administrative proceedings.`
+        `${candidateA.name} declares ${candidateA.criminalCases} pending matter(s), compared to ${candidateB.criminalCases} for ${candidateB.name}.`
       );
     }
 
-    // 6. Parliamentary Activity / Education Insight
-    const qA = candidateA.questionsAsked || 100;
-    const qB = candidateB.questionsAsked || 100;
+    // 6. Parliamentary Activity / Cumulative Votes Insight
+    const qA = candidateA.questionsAsked ?? 0;
+    const qB = candidateB.questionsAsked ?? 0;
     if (qA !== qB) {
       const leader = qA > qB ? candidateA : candidateB;
       const other = leader === candidateA ? candidateB : candidateA;
@@ -112,9 +132,19 @@ export const AIInsights: React.FC<AIInsightsProps> = ({
         `${leader.name} has demonstrated higher legislative Question Hour activity (${leaderQ} queries raised vs ${otherQ} for ${other.name}).`
       );
     } else {
-      list.push(
-        `Both candidates demonstrate verified academic credentials vetted against official Election Commission affidavits.`
-      );
+      const votesA = (candidateA.electionHistory || []).reduce((s, h) => s + (h.votes || 0), 0);
+      const votesB = (candidateB.electionHistory || []).reduce((s, h) => s + (h.votes || 0), 0);
+      if (votesA > 0 || votesB > 0) {
+        const leader = votesA >= votesB ? candidateA : candidateB;
+        const other = leader === candidateA ? candidateB : candidateA;
+        list.push(
+          `${leader.name} recorded ${(leader === candidateA ? votesA : votesB).toLocaleString()} cumulative valid votes across verified contests vs ${(leader === candidateA ? votesB : votesA).toLocaleString()} for ${other.name}.`
+        );
+      } else {
+        list.push(
+          `Both candidates are tracked directly against verified PostgreSQL election disclosures.`
+        );
+      }
     }
 
     return list.slice(0, 6);
@@ -171,4 +201,4 @@ export const AIInsights: React.FC<AIInsightsProps> = ({
       </div>
     </div>
   );
-};
+});

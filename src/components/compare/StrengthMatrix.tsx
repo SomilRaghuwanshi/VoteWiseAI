@@ -16,66 +16,79 @@ interface MatrixPillar {
   reason: string;
 }
 
-export const StrengthMatrix: React.FC<StrengthMatrixProps> = ({
+export const StrengthMatrix: React.FC<StrengthMatrixProps> = React.memo(({
   candidateA,
   candidateB,
   className,
 }) => {
   const pillars = useMemo<MatrixPillar[]>(() => {
     // 1. Electoral Experience
-    const termsA = candidateA.termsServed || 0;
-    const termsB = candidateB.termsServed || 0;
+    const termsA = candidateA.electionsWon ?? candidateA.termsServed ?? 0;
+    const termsB = candidateB.electionsWon ?? candidateB.termsServed ?? 0;
     let expLead: "A" | "B" | "Equal" = "Equal";
-    let expReason = `Both candidates possess comparable legislative tenure (${termsA} vs ${termsB} terms).`;
+    let expReason = `Both candidates hold ${termsA} recorded election win(s).`;
     if (termsA > termsB) {
       expLead = "A";
-      expReason = `${candidateA.name} holds ${termsA} terms in parliament vs ${termsB} for ${candidateB.name}.`;
+      expReason = `${candidateA.name} holds ${termsA} recorded election win(s) vs ${termsB} for ${candidateB.name}.`;
     } else if (termsB > termsA) {
       expLead = "B";
-      expReason = `${candidateB.name} holds ${termsB} terms in parliament vs ${termsA} for ${candidateA.name}.`;
+      expReason = `${candidateB.name} holds ${termsB} recorded election win(s) vs ${termsA} for ${candidateA.name}.`;
     }
 
     // 2. Financial Transparency
-    const scoreA = candidateA.affidavitScore || 90;
-    const scoreB = candidateB.affidavitScore || 90;
-    const liabA = candidateA.liabilitiesMillions || 0;
-    const liabB = candidateB.liabilitiesMillions || 0;
+    const scoreA = candidateA.affidavitScore ?? 0;
+    const scoreB = candidateB.affidavitScore ?? 0;
+    const liabA = candidateA.liabilitiesMillions ?? 0;
+    const liabB = candidateB.liabilitiesMillions ?? 0;
     let finLead: "A" | "B" | "Equal" = "Equal";
-    let finReason = `Both candidates filed exhaustive tax schedules with comparable debt-to-asset metrics.`;
+    let finReason = `Both candidates reflect comparable record completeness (${scoreA}/100 vs ${scoreB}/100).`;
     if (scoreA > scoreB || (scoreA === scoreB && liabA < liabB)) {
       finLead = "A";
-      finReason = `${candidateA.name} reflects higher affidavit completeness score (${scoreA}/100) and lower liabilities.`;
+      finReason = `${candidateA.name} reflects higher record completeness (${scoreA}/100) and lower liabilities.`;
     } else if (scoreB > scoreA || (scoreA === scoreB && liabB < liabA)) {
       finLead = "B";
-      finReason = `${candidateB.name} reflects higher affidavit completeness score (${scoreB}/100) and lower liabilities.`;
+      finReason = `${candidateB.name} reflects higher record completeness (${scoreB}/100) and lower liabilities.`;
     }
 
     // 3. Legislative Performance
-    const attA = candidateA.attendanceRate || 80;
-    const attB = candidateB.attendanceRate || 80;
-    const qA = candidateA.questionsAsked || 100;
-    const qB = candidateB.questionsAsked || 100;
+    const attA = candidateA.attendanceRate ?? 0;
+    const attB = candidateB.attendanceRate ?? 0;
+    const qA = candidateA.questionsAsked ?? 0;
+    const qB = candidateB.questionsAsked ?? 0;
     let legLead: "A" | "B" | "Equal" = "Equal";
-    let legReason = `Both candidates display active participation in committee hearings and floor votes.`;
-    if (attA >= attB + 3 || qA >= qB + 20) {
+    let legReason =
+      attA === 0 && attB === 0 && qA === 0 && qB === 0
+        ? "Parliamentary attendance and Question Hour metrics are pending ingestion for both candidates."
+        : "Both candidates display comparable legislative sitting participation and questioning metrics.";
+    if (attA >= attB + 3 || qA >= qB + 5) {
       legLead = "A";
-      legReason = `${candidateA.name} leads in session attendance (${attA}% vs ${attB}%) and parliamentary questioning.`;
-    } else if (attB >= attA + 3 || qB >= qA + 20) {
+      legReason = `${candidateA.name} leads in session attendance (${attA}% vs ${attB}%) and questions asked (${qA} vs ${qB}).`;
+    } else if (attB >= attA + 3 || qB >= qA + 5) {
       legLead = "B";
-      legReason = `${candidateB.name} leads in session attendance (${attB}% vs ${attA}%) and parliamentary questioning.`;
+      legReason = `${candidateB.name} leads in session attendance (${attB}% vs ${attA}%) and questions asked (${qB} vs ${qA}).`;
     }
 
-    // 4. Public Support
-    const voteA = candidateA.voteSharePct || 50;
-    const voteB = candidateB.voteSharePct || 50;
+    // 4. Public Support (compare recorded vote share % if available, otherwise cumulative recorded votes)
+    const voteA = candidateA.voteSharePct ?? 0;
+    const voteB = candidateB.voteSharePct ?? 0;
+    const totalVotesA = (candidateA.electionHistory || []).reduce((s, h) => s + (h.votes || 0), 0);
+    const totalVotesB = (candidateB.electionHistory || []).reduce((s, h) => s + (h.votes || 0), 0);
     let pubLead: "A" | "B" | "Equal" = "Equal";
-    let pubReason = `Both candidates command strong voter mandate above 50% in their constituencies.`;
-    if (voteA >= voteB + 1.5) {
+    let pubReason = "Both candidates hold comparable voter support across recorded elections.";
+    if (voteA > 0 || voteB > 0) {
+      if (voteA >= voteB + 1.5) {
+        pubLead = "A";
+        pubReason = `${candidateA.name} secured a higher vote share (${voteA.toFixed(1)}% vs ${voteB.toFixed(1)}%).`;
+      } else if (voteB >= voteA + 1.5) {
+        pubLead = "B";
+        pubReason = `${candidateB.name} secured a higher vote share (${voteB.toFixed(1)}% vs ${voteA.toFixed(1)}%).`;
+      }
+    } else if (totalVotesA > totalVotesB) {
       pubLead = "A";
-      pubReason = `${candidateA.name} secured a higher voter share (${voteA.toFixed(1)}% vs ${voteB.toFixed(1)}%).`;
-    } else if (voteB >= voteA + 1.5) {
+      pubReason = `${candidateA.name} recorded ${totalVotesA.toLocaleString()} cumulative votes vs ${totalVotesB.toLocaleString()} for ${candidateB.name}.`;
+    } else if (totalVotesB > totalVotesA) {
       pubLead = "B";
-      pubReason = `${candidateB.name} secured a higher voter share (${voteB.toFixed(1)}% vs ${voteA.toFixed(1)}%).`;
+      pubReason = `${candidateB.name} recorded ${totalVotesB.toLocaleString()} cumulative votes vs ${totalVotesA.toLocaleString()} for ${candidateA.name}.`;
     }
 
     // 5. Education
@@ -227,4 +240,4 @@ export const StrengthMatrix: React.FC<StrengthMatrixProps> = ({
       </div>
     </div>
   );
-};
+});

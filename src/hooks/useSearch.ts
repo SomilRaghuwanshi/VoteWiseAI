@@ -128,25 +128,30 @@ export function useSearch({
     const effectiveCategory =
       hasScopedCandidateFilter && activeFilter === "All" ? "Candidate" : activeFilter;
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const [searchRes, autoSuggestions] = await Promise.all([
-          searchService.search({
-            query: q,
-            category: effectiveCategory,
-            state: stateFilter,
-            education: educationFilter,
-            profession: professionFilter,
-            page: 1,
-            limit: 12,
-          }),
+          searchService.search(
+            {
+              query: q,
+              category: effectiveCategory,
+              state: stateFilter,
+              education: educationFilter,
+              profession: professionFilter,
+              page: 1,
+              limit: 12,
+            },
+            12,
+            controller.signal
+          ),
           // When no state filter & category is All, fetch balanced suggestions across all 4 entities
           !hasScopedCandidateFilter && effectiveCategory === "All" && q
-            ? searchService.getSuggestions(q, 10)
+            ? searchService.getSuggestions(q, 10, controller.signal)
             : Promise.resolve(null),
         ]);
 
-        if (!isCurrent) return;
+        if (!isCurrent || controller.signal.aborted) return;
 
         const rawSuggestions = autoSuggestions ?? (searchRes.suggestions || []);
         const filteredSuggestions =
@@ -158,7 +163,7 @@ export function useSearch({
         setFilteredCandidates(searchRes.candidates || []);
         setTotalCount(searchRes.totalCount ?? 0);
       } catch (err) {
-        if (!isCurrent) return;
+        if (!isCurrent || controller.signal.aborted) return;
         setSearchError(
           getApiErrorMessage(err, "Search failed. Please verify the backend is running.")
         );
@@ -166,12 +171,13 @@ export function useSearch({
         setFilteredCandidates([]);
         setTotalCount(0);
       } finally {
-        if (isCurrent) setIsSearching(false);
+        if (isCurrent && !controller.signal.aborted) setIsSearching(false);
       }
     }, delayMs);
 
     return () => {
       isCurrent = false;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [

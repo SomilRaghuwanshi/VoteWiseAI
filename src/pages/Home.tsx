@@ -18,7 +18,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Badge } from "@/components/ui/badge";
 import { FEATURES, PlatformStat } from "@/types/candidate";
-import { analyticsService } from "@/services/analytics.service";
+import { AnalyticsOverview, analyticsService } from "@/services/analytics.service";
 import { getApiErrorMessage } from "@/services/api";
 
 /**
@@ -56,6 +56,7 @@ export const Home: React.FC = () => {
       sublabel: "Active political coverage",
     },
   ]);
+  const [overviewData, setOverviewData] = useState<AnalyticsOverview | null>(null);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState<string | null>(null);
 
@@ -69,6 +70,7 @@ export const Home: React.FC = () => {
       .getOverview()
       .then((data) => {
         if (!isCurrent) return;
+        setOverviewData(data);
         setPlatformStats([
           {
             id: "candidates-tracked",
@@ -184,7 +186,7 @@ export const Home: React.FC = () => {
 
             {/* Right Election AI Hub Mockup */}
             <div className="lg:col-span-6 relative">
-              <HeroMockup />
+              <HeroMockup overview={overviewData} />
 
               {/* Floating quick pills */}
               <div className="hidden sm:flex flex-col gap-2.5 absolute -bottom-6 right-2 z-30">
@@ -293,7 +295,10 @@ export const Home: React.FC = () => {
                     <div className="font-display text-3xl font-extrabold tracking-tight text-[#4C2FE5] sm:text-4xl lg:text-[44px]">
                       <span className="text-gradient">
                         {isStatsLoading ? (
-                          <span className="animate-pulse opacity-60">—</span>
+                          <span
+                            aria-label="Loading statistic"
+                            className="inline-block h-9 w-24 animate-pulse rounded-xl bg-[#F3F0FF] align-middle"
+                          />
                         ) : (
                           <AnimatedCounter
                             target={stat.value}

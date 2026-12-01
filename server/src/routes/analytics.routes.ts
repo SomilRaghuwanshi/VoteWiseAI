@@ -7,5 +7,9 @@ router.get("/overview", analyticsController.getOverview);
 router.get("/states", analyticsController.getStates);
 router.get("/parties", analyticsController.getParties);
 router.get("/elections", analyticsController.getElections);
+router.get("/trends", analyticsController.getTrends);
+router.get("/constituencies", analyticsController.getConstituencies);
+router.get("/candidates", analyticsController.getCandidates);
+router.get("/dashboard", analyticsController.getDashboard);
 
 export default router;

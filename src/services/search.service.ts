@@ -84,6 +84,9 @@ export interface SearchApiResponse {
   suggestions: SearchSuggestionItem[];
 }
 
+let cachedFilterOptions: { data: SearchFilterOptions; expiresAt: number } | null = null;
+let inflightFilterOptions: Promise<SearchFilterOptions> | null = null;
+
 function buildSearchParams(params: SearchQueryParams): Record<string, string | number> {
   const clean: Record<string, string | number> = {};
   const queryText = (params.query ?? params.q ?? "").trim();
@@ -104,7 +107,8 @@ function buildSearchParams(params: SearchQueryParams): Record<string, string | n
 export const searchService = {
   async search(
     paramsOrQuery: SearchQueryParams | string,
-    legacyLimit = 12
+    legacyLimit = 12,
+    signal?: AbortSignal
   ): Promise<SearchApiResponse> {
     const params: SearchQueryParams =
       typeof paramsOrQuery === "string"
@@ -115,6 +119,7 @@ export const searchService = {
 
     const response = await apiClient.get<ApiEnvelope<SearchApiResponse>>("/search", {
       params: cleanParams,
+      signal,
     });
     const data = response.data.data;
 
@@ -138,22 +143,44 @@ export const searchService = {
   },
 
   async getFilterOptions(): Promise<SearchFilterOptions> {
-    const response = await apiClient.get<ApiEnvelope<SearchFilterOptions>>("/search/filters");
-    const data = response.data.data;
-    return {
-      categories: data?.categories || ["All", "Candidate", "Party", "Constituency", "State"],
-      states: data?.states || [],
-      educations: data?.educations || [],
-      professions: data?.professions || [],
-    };
+    if (cachedFilterOptions && Date.now() < cachedFilterOptions.expiresAt) {
+      return cachedFilterOptions.data;
+    }
+    if (inflightFilterOptions) {
+      return inflightFilterOptions;
+    }
+
+    inflightFilterOptions = apiClient
+      .get<ApiEnvelope<SearchFilterOptions>>("/search/filters")
+      .then((response) => {
+        const data = response.data.data;
+        const normalized: SearchFilterOptions = {
+          categories: data?.categories || ["All", "Candidate", "Party", "Constituency", "State"],
+          states: data?.states || [],
+          educations: data?.educations || [],
+          professions: data?.professions || [],
+        };
+        cachedFilterOptions = { data: normalized, expiresAt: Date.now() + 5 * 60 * 1000 };
+        return normalized;
+      })
+      .finally(() => {
+        inflightFilterOptions = null;
+      });
+
+    return inflightFilterOptions;
   },
 
-  async getSuggestions(q: string, limit = 8): Promise<SearchSuggestionItem[]> {
+  async getSuggestions(
+    q: string,
+    limit = 8,
+    signal?: AbortSignal
+  ): Promise<SearchSuggestionItem[]> {
     if (!q.trim()) return [];
     const response = await apiClient.get<ApiEnvelope<SearchSuggestionItem[]>>(
       "/search/suggestions",
       {
         params: { query: q.trim(), limit },
+        signal,
       }
     );
     return response.data.data || [];

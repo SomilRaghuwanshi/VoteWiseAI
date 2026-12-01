@@ -89,7 +89,9 @@ model Candidate {
   @@index([name])
   @@index([normalizedName])
   @@index([stateId])
+  @@index([stateId, name])
   @@index([currentPartyId])
+  @@index([education])
 }
 
 /// Normalized Election Event (Year, Level/Type, Assembly cycle)
@@ -108,8 +110,10 @@ model Election {
 
   @@unique([year, type, stateId, assemblyNo, pollNo])
   @@index([year])
+  @@index([year, type])
   @@index([type])
   @@index([stateId])
+  @@index([stateId, year])
 }
 
 /// Central Junction Table linking Candidate, Party, Constituency, and Election with TCPD contest metrics
@@ -151,9 +155,12 @@ model ElectionResult {
 
   @@unique([electionId, constituencyId, candidateId])
   @@index([electionId])
+  @@index([electionId, constituencyId])
   @@index([constituencyId])
   @@index([candidateId])
+  @@index([candidateId, createdAt])
   @@index([partyId])
+  @@index([partyId, position])
   @@index([votes])
   @@index([position])
   @@index([resultStatus])

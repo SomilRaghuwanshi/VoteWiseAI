@@ -1,5 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../config/prisma.js";
+import { appCache } from "../utils/cache.js";
+
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type SearchCategory = "All" | "Candidate" | "Party" | "Constituency" | "State";
 
@@ -115,91 +118,94 @@ export class SearchRepository {
    * so queries stay 100% compatible with the existing Prisma schema.
    */
   private async hasProfessionColumn(): Promise<boolean> {
-    const now = Date.now();
-    if (this.hasProfessionColCache && now - this.hasProfessionColCache.checkedAt < 60_000) {
+    if (this.hasProfessionColCache !== null) {
       return this.hasProfessionColCache.exists;
     }
 
-    try {
-      const rows = await prisma.$queryRaw<Array<{ column_name: string }>>`
-        SELECT column_name
-        FROM information_schema.columns
-        WHERE table_schema = 'public'
-          AND LOWER(table_name) = 'candidate'
-          AND LOWER(column_name) = 'profession'
-        LIMIT 1
-      `;
-      const exists = rows.length > 0;
-      this.hasProfessionColCache = { checkedAt: now, exists };
-      return exists;
-    } catch {
-      return false;
-    }
+    return appCache.getOrSet("schema:hasProfessionCol", 60 * 60 * 1000, async () => {
+      try {
+        const rows = await prisma.$queryRaw<Array<{ column_name: string }>>`
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND LOWER(table_name) = 'candidate'
+            AND LOWER(column_name) = 'profession'
+          LIMIT 1
+        `;
+        const exists = rows.length > 0;
+        this.hasProfessionColCache = { checkedAt: Date.now(), exists };
+        return exists;
+      } catch {
+        return false;
+      }
+    });
   }
 
   /**
    * Fetches distinct dynamic filter options (states, educations, professions) from PostgreSQL.
    */
   async getFilterOptions(): Promise<FilterOptionsData> {
-    try {
-      const hasProfession = await this.hasProfessionColumn();
+    return appCache.getOrSet("search:filterOptions", SEARCH_CACHE_TTL_MS, async () => {
+      try {
+        const hasProfession = await this.hasProfessionColumn();
 
-      const [stateRows, educationRows, professionRows] = await Promise.all([
-        prisma.state.findMany({
-          distinct: ["name"],
-          select: { name: true },
-          orderBy: { name: "asc" },
-        }),
-        prisma.candidate.findMany({
-          where: { education: { not: null } },
-          distinct: ["education"],
-          select: { education: true },
-          orderBy: { education: "asc" },
-        }),
-        hasProfession
-          ? prisma.$queryRawUnsafe<Array<{ profession: string | null }>>(
-              `SELECT DISTINCT TRIM(profession) AS profession
-               FROM "Candidate"
-               WHERE profession IS NOT NULL AND TRIM(profession) <> ''
-               ORDER BY 1 ASC`
-            )
-          : Promise.resolve([]),
-      ]);
+        const [stateRows, educationRows, professionRows] = await Promise.all([
+          prisma.state.findMany({
+            distinct: ["name"],
+            select: { name: true },
+            orderBy: { name: "asc" },
+          }),
+          prisma.candidate.findMany({
+            where: { education: { not: null } },
+            distinct: ["education"],
+            select: { education: true },
+            orderBy: { education: "asc" },
+          }),
+          hasProfession
+            ? prisma.$queryRawUnsafe<Array<{ profession: string | null }>>(
+                `SELECT DISTINCT TRIM(profession) AS profession
+                 FROM "Candidate"
+                 WHERE profession IS NOT NULL AND TRIM(profession) <> ''
+                 ORDER BY 1 ASC`
+              )
+            : Promise.resolve([]),
+        ]);
 
-      const states = stateRows
-        .map((s) => s.name?.trim())
-        .filter((v): v is string => Boolean(v));
+        const states = stateRows
+          .map((s) => s.name?.trim())
+          .filter((v): v is string => Boolean(v));
 
-      const educations = Array.from(
-        new Set(
-          educationRows
-            .map((e) => e.education?.trim())
-            .filter((v): v is string => Boolean(v))
-        )
-      );
+        const educations = Array.from(
+          new Set(
+            educationRows
+              .map((e) => e.education?.trim())
+              .filter((v): v is string => Boolean(v))
+          )
+        );
 
-      const professions = Array.from(
-        new Set(
-          professionRows
-            .map((p) => p.profession?.trim())
-            .filter((v): v is string => Boolean(v))
-        )
-      );
+        const professions = Array.from(
+          new Set(
+            professionRows
+              .map((p) => p.profession?.trim())
+              .filter((v): v is string => Boolean(v))
+          )
+        );
 
-      return {
-        categories: ["All", "Candidate", "Party", "Constituency", "State"],
-        states,
-        educations,
-        professions,
-      };
-    } catch {
-      return {
-        categories: ["All", "Candidate", "Party", "Constituency", "State"],
-        states: [],
-        educations: [],
-        professions: [],
-      };
-    }
+        return {
+          categories: ["All", "Candidate", "Party", "Constituency", "State"],
+          states,
+          educations,
+          professions,
+        };
+      } catch {
+        return {
+          categories: ["All", "Candidate", "Party", "Constituency", "State"],
+          states: [],
+          educations: [],
+          professions: [],
+        };
+      }
+    });
   }
 
   /**
@@ -214,18 +220,7 @@ export class SearchRepository {
     const state = params.state?.trim();
     if (state) {
       conditions.push({
-        OR: [
-          { state: { name: { equals: state, mode: "insensitive" } } },
-          {
-            electionResults: {
-              some: {
-                constituency: {
-                  state: { name: { equals: state, mode: "insensitive" } },
-                },
-              },
-            },
-          },
-        ],
+        state: { name: { equals: state, mode: "insensitive" } },
       });
     }
 
@@ -584,15 +579,31 @@ export class SearchRepository {
               skip: candOffset,
               take: candTake,
               orderBy: { name: "asc" },
-              include: {
+              select: {
+                id: true,
+                name: true,
+                stateId: true,
+                currentPartyId: true,
+                education: true,
+                totalAssets: true,
+                liabilities: true,
+                criminalCases: true,
+                attendancePct: true,
+                questionsAsked: true,
+                debatesCount: true,
+                aiSummary: true,
                 state: { select: { id: true, name: true, code: true } },
                 currentParty: {
                   select: { id: true, abbreviation: true, name: true, colorHex: true },
                 },
                 electionResults: {
-                  take: 3,
-                  orderBy: { createdAt: "desc" },
-                  include: {
+                  take: 2,
+                  orderBy: [{ election: { year: "desc" } }, { createdAt: "desc" }],
+                  select: {
+                    votes: true,
+                    voteSharePct: true,
+                    position: true,
+                    resultStatus: true,
                     election: { select: { year: true, type: true } },
                     constituency: { select: { name: true, level: true } },
                     party: { select: { abbreviation: true, name: true } },
@@ -821,19 +832,73 @@ export class SearchRepository {
       };
     }
 
-    // Universal autocomplete without state lock: fetch balanced slices from each entity in parallel
-    const [candRes, partyRes, constRes, stateRes] = await Promise.all([
-      this.searchFiltered({ query: trimmed, category: "Candidate", page: 1, limit: Math.min(6, limit) }),
-      this.searchFiltered({ query: trimmed, category: "Party", page: 1, limit: 3 }),
-      this.searchFiltered({ query: trimmed, category: "Constituency", page: 1, limit: 3 }),
-      this.searchFiltered({ query: trimmed, category: "State", page: 1, limit: 2 }),
+    // Universal autocomplete without state lock: fetch lightweight slices without count(*) overhead
+    const [candidates, parties, constituencies, states] = await Promise.all([
+      prisma.candidate.findMany({
+        where: {
+          OR: [
+            { name: { contains: trimmed, mode: "insensitive" } },
+            { normalizedName: { contains: trimmed.toLowerCase(), mode: "insensitive" } },
+            { currentParty: { abbreviation: { contains: trimmed, mode: "insensitive" } } },
+          ],
+        },
+        take: Math.min(6, limit),
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          state: { select: { name: true } },
+          currentParty: { select: { abbreviation: true, name: true } },
+          electionResults: {
+            take: 1,
+            orderBy: [{ election: { year: "desc" } }, { createdAt: "desc" }],
+            select: {
+              constituency: { select: { name: true } },
+              party: { select: { abbreviation: true } },
+            },
+          },
+        },
+      }),
+      prisma.party.findMany({
+        where: {
+          OR: [
+            { abbreviation: { contains: trimmed, mode: "insensitive" } },
+            { name: { contains: trimmed, mode: "insensitive" } },
+          ],
+        },
+        take: 3,
+        orderBy: { abbreviation: "asc" },
+        select: { id: true, abbreviation: true, name: true },
+      }),
+      prisma.constituency.findMany({
+        where: { name: { contains: trimmed, mode: "insensitive" } },
+        take: 3,
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          level: true,
+          state: { select: { name: true } },
+        },
+      }),
+      prisma.state.findMany({
+        where: {
+          OR: [
+            { name: { contains: trimmed, mode: "insensitive" } },
+            { code: { contains: trimmed, mode: "insensitive" } },
+          ],
+        },
+        take: 2,
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, code: true },
+      }),
     ]);
 
     return {
-      candidates: candRes.candidates,
-      parties: partyRes.parties,
-      constituencies: constRes.constituencies,
-      states: stateRes.states,
+      candidates,
+      parties,
+      constituencies,
+      states,
     };
   }
 }
