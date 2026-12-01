@@ -17,18 +17,16 @@ interface GeminiApiResponse {
   };
 }
 
-const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+const GEMINI_BASE_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models";
 
 export class GeminiClient implements LlmProvider {
   public readonly name = "gemini";
   private readonly maxRetries = 2;
 
-  /**
-   * Sends a structured generation request to Google's Gemini API with timeout,
-   * rate-limit detection, transient retry handling, and sanitized error messages.
-   */
   async generateReply(options: LlmGenerateOptions): Promise<string> {
     const apiKey = config.geminiApiKey?.trim();
+
     if (!apiKey) {
       throw new AppError(
         "VoteWise AI Assistant is not configured yet. Please set GEMINI_API_KEY in the server environment.",
@@ -36,8 +34,17 @@ export class GeminiClient implements LlmProvider {
       );
     }
 
-    const model = config.geminiModel || "gemini-3.8-flash";
-    const endpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
+    console.log("[Gemini Debug]", {
+      hasKey: !!apiKey,
+      keyPrefix: apiKey.substring(0, 6),
+      model: config.geminiModel,
+    });
+
+    const model = config.geminiModel || "gemini-2.5-flash";
+
+    const endpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(
+      model
+    )}:generateContent`;
 
     const payload = {
       system_instruction: {
@@ -54,19 +61,13 @@ export class GeminiClient implements LlmProvider {
 
     while (true) {
       const controller = new AbortController();
+
       const timeoutHandle = setTimeout(
         () => controller.abort(),
         config.geminiTimeoutMs || 25000
       );
 
       try {
-        console.log("[DEBUG AI CHAT] 2. Immediately before calling Gemini fetch()", {
-          timestamp: new Date().toISOString(),
-          model,
-          attempt,
-          timeoutMs: config.geminiTimeoutMs || 25000,
-        });
-
         const response = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -79,66 +80,53 @@ export class GeminiClient implements LlmProvider {
 
         clearTimeout(timeoutHandle);
 
-        console.log("[DEBUG AI CHAT] 3. Immediately after Gemini fetch() returned", {
-          timestamp: new Date().toISOString(),
-          status: response.status,
-          ok: response.ok,
-        });
-
         if (!response.ok) {
-          const errorBody = (await response.json().catch(() => null)) as GeminiApiResponse | null;
-          const providerMessage = errorBody?.error?.message || response.statusText;
+          const errorBody =
+            (await response.json().catch(() => null)) as GeminiApiResponse | null;
 
-          if (response.status === 429) {
+          const providerMessage =
+            errorBody?.error?.message || response.statusText;
+
+          logger.error(
+            `Gemini Error ${response.status}: ${providerMessage}`
+          );
+
+          if (response.status === 401 || response.status === 403) {
             throw new AppError(
-              "VoteWise AI is temporarily unavailable because the AI service quota has been reached. Please try again later.",
-              429
+              `Gemini Authentication Error: ${providerMessage}`,
+              502
             );
           }
 
-          if (response.status === 401 || response.status === 403) {
-            logger.error("Gemini authentication error:", providerMessage);
+          if (response.status === 429) {
             throw new AppError(
-              "AI service authentication failed. Please verify the server GEMINI_API_KEY configuration.",
-              502
+              "Gemini quota exceeded. Please try again later.",
+              429
             );
           }
 
           if (response.status >= 500 && attempt < this.maxRetries) {
             attempt++;
-            await this.sleep(600 * attempt);
+            await this.sleep(500 * attempt);
             continue;
           }
 
-          logger.error(`Gemini API returned ${response.status}:`, providerMessage);
           throw new AppError(
-  `Gemini API Error: ${providerMessage}`,
-  502
-);
-        }
-
-        const data = (await response.json()) as GeminiApiResponse;
-        const candidate = data?.candidates?.[0];
-
-        if (!candidate) {
-          throw new AppError(
-            "I could not generate a response for that request. Please try rephrasing your question.",
+            `Gemini API Error: ${providerMessage}`,
             502
           );
         }
 
-        if (candidate.finishReason === "SAFETY" || candidate.finishReason === "RECITATION") {
-          return "I cannot respond to that request due to content safety guidelines. Please ask a neutral question about elections, candidates, parties, or constituencies.";
-        }
+        const data = (await response.json()) as GeminiApiResponse;
 
-        const text = candidate.content?.parts
-          ?.map((part) => part.text || "")
+        const text = data.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || "")
           .join("")
           .trim();
 
         if (!text) {
           throw new AppError(
-            "Received an empty response from the AI model. Please try asking again.",
+            "Gemini returned an empty response.",
             502
           );
         }
@@ -147,43 +135,26 @@ export class GeminiClient implements LlmProvider {
       } catch (err) {
         clearTimeout(timeoutHandle);
 
-        console.error(
-          "[DEBUG AI CHAT] 4. Caught error in GeminiClient:",
-          err,
-          err instanceof Error ? err.stack : "No stack trace"
-        );
-
-        if (err instanceof AppError) {
-          throw err;
-        }
+        if (err instanceof AppError) throw err;
 
         if (err instanceof Error && err.name === "AbortError") {
-          if (attempt < this.maxRetries) {
-            attempt++;
-            continue;
-          }
           throw new AppError(
-            "The AI request timed out while waiting for a response. Please try again.",
+            "Gemini request timed out.",
             504
           );
         }
 
-        if (attempt < this.maxRetries) {
-          attempt++;
-          await this.sleep(500 * attempt);
-          continue;
-        }
+        logger.error("Unexpected Gemini error:", err);
 
-        logger.error("Unexpected Gemini client failure:", err);
         throw new AppError(
-          "Could not reach the AI service right now. Please check your connection and retry.",
+          "Could not reach Gemini.",
           502
         );
       }
     }
   }
 
-  private sleep(ms: number): Promise<void> {
+  private sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
