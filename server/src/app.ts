@@ -11,28 +11,39 @@ import { sendResponse } from "./utils/apiResponse.js";
 export const createApp = (): Application => {
   const app: Application = express();
 
-  const allowedOrigins = Array.from(
-    new Set(
-      [
-        "https://vote-wise-ai-ten.vercel.app",
-        "https://vote-wise-go00b9usc-somil21.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        config.clientUrl,
-      ].filter(Boolean)
-    )
-  );
+  const envOrigins = (config.clientUrl || "")
+    .split(",")
+    .map((u) => u.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  const allowedOrigins = new Set([
+    "https://votewise-somil.vercel.app",
+    "https://vote-wise-ai-ten.vercel.app",
+    "https://vote-wise-go00b9usc-somil21.vercel.app",
+    ...envOrigins,
+  ]);
+
+  const isAllowedOrigin = (origin: string): boolean => {
+    const normalized = origin.trim().replace(/\/+$/, "");
+    if (allowedOrigins.has(normalized)) return true;
+    if (/^https:\/\/vote-?wise[a-z0-9-]*\.vercel\.app$/i.test(normalized)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) return true;
+    return false;
+  };
 
   // Security Middlewares
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
+  );
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || isAllowedOrigin(origin)) {
           return callback(null, true);
         }
-        return callback(new Error("Not allowed by CORS"));
+        return callback(new Error(`Not allowed by CORS: ${origin}`));
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
