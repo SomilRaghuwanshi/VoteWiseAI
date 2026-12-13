@@ -146,7 +146,8 @@ export class CandidateService {
     const electionHistory = await computeAccurateElectionHistory(
       sortedResults,
       constituency,
-      partyShort
+      partyShort,
+      { includeMargins: false }
     );
 
     const electionsWon = electionHistory.filter((er) => er.result === "Won").length;

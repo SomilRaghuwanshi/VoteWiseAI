@@ -93,28 +93,33 @@ export function computeRecordCompletenessScore(c: {
 export async function computeAccurateElectionHistory(
   rawResults: RawElectionResultRow[],
   fallbackConstituency: string,
-  fallbackPartyShort: string
+  fallbackPartyShort: string,
+  options: { includeMargins?: boolean } = {}
 ): Promise<ComputedElectionEntry[]> {
   if (!rawResults || rawResults.length === 0) {
     return [];
   }
+
+  const includeMargins = options.includeMargins ?? true;
 
   // Sort chronologically newest -> oldest
   const sorted = [...rawResults].sort(
     (a, b) => (b.election?.year ?? 0) - (a.election?.year ?? 0)
   );
 
-  // Only perform peer contest lookup if any row lacks persisted voteSharePct AND has contests to inspect
-  const needsPeerCheck = sorted.some((er) => !(typeof er.voteSharePct === "number" && er.voteSharePct > 0));
+  // Only inspect peer contests for rows that need vote share or (when comparing) margin stats
+  const rowsNeedingStats = includeMargins
+    ? sorted
+    : sorted.filter((er) => !(typeof er.voteSharePct === "number" && er.voteSharePct > 0));
 
   const contestStats = new Map<
     string,
     { totalVotes: number; topVotes: number; secondVotes: number; sortedVotes: number[]; hasRunnersUp: boolean }
   >();
 
-  if (needsPeerCheck) {
+  if (rowsNeedingStats.length > 0) {
     const contestPairsMap = new Map<string, { electionId: string; constituencyId: string }>();
-    for (const er of sorted) {
+    for (const er of rowsNeedingStats) {
       if (er.electionId && er.constituencyId) {
         contestPairsMap.set(`${er.electionId}_${er.constituencyId}`, {
           electionId: er.electionId,
@@ -142,40 +147,40 @@ export async function computeAccurateElectionHistory(
 
     if (uncachedPairs.length > 0) {
       try {
-        const peerRows = await prisma.electionResult.findMany({
-          where: {
-            OR: uncachedPairs.map((pair) => ({
-              electionId: pair.electionId,
-              constituencyId: pair.constituencyId,
-            })),
-          },
-          select: {
-            electionId: true,
-            constituencyId: true,
-            votes: true,
-            position: true,
-          },
-        });
+        // Aggregate per contest inside PostgreSQL (returns 1 row per contest instead of all opponents)
+        const electionIds = uncachedPairs.map((p) => p.electionId);
+        const constituencyIds = uncachedPairs.map((p) => p.constituencyId);
 
-        const grouped = new Map<string, Array<{ votes: number; position: number | null }>>();
-        for (const row of peerRows) {
+        const aggregatedRows = await prisma.$queryRaw<
+          Array<{
+            electionId: string;
+            constituencyId: string;
+            totalVotes: number;
+            hasRunnersUp: boolean;
+            sortedVotes: number[];
+          }>
+        >`
+          SELECT
+            er."electionId" AS "electionId",
+            er."constituencyId" AS "constituencyId",
+            COALESCE(SUM(er.votes), 0)::double precision AS "totalVotes",
+            (COUNT(*) > 1 AND BOOL_OR(er.position IS NOT NULL AND er.position > 1)) AS "hasRunnersUp",
+            ARRAY_AGG(COALESCE(er.votes, 0) ORDER BY COALESCE(er.votes, 0) DESC)::double precision[] AS "sortedVotes"
+          FROM "ElectionResult" er
+          INNER JOIN UNNEST(${electionIds}::text[], ${constituencyIds}::text[]) AS p(election_id, constituency_id)
+            ON er."electionId" = p.election_id AND er."constituencyId" = p.constituency_id
+          GROUP BY er."electionId", er."constituencyId"
+        `;
+
+        for (const row of aggregatedRows) {
           const key = `${row.electionId}_${row.constituencyId}`;
-          const list = grouped.get(key) || [];
-          list.push({ votes: row.votes || 0, position: row.position });
-          grouped.set(key, list);
-        }
-
-        for (const [key, rows] of grouped.entries()) {
-          // A full-field contest has at least 2 candidates including a runner-up (position > 1)
-          const hasRunnersUp = rows.length > 1 && rows.some((r) => r.position !== null && r.position > 1);
-          const votesList = rows.map((r) => r.votes).sort((a, b) => b - a);
-          const totalVotes = votesList.reduce((sum, v) => sum + v, 0);
+          const votesList = Array.isArray(row.sortedVotes) ? row.sortedVotes : [];
           const statObj = {
-            totalVotes,
+            totalVotes: Number(row.totalVotes) || 0,
             topVotes: votesList[0] ?? 0,
             secondVotes: votesList[1] ?? 0,
             sortedVotes: votesList,
-            hasRunnersUp,
+            hasRunnersUp: Boolean(row.hasRunnersUp),
           };
           contestStats.set(key, statObj);
           appCache.set(`contestStats:${key}`, statObj, CONTEST_CACHE_TTL_MS);

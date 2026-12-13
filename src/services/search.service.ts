@@ -84,8 +84,25 @@ export interface SearchApiResponse {
   suggestions: SearchSuggestionItem[];
 }
 
+const SEARCH_CACHE_TTL_MS = 2 * 60 * 1000;
+const MAX_SEARCH_CACHE_ENTRIES = 100;
+
 let cachedFilterOptions: { data: SearchFilterOptions; expiresAt: number } | null = null;
 let inflightFilterOptions: Promise<SearchFilterOptions> | null = null;
+const searchResultCache = new Map<string, { data: SearchApiResponse; expiresAt: number }>();
+const suggestionCache = new Map<string, { data: SearchSuggestionItem[]; expiresAt: number }>();
+
+function setBoundedSearchCache<T>(
+  cache: Map<string, { data: T; expiresAt: number }>,
+  key: string,
+  data: T
+): void {
+  if (cache.size >= MAX_SEARCH_CACHE_ENTRIES && !cache.has(key)) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, { data, expiresAt: Date.now() + SEARCH_CACHE_TTL_MS });
+}
 
 function buildSearchParams(params: SearchQueryParams): Record<string, string | number> {
   const clean: Record<string, string | number> = {};
@@ -116,6 +133,11 @@ export const searchService = {
         : paramsOrQuery;
 
     const cleanParams = buildSearchParams(params);
+    const cacheKey = JSON.stringify(cleanParams);
+    const cached = searchResultCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
 
     const response = await apiClient.get<ApiEnvelope<SearchApiResponse>>("/search", {
       params: cleanParams,
@@ -123,7 +145,7 @@ export const searchService = {
     });
     const data = response.data.data;
 
-    return {
+    const normalized: SearchApiResponse = {
       query: data.query ?? "",
       category: (data.category as SearchCategoryType) || "All",
       page: data.page ?? 1,
@@ -140,6 +162,8 @@ export const searchService = {
       states: data.states || [],
       suggestions: data.suggestions || [],
     };
+    setBoundedSearchCache(searchResultCache, cacheKey, normalized);
+    return normalized;
   },
 
   async getFilterOptions(): Promise<SearchFilterOptions> {
@@ -176,13 +200,21 @@ export const searchService = {
     signal?: AbortSignal
   ): Promise<SearchSuggestionItem[]> {
     if (!q.trim()) return [];
+    const trimmed = q.trim();
+    const cacheKey = `${trimmed.toLowerCase()}:${limit}`;
+    const cached = suggestionCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
     const response = await apiClient.get<ApiEnvelope<SearchSuggestionItem[]>>(
       "/search/suggestions",
       {
-        params: { query: q.trim(), limit },
+        params: { query: trimmed, limit },
         signal,
       }
     );
-    return response.data.data || [];
+    const data = response.data.data || [];
+    setBoundedSearchCache(suggestionCache, cacheKey, data);
+    return data;
   },
 };

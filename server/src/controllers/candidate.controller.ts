@@ -18,6 +18,8 @@ export class CandidateController {
       sortOrder: (sortOrder as "asc" | "desc") || undefined,
     });
 
+    res.setHeader("Cache-Control", "public, max-age=120, stale-while-revalidate=300");
+
     sendResponse({
       res,
       message: "Candidates retrieved successfully",
@@ -28,6 +30,8 @@ export class CandidateController {
   getCandidateById = asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
     const candidate = await candidateService.getCandidateById(id);
+
+    res.setHeader("Cache-Control", "public, max-age=120, stale-while-revalidate=300");
 
     sendResponse({
       res,

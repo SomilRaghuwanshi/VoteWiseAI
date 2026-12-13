@@ -87,58 +87,115 @@ export const candidateDetailSelect = {
 } satisfies Prisma.CandidateSelect;
 
 export class CandidateRepository {
+  private async resolveStateId(stateName: string): Promise<string | null> {
+    const map = await appCache.getOrSet("search:stateNameMap", CACHE_TTL_MS, async () => {
+      const states = await prisma.state.findMany({ select: { id: true, name: true, code: true } });
+      const entries: Array<[string, string]> = [];
+      for (const s of states) {
+        entries.push([s.name.trim().toLowerCase(), s.id]);
+        if (s.code) entries.push([s.code.trim().toLowerCase(), s.id]);
+      }
+      return Object.fromEntries(entries) as Record<string, string>;
+    });
+    return map[stateName.trim().toLowerCase()] ?? null;
+  }
+
+  private async resolvePartyId(partyAbbr: string): Promise<string | null> {
+    const map = await appCache.getOrSet("candidate:partyAbbrMap", CACHE_TTL_MS, async () => {
+      const parties = await prisma.party.findMany({ select: { id: true, abbreviation: true } });
+      return Object.fromEntries(
+        parties.map((p) => [p.abbreviation.trim().toLowerCase(), p.id])
+      ) as Record<string, string>;
+    });
+    return map[partyAbbr.trim().toLowerCase()] ?? null;
+  }
+
   async findMany(params: CandidateQueryParams) {
     const page = Math.max(1, params.page || 1);
     const limit = Math.min(100, Math.max(1, params.limit || 20));
     const skip = (page - 1) * limit;
 
-    const search = params.search?.trim();
-    const party = params.party?.trim();
-    const state = params.state?.trim();
-    const constituency = params.constituency?.trim();
+    const search = params.search?.trim() || "";
+    const party = params.party?.trim() || "";
+    const state = params.state?.trim() || "";
+    const constituency = params.constituency?.trim() || "";
     const sortField = params.sortBy || "name";
     const sortDir = params.sortOrder || "asc";
 
     const isUnfiltered = !search && !party && !state && !constituency;
-    if (isUnfiltered && page === 1 && limit <= 25 && sortField === "name" && sortDir === "asc") {
-      const cacheKey = `candidates:default:p1:l${limit}`;
-      return appCache.getOrSet(cacheKey, CACHE_TTL_MS, () =>
-        this.executeFindMany({}, page, limit, skip, sortField, sortDir, true)
-      );
-    }
+    const isDefaultPageOne =
+      isUnfiltered && page === 1 && limit <= 25 && sortField === "name" && sortDir === "asc";
 
-    const where: Prisma.CandidateWhereInput = {};
+    const cacheKey = isDefaultPageOne
+      ? `candidates:default:p1:l${limit}`
+      : `candidates:list:${JSON.stringify({
+          p: page,
+          l: limit,
+          q: search.toLowerCase(),
+          pa: party.toLowerCase(),
+          st: state.toLowerCase(),
+          co: constituency.toLowerCase(),
+          sb: sortField,
+          so: sortDir,
+        })}`;
 
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { normalizedName: { contains: search.toLowerCase(), mode: "insensitive" } },
-      ];
-    }
+    const ttlMs = isDefaultPageOne ? CACHE_TTL_MS : 2 * 60 * 1000;
 
-    if (party) {
-      where.currentParty = {
-        abbreviation: { equals: party, mode: "insensitive" },
-      };
-    }
+    return appCache.getOrSet(cacheKey, ttlMs, async () => {
+      const where: Prisma.CandidateWhereInput = {};
 
-    if (state) {
-      where.state = {
-        name: { equals: state, mode: "insensitive" },
-      };
-    }
+      if (search) {
+        const lowerSearch = search.toLowerCase();
+        const normalizedSearch = lowerSearch
+          .replace(/[^a-z0-9\s]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
 
-    if (constituency) {
-      where.electionResults = {
-        some: {
-          constituency: {
-            name: { contains: constituency, mode: "insensitive" },
+        // Single-column GIN trigram lookup when punctuation normalization doesn't change the term
+        if (normalizedSearch && normalizedSearch === lowerSearch) {
+          where.normalizedName = { contains: normalizedSearch, mode: "insensitive" };
+        } else {
+          where.OR = [
+            { name: { contains: search, mode: "insensitive" } },
+            { normalizedName: { contains: normalizedSearch || lowerSearch, mode: "insensitive" } },
+          ];
+        }
+      }
+
+      if (party) {
+        const partyId = await this.resolvePartyId(party);
+        if (partyId) {
+          where.currentPartyId = partyId;
+        } else {
+          where.currentParty = {
+            abbreviation: { equals: party, mode: "insensitive" },
+          };
+        }
+      }
+
+      if (state) {
+        const stateId = await this.resolveStateId(state);
+        if (stateId) {
+          where.stateId = stateId;
+        } else {
+          where.state = {
+            name: { equals: state, mode: "insensitive" },
+          };
+        }
+      }
+
+      if (constituency) {
+        where.electionResults = {
+          some: {
+            constituency: {
+              name: { contains: constituency, mode: "insensitive" },
+            },
           },
-        },
-      };
-    }
+        };
+      }
 
-    return this.executeFindMany(where, page, limit, skip, sortField, sortDir, isUnfiltered);
+      return this.executeFindMany(where, page, limit, skip, sortField, sortDir, isUnfiltered);
+    });
   }
 
   private async executeFindMany(

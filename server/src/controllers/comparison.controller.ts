@@ -12,6 +12,8 @@ export class ComparisonController {
 
     const comparisonData = await comparisonService.compareCandidates(firstId, secondId);
 
+    res.setHeader("Cache-Control", "public, max-age=120, stale-while-revalidate=300");
+
     sendResponse({
       res,
       message: "Candidate comparison generated successfully",

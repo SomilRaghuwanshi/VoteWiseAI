@@ -80,23 +80,106 @@ function normalizeCandidateRecord(raw: Partial<Candidate>): Candidate {
   };
 }
 
+const CANDIDATE_CACHE_TTL_MS = 2 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 100;
+
+const listCache = new Map<string, { data: CandidateListResponse; expiresAt: number }>();
+const inflightList = new Map<string, Promise<CandidateListResponse>>();
+const detailCache = new Map<string, { data: Candidate; expiresAt: number }>();
+const inflightDetail = new Map<string, Promise<Candidate>>();
+
+function setBoundedCache<T>(
+  cache: Map<string, { data: T; expiresAt: number }>,
+  key: string,
+  data: T
+): void {
+  if (cache.size >= MAX_CACHE_ENTRIES && !cache.has(key)) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, { data, expiresAt: Date.now() + CANDIDATE_CACHE_TTL_MS });
+}
+
+function buildCandidateListKey(params: CandidateQueryParams): string {
+  return JSON.stringify({
+    page: params.page ?? 1,
+    limit: params.limit ?? 20,
+    search: params.search?.trim().toLowerCase() ?? "",
+    party: params.party?.trim().toLowerCase() ?? "",
+    state: params.state?.trim().toLowerCase() ?? "",
+    constituency: params.constituency?.trim().toLowerCase() ?? "",
+    sortBy: params.sortBy ?? "",
+    sortOrder: params.sortOrder ?? "",
+  });
+}
+
 export const candidateService = {
-  async getCandidates(params: CandidateQueryParams = {}): Promise<CandidateListResponse> {
-    const response = await apiClient.get<ApiEnvelope<CandidateListResponse>>("/candidates", {
-      params,
-    });
-    const payload = response.data.data;
-    return {
-      total: payload.total ?? 0,
-      page: payload.page ?? 1,
-      limit: payload.limit ?? 20,
-      totalPages: payload.totalPages ?? 0,
-      candidates: (payload.candidates || []).map(normalizeCandidateRecord),
-    };
+  async getCandidates(
+    params: CandidateQueryParams = {},
+    signal?: AbortSignal
+  ): Promise<CandidateListResponse> {
+    const cacheKey = buildCandidateListKey(params);
+    const cached = listCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
+
+    if (!signal) {
+      const pending = inflightList.get(cacheKey);
+      if (pending) return pending;
+    }
+
+    const request = apiClient
+      .get<ApiEnvelope<CandidateListResponse>>("/candidates", {
+        params,
+        signal,
+      })
+      .then((response) => {
+        const payload = response.data.data;
+        const normalized: CandidateListResponse = {
+          total: payload.total ?? 0,
+          page: payload.page ?? 1,
+          limit: payload.limit ?? 20,
+          totalPages: payload.totalPages ?? 0,
+          candidates: (payload.candidates || []).map(normalizeCandidateRecord),
+        };
+        setBoundedCache(listCache, cacheKey, normalized);
+        return normalized;
+      });
+
+    if (!signal) {
+      inflightList.set(cacheKey, request);
+      request.finally(() => inflightList.delete(cacheKey));
+    }
+
+    return request;
   },
 
-  async getCandidateById(id: string): Promise<Candidate> {
-    const response = await apiClient.get<ApiEnvelope<Candidate>>(`/candidates/${encodeURIComponent(id)}`);
-    return normalizeCandidateRecord(response.data.data);
+  async getCandidateById(id: string, signal?: AbortSignal): Promise<Candidate> {
+    const cacheKey = id.trim().toLowerCase();
+    const cached = detailCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
+
+    if (!signal) {
+      const pending = inflightDetail.get(cacheKey);
+      if (pending) return pending;
+    }
+
+    const request = apiClient
+      .get<ApiEnvelope<Candidate>>(`/candidates/${encodeURIComponent(id)}`, { signal })
+      .then((response) => {
+        const normalized = normalizeCandidateRecord(response.data.data);
+        setBoundedCache(detailCache, cacheKey, normalized);
+        return normalized;
+      });
+
+    if (!signal) {
+      inflightDetail.set(cacheKey, request);
+      request.finally(() => inflightDetail.delete(cacheKey));
+    }
+
+    return request;
   },
 };

@@ -32,33 +32,41 @@ export const CandidateSelector: React.FC<CandidateSelectorProps> = ({
     if (!isOpen) return;
 
     let isCurrent = true;
+    const controller = new AbortController();
+    const trimmed = query.trim();
+    const delayMs = trimmed ? 250 : 0;
+
     setIsLoading(true);
     setError(null);
 
     const timer = setTimeout(() => {
       candidateService
-        .getCandidates({
-          search: query.trim() || undefined,
-          limit: 25,
-        })
+        .getCandidates(
+          {
+            search: trimmed || undefined,
+            limit: 25,
+          },
+          controller.signal
+        )
         .then((res) => {
-          if (isCurrent) {
+          if (isCurrent && !controller.signal.aborted) {
             setCandidates(res.candidates);
           }
         })
         .catch(() => {
-          if (isCurrent) {
+          if (isCurrent && !controller.signal.aborted) {
             setError("Unable to load candidates from server.");
             setCandidates([]);
           }
         })
         .finally(() => {
-          if (isCurrent) setIsLoading(false);
+          if (isCurrent && !controller.signal.aborted) setIsLoading(false);
         });
-    }, 180);
+    }, delayMs);
 
     return () => {
       isCurrent = false;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [isOpen, query]);

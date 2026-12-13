@@ -201,7 +201,7 @@ export const Candidate: React.FC = () => {
 
       try {
         if (id) {
-          const profile = await candidateService.getCandidateById(id);
+          const profile = await candidateService.getCandidateById(id, signal);
           if (!signal?.aborted) setSelected(profile);
         } else {
           setSelected(undefined);

@@ -75,6 +75,7 @@ export function useSearch({
 
   // Load distinct filter dropdown options dynamically from backend
   useEffect(() => {
+    if (disabled) return;
     let isCurrent = true;
     setIsLoadingOptions(true);
 
@@ -93,7 +94,7 @@ export function useSearch({
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [disabled]);
 
   const hasAnyActiveInput =
     query.trim().length > 0 ||
@@ -131,29 +132,23 @@ export function useSearch({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const [searchRes, autoSuggestions] = await Promise.all([
-          searchService.search(
-            {
-              query: q,
-              category: effectiveCategory,
-              state: stateFilter,
-              education: educationFilter,
-              profession: professionFilter,
-              page: 1,
-              limit: 12,
-            },
-            12,
-            controller.signal
-          ),
-          // When no state filter & category is All, fetch balanced suggestions across all 4 entities
-          !hasScopedCandidateFilter && effectiveCategory === "All" && q
-            ? searchService.getSuggestions(q, 10, controller.signal)
-            : Promise.resolve(null),
-        ]);
+        const searchRes = await searchService.search(
+          {
+            query: q,
+            category: effectiveCategory,
+            state: stateFilter,
+            education: educationFilter,
+            profession: professionFilter,
+            page: 1,
+            limit: 12,
+          },
+          12,
+          controller.signal
+        );
 
         if (!isCurrent || controller.signal.aborted) return;
 
-        const rawSuggestions = autoSuggestions ?? (searchRes.suggestions || []);
+        const rawSuggestions = searchRes.suggestions || [];
         const filteredSuggestions =
           hasScopedCandidateFilter && effectiveCategory === "Candidate"
             ? rawSuggestions.filter((item) => item.type === "Candidate")

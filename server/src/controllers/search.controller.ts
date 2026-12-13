@@ -43,6 +43,8 @@ export class SearchController {
       limit: Number.isNaN(limitNum) ? 12 : limitNum,
     });
 
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+
     sendResponse({
       res,
       message: "Search completed successfully",
@@ -52,6 +54,8 @@ export class SearchController {
 
   filters = asyncHandler(async (_req: Request, res: Response) => {
     const options = await searchService.getFilterOptions();
+
+    res.setHeader("Cache-Control", "public, max-age=600, stale-while-revalidate=1800");
 
     sendResponse({
       res,
@@ -73,6 +77,8 @@ export class SearchController {
       profession: getSingleQueryParam(profession),
       limit: Number.isNaN(limitNum) ? 8 : limitNum,
     });
+
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
 
     sendResponse({
       res,
