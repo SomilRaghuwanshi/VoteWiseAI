@@ -20,8 +20,8 @@ interface GeminiApiResponse {
 const GEMINI_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta/models";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 
 export class GeminiClient implements LlmProvider {
   public readonly name = "gemini";
@@ -108,8 +108,13 @@ export class GeminiClient implements LlmProvider {
               );
             }
 
-            // If a configured model ID is deprecated/invalid (404), fall back to the next supported model
-            if (response.status === 404 && mIdx < candidateModels.length - 1) {
+            // If a configured model ID is deprecated/retired/unavailable, fall back to the next supported model
+            const isModelUnavailable =
+              response.status === 404 ||
+              /no longer available|not found|deprecated|not supported|unknown model/i.test(
+                providerMessage
+              );
+            if (isModelUnavailable && mIdx < candidateModels.length - 1) {
               lastError = new AppError(`Gemini model '${model}' unavailable: ${providerMessage}`, 502);
               break;
             }
