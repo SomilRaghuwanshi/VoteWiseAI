@@ -1,4 +1,7 @@
 import { prisma } from "../config/prisma.js";
+import { appCache } from "./cache.js";
+
+const CONTEST_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export interface RawElectionResultRow {
   electionId: string;
@@ -120,12 +123,28 @@ export async function computeAccurateElectionHistory(
       }
     }
 
-    const contestPairs = Array.from(contestPairsMap.values());
-    if (contestPairs.length > 0) {
+    const uncachedPairs: Array<{ electionId: string; constituencyId: string }> = [];
+    for (const pair of contestPairsMap.values()) {
+      const key = `${pair.electionId}_${pair.constituencyId}`;
+      const cached = appCache.get<{
+        totalVotes: number;
+        topVotes: number;
+        secondVotes: number;
+        sortedVotes: number[];
+        hasRunnersUp: boolean;
+      }>(`contestStats:${key}`);
+      if (cached) {
+        contestStats.set(key, cached);
+      } else {
+        uncachedPairs.push(pair);
+      }
+    }
+
+    if (uncachedPairs.length > 0) {
       try {
         const peerRows = await prisma.electionResult.findMany({
           where: {
-            OR: contestPairs.map((pair) => ({
+            OR: uncachedPairs.map((pair) => ({
               electionId: pair.electionId,
               constituencyId: pair.constituencyId,
             })),
@@ -151,13 +170,15 @@ export async function computeAccurateElectionHistory(
           const hasRunnersUp = rows.length > 1 && rows.some((r) => r.position !== null && r.position > 1);
           const votesList = rows.map((r) => r.votes).sort((a, b) => b - a);
           const totalVotes = votesList.reduce((sum, v) => sum + v, 0);
-          contestStats.set(key, {
+          const statObj = {
             totalVotes,
             topVotes: votesList[0] ?? 0,
             secondVotes: votesList[1] ?? 0,
             sortedVotes: votesList,
             hasRunnersUp,
-          });
+          };
+          contestStats.set(key, statObj);
+          appCache.set(`contestStats:${key}`, statObj, CONTEST_CACHE_TTL_MS);
         }
       } catch {
         // Fallback gracefully to row-level metrics if aggregate lookup fails
