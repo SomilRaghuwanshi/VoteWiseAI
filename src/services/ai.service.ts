@@ -8,7 +8,7 @@ export const aiService = {
   async sendMessage(payload: AiChatRequestPayload): Promise<AiChatApiResponse> {
     try {
       const response = await apiClient.post<AiChatApiResponse>("/ai/chat", payload, {
-        timeout: 30000,
+        timeout: 60000,
       });
 
       const data = response.data;

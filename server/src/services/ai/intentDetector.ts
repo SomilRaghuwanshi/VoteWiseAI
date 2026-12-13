@@ -50,6 +50,10 @@ function cleanEntityPhrase(raw: string): string {
     .replace(/[?!.,;:"'`]+$/g, "")
     .replace(/^(mr\.?|mrs\.?|ms\.?|dr\.?|shri|smt\.?)\s+/i, "")
     .replace(/\b(in\s+the\s+database|from\s+database|please)\b/gi, "")
+    .replace(
+      /(?:'s)?\s+\b(assets?|liabilities|criminal\s+cases?|cases?|education|affidavit|record|votes?|vote\s*share|election\s+history|history|background|details?|stats|statistics|profile)\s*$/i,
+      ""
+    )
     .trim();
 }
 
@@ -268,10 +272,10 @@ export function detectIntentAndExtractParams(
     }
   }
 
-  // Extract single candidate query ("Explain Narendra Modi", "Who is Rahul Gandhi", "Tell me about ...")
+  // Extract single candidate query ("Explain Narendra Modi", "Who is Rahul Gandhi", "Assets of ...")
   if (candidateNames.length === 0 && !constituency && !isConceptual && !sortMetric) {
     const candMatch =
-      /(?:explain|about|profile\s+(?:of|for)|who\s+is|tell\s+me\s+about|details\s+(?:of|for))\s+(?:candidate\s+)?([a-z0-9.\s()-]{3,55})/i.exec(
+      /(?:explain|about|profile\s+(?:of|for)|who\s+is|tell\s+me\s+about|details\s+(?:of|for)|assets?\s+of|criminal\s+cases?\s+(?:of|against)|affidavit\s+(?:of|for))\s+(?:candidate\s+)?([a-z0-9.\s()-]{3,55})/i.exec(
         trimmed
       );
     if (candMatch) {

@@ -20,6 +20,9 @@ interface GeminiApiResponse {
 const GEMINI_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta/models";
 
+const DEFAULT_MODEL = "gemini-2.5-flash";
+const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+
 export class GeminiClient implements LlmProvider {
   public readonly name = "gemini";
   private readonly maxRetries = 2;
@@ -34,17 +37,10 @@ export class GeminiClient implements LlmProvider {
       );
     }
 
-    console.log("[Gemini Debug]", {
-      hasKey: !!apiKey,
-      keyPrefix: apiKey.substring(0, 6),
-      model: config.geminiModel,
-    });
-
-    const model = config.geminiModel || "gemini-2.5-flash";
-
-    const endpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(
-      model
-    )}:generateContent`;
+    const configuredModel = (config.geminiModel || DEFAULT_MODEL).trim();
+    const candidateModels = Array.from(
+      new Set([configuredModel, ...FALLBACK_MODELS].filter(Boolean))
+    );
 
     const payload = {
       system_instruction: {
@@ -57,101 +53,117 @@ export class GeminiClient implements LlmProvider {
       },
     };
 
-    let attempt = 0;
+    let lastError: AppError | null = null;
 
-    while (true) {
-      const controller = new AbortController();
+    for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+      const model = candidateModels[mIdx];
+      const endpoint = `${GEMINI_BASE_URL}/${encodeURIComponent(
+        model
+      )}:generateContent`;
 
-      const timeoutHandle = setTimeout(
-        () => controller.abort(),
-        config.geminiTimeoutMs || 25000
-      );
+      let attempt = 0;
 
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
+      while (true) {
+        const controller = new AbortController();
+        const timeoutHandle = setTimeout(
+          () => controller.abort(),
+          config.geminiTimeoutMs || 25000
+        );
 
-        clearTimeout(timeoutHandle);
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
 
-        if (!response.ok) {
-          const errorBody =
-            (await response.json().catch(() => null)) as GeminiApiResponse | null;
+          clearTimeout(timeoutHandle);
 
-          const providerMessage =
-            errorBody?.error?.message || response.statusText;
+          if (!response.ok) {
+            const errorBody =
+              (await response.json().catch(() => null)) as GeminiApiResponse | null;
 
-          logger.error(
-            `Gemini Error ${response.status}: ${providerMessage}`
-          );
+            const providerMessage =
+              errorBody?.error?.message || response.statusText;
 
-          if (response.status === 401 || response.status === 403) {
+            logger.error(
+              `Gemini Error (${model}) ${response.status}: ${providerMessage}`
+            );
+
+            if (response.status === 401 || response.status === 403) {
+              throw new AppError(
+                `Gemini Authentication Error: ${providerMessage}`,
+                502
+              );
+            }
+
+            if (response.status === 429) {
+              throw new AppError(
+                "Gemini quota exceeded. Please try again later.",
+                429
+              );
+            }
+
+            // If a configured model ID is deprecated/invalid (404), fall back to the next supported model
+            if (response.status === 404 && mIdx < candidateModels.length - 1) {
+              lastError = new AppError(`Gemini model '${model}' unavailable: ${providerMessage}`, 502);
+              break;
+            }
+
+            if (response.status >= 500 && attempt < this.maxRetries) {
+              attempt++;
+              await this.sleep(500 * attempt);
+              continue;
+            }
+
             throw new AppError(
-              `Gemini Authentication Error: ${providerMessage}`,
+              `Gemini API Error: ${providerMessage}`,
               502
             );
           }
 
-          if (response.status === 429) {
+          const data = (await response.json()) as GeminiApiResponse;
+
+          const text = data.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("")
+            .trim();
+
+          if (!text) {
             throw new AppError(
-              "Gemini quota exceeded. Please try again later.",
-              429
+              "Gemini returned an empty response.",
+              502
             );
           }
 
-          if (response.status >= 500 && attempt < this.maxRetries) {
-            attempt++;
-            await this.sleep(500 * attempt);
-            continue;
+          return text;
+        } catch (err) {
+          clearTimeout(timeoutHandle);
+
+          if (err instanceof AppError) throw err;
+
+          if (err instanceof Error && err.name === "AbortError") {
+            throw new AppError(
+              "Gemini request timed out.",
+              504
+            );
           }
 
+          logger.error("Unexpected Gemini error:", err);
+
           throw new AppError(
-            `Gemini API Error: ${providerMessage}`,
+            "Could not reach Gemini.",
             502
           );
         }
-
-        const data = (await response.json()) as GeminiApiResponse;
-
-        const text = data.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text || "")
-          .join("")
-          .trim();
-
-        if (!text) {
-          throw new AppError(
-            "Gemini returned an empty response.",
-            502
-          );
-        }
-
-        return text;
-      } catch (err) {
-        clearTimeout(timeoutHandle);
-
-        if (err instanceof AppError) throw err;
-
-        if (err instanceof Error && err.name === "AbortError") {
-          throw new AppError(
-            "Gemini request timed out.",
-            504
-          );
-        }
-
-        logger.error("Unexpected Gemini error:", err);
-
-        throw new AppError(
-          "Could not reach Gemini.",
-          502
-        );
       }
     }
+
+    throw lastError || new AppError("Could not reach a valid Gemini model.", 502);
   }
 
   private sleep(ms: number) {

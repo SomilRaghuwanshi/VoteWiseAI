@@ -8,6 +8,7 @@ import {
   ExtractedQueryParameters,
 } from "../../types/ai.types.js";
 import { computeAccurateElectionHistory } from "../../utils/contestMetrics.js";
+import { appCache } from "../../utils/cache.js";
 import { detectIntentAndExtractParams } from "./intentDetector.js";
 
 interface MetadataCache {
@@ -75,7 +76,7 @@ export class PostgresRetrievalService implements AiRetrievalProvider {
 
   private async hasProfessionColumn(): Promise<boolean> {
     const now = Date.now();
-    if (this.hasProfessionColCache && now - this.hasProfessionColCache.checkedAt < 60_000) {
+    if (this.hasProfessionColCache && now - this.hasProfessionColCache.checkedAt < 60 * 60 * 1000) {
       return this.hasProfessionColCache.exists;
     }
     try {
@@ -217,7 +218,7 @@ export class PostgresRetrievalService implements AiRetrievalProvider {
         state: { select: { name: true } },
         currentParty: { select: { abbreviation: true, name: true } },
         electionResults: {
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ election: { year: "desc" } }, { createdAt: "desc" }],
           include: {
             election: { select: { year: true, type: true } },
             constituency: { select: { name: true, level: true } },
@@ -884,15 +885,15 @@ export class PostgresRetrievalService implements AiRetrievalProvider {
       };
     }
 
-    // 5. General DB Overview Counts
+    // 5. General DB Overview Counts (cached via appCache)
     const [totalCandidates, totalElections, totalParties, totalConstituencies, totalStates, totalResults] =
       await Promise.all([
-        prisma.candidate.count(),
-        prisma.election.count(),
-        prisma.party.count(),
-        prisma.constituency.count(),
-        prisma.state.count(),
-        prisma.electionResult.count(),
+        appCache.getOrSet("candidates:total_count", METADATA_TTL_MS, () => prisma.candidate.count()),
+        appCache.getOrSet("elections:total_count", METADATA_TTL_MS, () => prisma.election.count()),
+        appCache.getOrSet("parties:total_count", METADATA_TTL_MS, () => prisma.party.count()),
+        appCache.getOrSet("constituencies:total_count", METADATA_TTL_MS, () => prisma.constituency.count()),
+        appCache.getOrSet("states:total_count", METADATA_TTL_MS, () => prisma.state.count()),
+        appCache.getOrSet("electionResults:total_count", METADATA_TTL_MS, () => prisma.electionResult.count()),
       ]);
 
     return {

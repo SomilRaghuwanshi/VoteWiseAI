@@ -1,10 +1,13 @@
 import {
   AiChatHistoryMessage,
   AiChatResponse,
+  AiContextRecord,
+  AiQueryIntent,
   AiRetrievalProvider,
   AiRetrievalResult,
   LlmProvider,
 } from "../../types/ai.types.js";
+import { logger } from "../../utils/logger.js";
 import { geminiClient } from "./geminiClient.js";
 import { postgresRetrievalService } from "./postgresRetrieval.service.js";
 import {
@@ -19,6 +22,30 @@ function ensureDataSourceFooter(replyText: string): string {
     return replyText;
   }
   return `${replyText.trim()}\n\n${DATABASE_SOURCES_FOOTER}`;
+}
+
+function buildDeterministicDbFallback(
+  records: AiContextRecord[],
+  intent: AiQueryIntent
+): string {
+  const lines: string[] = [
+    "**Summary**",
+    `Retrieved ${records.length} verified record${records.length === 1 ? "" : "s"} directly from the VoteWise AI database (${intent.replace(/_/g, " ").toLowerCase()}).`,
+    "",
+    "**Relevant Database Records**",
+  ];
+
+  for (const record of records) {
+    lines.push(`- **${record.title}** (${record.entityType}): ${record.summary}`);
+  }
+
+  lines.push(
+    "",
+    "**Note**",
+    "Live AI narrative synthesis is temporarily unavailable, so the exact PostgreSQL records retrieved for your query are shown directly above."
+  );
+
+  return ensureDataSourceFooter(lines.join("\n"));
 }
 
 export class AiService {
@@ -100,14 +127,6 @@ export class AiService {
     );
     const contents = buildGeminiContents(sanitizedMessage, history);
 
-    console.log("[DEBUG AI CHAT] 2. Immediately before calling Gemini provider", {
-      timestamp: new Date().toISOString(),
-      intent: retrievalResult.intent,
-      requiresDatabase: retrievalResult.requiresDatabase,
-      recordsCount: retrievalResult.records.length,
-      contentsCount: contents.length,
-    });
-
     let rawReply: string;
     try {
       rawReply = await this.llmProvider.generateReply({
@@ -115,18 +134,23 @@ export class AiService {
         contents,
       });
     } catch (error) {
-      console.error(
-        "[DEBUG AI CHAT] 4. Caught error calling Gemini provider in AiService:",
-        error,
-        error instanceof Error ? error.stack : "No stack trace"
+      logger.warn(
+        "Gemini provider failed in AiService:",
+        error instanceof Error ? error.message : error
       );
+
+      // If PostgreSQL already retrieved verified records, serve a factual DB-grounded reply instead of failing
+      if (retrievalResult.requiresDatabase && retrievalResult.found && retrievalResult.records.length > 0) {
+        return {
+          reply: buildDeterministicDbFallback(retrievalResult.records, retrievalResult.intent),
+          timestamp: new Date().toISOString(),
+          success: true,
+          grounded: true,
+        };
+      }
+
       throw error;
     }
-
-    console.log("[DEBUG AI CHAT] 3. Immediately after Gemini provider returned", {
-      timestamp: new Date().toISOString(),
-      replyLength: rawReply.length,
-    });
 
     const finalReply = retrievalResult.requiresDatabase
       ? ensureDataSourceFooter(rawReply)

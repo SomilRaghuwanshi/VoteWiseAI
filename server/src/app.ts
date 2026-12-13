@@ -11,11 +11,18 @@ import { sendResponse } from "./utils/apiResponse.js";
 export const createApp = (): Application => {
   const app: Application = express();
 
-  const allowedOrigins = [
-    "https://vote-wise-ai-ten.vercel.app",
-    "https://vote-wise-go00b9usc-somil21.vercel.app",
-    "http://localhost:5173",
-  ];
+  const allowedOrigins = Array.from(
+    new Set(
+      [
+        "https://vote-wise-ai-ten.vercel.app",
+        "https://vote-wise-go00b9usc-somil21.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        config.clientUrl,
+      ].filter(Boolean)
+    )
+  );
 
   // Security Middlewares
   app.use(helmet());
