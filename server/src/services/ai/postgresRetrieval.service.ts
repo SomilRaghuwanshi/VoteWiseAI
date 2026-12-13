@@ -344,6 +344,15 @@ export class PostgresRetrievalService implements AiRetrievalProvider {
 
     const record = await this.fetchEnrichedCandidateRecord(name, params);
     if (!record) {
+      // Fallback: check if the bare query matches a constituency name
+      const constFallback = await this.handleConstituencyResults({
+        ...params,
+        constituency: name,
+      });
+      if (constFallback.found) {
+        return constFallback;
+      }
+
       return {
         requiresDatabase: true,
         intent: "CANDIDATE_PROFILE",

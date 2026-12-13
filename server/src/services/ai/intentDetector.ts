@@ -290,6 +290,32 @@ export function detectIntentAndExtractParams(
       ) {
         candidateNames = [cleaned];
       }
+    } else if (
+      !party &&
+      !state &&
+      !education &&
+      !profession &&
+      !gender &&
+      !cleanRecordOnly &&
+      !/^(hi|hello|hey|greetings|good\s+(morning|afternoon|evening)|thanks|thank\s+you|help|ok|okay|bye)\b/i.test(
+        trimmed
+      ) &&
+      !/^(what|how|why|when|where|which|who|explain|define|can|could|would|should|do|does|did|is|are|was|were|tell|list|show)\b/i.test(
+        trimmed
+      )
+    ) {
+      // Bare name / short entity lookup such as "Modi" or "Rahul Gandhi"
+      const bareWords = trimmed.split(/\s+/).filter(Boolean);
+      if (
+        bareWords.length >= 1 &&
+        bareWords.length <= 4 &&
+        /^[a-z0-9.\s()-]{2,55}$/i.test(trimmed)
+      ) {
+        const cleanedBare = cleanEntityPhrase(trimmed);
+        if (cleanedBare.length >= 2) {
+          candidateNames = [cleanedBare];
+        }
+      }
     }
   }
 
