@@ -31,13 +31,80 @@ declare global {
   }
 }
 
+const OAUTH_STATE_KEY = "votewise_oauth_state";
+const OAUTH_FROM_KEY = "votewise_oauth_from";
+
+export function startGoogleRedirectSignIn(fromPath = "/dashboard"): void {
+  if (!GOOGLE_CLIENT_ID || typeof window === "undefined") return;
+  const state =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    window.sessionStorage.setItem(OAUTH_STATE_KEY, state);
+    window.sessionStorage.setItem(OAUTH_FROM_KEY, fromPath);
+  } catch {
+    // Ignore storage errors
+  }
+
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: `${window.location.origin}/login`,
+    response_type: "token",
+    scope: "openid email profile",
+    prompt: "select_account",
+    state,
+  });
+
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+}
+
+export function consumeGoogleRedirectHash(): {
+  accessToken?: string;
+  error?: string;
+  fromPath?: string;
+} | null {
+  if (typeof window === "undefined" || !window.location.hash) return null;
+  const rawHash = window.location.hash.replace(/^#/, "");
+  if (!rawHash.includes("access_token=") && !rawHash.includes("error=")) {
+    return null;
+  }
+
+  const params = new URLSearchParams(rawHash);
+  const accessToken = params.get("access_token") || undefined;
+  const error = params.get("error_description") || params.get("error") || undefined;
+  const returnedState = params.get("state") || undefined;
+
+  let expectedState: string | null = null;
+  let fromPath: string | undefined;
+  try {
+    expectedState = window.sessionStorage.getItem(OAUTH_STATE_KEY);
+    fromPath = window.sessionStorage.getItem(OAUTH_FROM_KEY) || undefined;
+    window.sessionStorage.removeItem(OAUTH_STATE_KEY);
+    window.sessionStorage.removeItem(OAUTH_FROM_KEY);
+  } catch {
+    // Ignore
+  }
+
+  // Strip OAuth token fragment from browser URL immediately
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+
+  if (expectedState && returnedState && expectedState !== returnedState) {
+    return { error: "Google sign-in state mismatch. Please try again." };
+  }
+
+  return { accessToken, error, fromPath };
+}
+
 interface GoogleSignInButtonProps {
   onAuth: (payload: { credential?: string; accessToken?: string }) => Promise<void>;
+  fromPath?: string;
   disabled?: boolean;
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onAuth,
+  fromPath = "/dashboard",
   disabled = false,
 }) => {
   const [scriptReady, setScriptReady] = useState(
@@ -221,11 +288,29 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       </button>
 
       {authError && (
-        <div className="flex w-full items-start gap-2 rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-left text-xs text-[#DC2626]">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{authError}</span>
+        <div className="w-full space-y-2 rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-left text-xs text-[#DC2626]">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{authError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => startGoogleRedirectSignIn(fromPath)}
+            className="inline-flex w-full items-center justify-center rounded-xl border border-[#D9D5FF] bg-white px-3 py-2 text-xs font-semibold text-[#4C2FE5] transition hover:bg-[#F3F0FF]"
+          >
+            Continue in this tab instead (no pop-up)
+          </button>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={() => startGoogleRedirectSignIn(fromPath)}
+        disabled={disabled}
+        className="text-[11px] font-medium text-[#5F6388] underline decoration-[#D9D5FF] underline-offset-4 transition hover:text-[#4C2FE5]"
+      >
+        Pop-up blocked? Sign in without pop-up
+      </button>
     </div>
   );
 };
