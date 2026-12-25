@@ -28,11 +28,16 @@ import { cn } from "@/lib/utils";
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const { user, isAuthenticated, isLoading, logout, setPreferences } = useAuth();
   const { language, isHindi, toggleLanguage, t } = useLanguage();
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.profileImage]);
 
   const navItems = [
     { label: t.nav.home, to: "/" },
@@ -192,6 +197,13 @@ export const Navbar: React.FC = () => {
           </button>
 
           {/* Auth Action: Sign in with Google OR Avatar Dropdown */}
+          {isLoading && !isAuthenticated && (
+            <div
+              aria-hidden="true"
+              className="hidden h-10 w-24 animate-pulse rounded-[14px] border border-[#D9D5FF] bg-[#F3F0FF]/70 sm:block dark:border-[#2C2F5A] dark:bg-[#171936]"
+            />
+          )}
+
           {!isLoading && !isAuthenticated && (
             <Link
               to="/login"
@@ -211,12 +223,14 @@ export const Navbar: React.FC = () => {
                 aria-expanded={menuOpen}
                 className="flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white py-1.5 pl-1.5 pr-2.5 text-xs font-semibold text-[#1A1745] shadow-sm transition hover:border-[#8B6CFF] hover:bg-[#F3F0FF]"
               >
-                {user.profileImage ? (
+                {user.profileImage && !avatarFailed ? (
                   <img
                     src={user.profileImage}
                     alt={user.name}
                     className="h-7 w-7 rounded-lg object-cover"
                     referrerPolicy="no-referrer"
+                    fetchPriority="high"
+                    onError={() => setAvatarFailed(true)}
                   />
                 ) : (
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-[11px] font-bold text-white">

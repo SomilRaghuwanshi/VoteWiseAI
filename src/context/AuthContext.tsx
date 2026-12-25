@@ -4,6 +4,40 @@ import { clearAuthTokens, getAccessToken, getRefreshToken } from "@/services/api
 import { authService } from "@/services/auth.service";
 import { AuthUser, UserPreference } from "@/types/workspace";
 
+const AUTH_SNAPSHOT_KEY = "votewise_auth_snapshot_v1";
+
+interface AuthSnapshot {
+  user: AuthUser;
+  preferences: UserPreference | null;
+}
+
+function readAuthSnapshot(): AuthSnapshot | null {
+  if (typeof window === "undefined") return null;
+  if (!getAccessToken() && !getRefreshToken()) return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSnapshot;
+    if (!parsed?.user?.id || !parsed.user.email) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeAuthSnapshot(user: AuthUser | null, preferences: UserPreference | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!user) {
+      window.localStorage.removeItem(AUTH_SNAPSHOT_KEY);
+    } else {
+      window.localStorage.setItem(AUTH_SNAPSHOT_KEY, JSON.stringify({ user, preferences }));
+    }
+  } catch {
+    // Ignore storage quota / private mode failures
+  }
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   preferences: UserPreference | null;
@@ -35,44 +69,75 @@ function applyPreferenceTheme(theme?: string): void {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [preferences, setPreferences] = useState<UserPreference | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialSnapshotRef = useRef<AuthSnapshot | null | undefined>(undefined);
+  if (initialSnapshotRef.current === undefined) {
+    initialSnapshotRef.current = readAuthSnapshot();
+  }
+
+  const [user, setUserState] = useState<AuthUser | null>(
+    () => initialSnapshotRef.current?.user ?? null
+  );
+  const [preferences, setPreferencesState] = useState<UserPreference | null>(
+    () => initialSnapshotRef.current?.preferences ?? null
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() => {
+    const hasToken = Boolean(getAccessToken() || getRefreshToken());
+    // Render immediately at 0ms when we have a cached snapshot OR when no auth token exists.
+    return hasToken && !initialSnapshotRef.current;
+  });
   const sessionStartRef = useRef<number>(Date.now());
+
+  const setUser: React.Dispatch<React.SetStateAction<AuthUser | null>> = useCallback((next) => {
+    setUserState((prev) => {
+      const resolved = typeof next === "function" ? next(prev) : next;
+      setPreferencesState((currPrefs) => {
+        writeAuthSnapshot(resolved, resolved ? currPrefs : null);
+        return resolved ? currPrefs : null;
+      });
+      return resolved;
+    });
+  }, []);
+
+  const setPreferences: React.Dispatch<React.SetStateAction<UserPreference | null>> = useCallback(
+    (next) => {
+      setPreferencesState((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
+        setUserState((currUser) => {
+          writeAuthSnapshot(currUser, resolved);
+          return currUser;
+        });
+        return resolved;
+      });
+    },
+    []
+  );
 
   const bootstrapSession = useCallback(async () => {
     const hasToken = Boolean(getAccessToken() || getRefreshToken());
     if (!hasToken) {
-      // Attempt silent cookie-based session check only if user previously signed in
-      try {
-        const me = await authService.getMe();
-        setUser(me.user);
-        setPreferences(me.preferences);
-        sessionStartRef.current = Date.now();
-      } catch {
-        setUser(null);
-        setPreferences(null);
-      } finally {
-        setIsLoading(false);
-      }
+      writeAuthSnapshot(null, null);
+      setIsLoading(false);
       return;
     }
 
     try {
       const me = await authService.getMe();
-      setUser(me.user);
-      setPreferences(me.preferences);
+      setUserState(me.user);
+      setPreferencesState(me.preferences);
+      writeAuthSnapshot(me.user, me.preferences);
       sessionStartRef.current = Date.now();
     } catch {
       try {
         const refreshed = await authService.refreshSession();
-        setUser(refreshed.user);
-        setPreferences(refreshed.preferences);
+        setUserState(refreshed.user);
+        setPreferencesState(refreshed.preferences);
+        writeAuthSnapshot(refreshed.user, refreshed.preferences);
         sessionStartRef.current = Date.now();
       } catch {
         clearAuthTokens();
-        setUser(null);
-        setPreferences(null);
+        writeAuthSnapshot(null, null);
+        setUserState(null);
+        setPreferencesState(null);
       }
     } finally {
       setIsLoading(false);
@@ -98,8 +163,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithGoogle = useCallback(
     async (payload: { credential?: string; accessToken?: string }) => {
       const data = await authService.loginWithGoogle(payload);
-      setUser(data.user);
-      setPreferences(data.preferences);
+      setUserState(data.user);
+      setPreferencesState(data.preferences);
+      writeAuthSnapshot(data.user, data.preferences);
       sessionStartRef.current = Date.now();
       if (data.preferences?.theme) {
         applyPreferenceTheme(data.preferences.theme);
@@ -119,15 +185,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Ignore if GSI script has not loaded
     }
+    writeAuthSnapshot(null, null);
     await authService.logout();
-    setUser(null);
-    setPreferences(null);
+    setUserState(null);
+    setPreferencesState(null);
   }, [user]);
 
   const refreshSessionUser = useCallback(async () => {
     const me = await authService.getMe();
-    setUser(me.user);
-    setPreferences(me.preferences);
+    setUserState(me.user);
+    setPreferencesState(me.preferences);
+    writeAuthSnapshot(me.user, me.preferences);
   }, []);
 
   return (
