@@ -17,6 +17,7 @@ import { HeroMockup } from "@/components/HeroMockup";
 import { SearchBar } from "@/components/SearchBar";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/context/LanguageContext";
 import { FEATURES, PlatformStat } from "@/types/candidate";
 import { AnalyticsOverview, analyticsService } from "@/services/analytics.service";
 import { getApiErrorMessage } from "@/services/api";
@@ -26,34 +27,35 @@ import { getApiErrorMessage } from "@/services/api";
  * AI Search Bar, 6-Card Feature Grid, and Animated Stats powered by live PostgreSQL analytics.
  */
 export const Home: React.FC = () => {
+  const { isHindi, t } = useLanguage();
   const [platformStats, setPlatformStats] = useState<PlatformStat[]>([
     {
       id: "candidates-tracked",
-      label: "Verified Candidates",
+      label: t.home.verifiedCandidates,
       value: 0,
       suffix: "",
-      sublabel: "Across Lok Sabha & Vidhan Sabha",
+      sublabel: t.home.verifiedCandidatesSub,
     },
     {
       id: "election-cycles",
-      label: "Elections Analyzed",
+      label: t.home.electionsAnalyzed,
       value: 0,
       suffix: "",
-      sublabel: "Assembly & General election datasets",
+      sublabel: t.home.electionsAnalyzedSub,
     },
     {
       id: "constituencies-tracked",
-      label: "Constituencies",
+      label: t.home.constituencies,
       value: 0,
       suffix: "",
-      sublabel: "National & state electoral districts",
+      sublabel: isHindi ? "राष्ट्रीय एवं राज्य निर्वाचन क्षेत्र" : "National & state electoral districts",
     },
     {
       id: "states-covered",
-      label: "States & Parties",
+      label: t.home.politicalParties,
       value: 0,
       suffix: "",
-      sublabel: "Active political coverage",
+      sublabel: t.home.politicalPartiesSub,
     },
   ]);
   const [overviewData, setOverviewData] = useState<AnalyticsOverview | null>(null);
@@ -74,31 +76,33 @@ export const Home: React.FC = () => {
         setPlatformStats([
           {
             id: "candidates-tracked",
-            label: "Verified Candidates",
+            label: t.home.verifiedCandidates,
             value: data.totalCandidates,
             suffix: "+",
-            sublabel: "Across Lok Sabha & Vidhan Sabha",
+            sublabel: t.home.verifiedCandidatesSub,
           },
           {
             id: "election-cycles",
-            label: "Elections Analyzed",
+            label: t.home.electionsAnalyzed,
             value: data.totalElections,
             suffix: "+",
-            sublabel: "Assembly & General election datasets",
+            sublabel: t.home.electionsAnalyzedSub,
           },
           {
             id: "constituencies-tracked",
-            label: "Constituencies",
+            label: t.home.constituencies,
             value: data.totalConstituencies,
             suffix: "",
-            sublabel: `${data.totalStates} States & Union Territories`,
+            sublabel: isHindi
+              ? `${data.totalStates} राज्य एवं केंद्र शासित प्रदेश`
+              : `${data.totalStates} States & Union Territories`,
           },
           {
             id: "parties-tracked",
-            label: "Political Parties",
+            label: t.home.politicalParties,
             value: data.totalParties,
             suffix: "",
-            sublabel: "Registered parties in TCPD database",
+            sublabel: t.home.politicalPartiesSub,
           },
         ]);
       })
@@ -138,32 +142,30 @@ export const Home: React.FC = () => {
               <div className="mb-6">
                 <Badge variant="blue" className="gap-2 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#4C2FE5]">
                   <Sparkles className="h-3.5 w-3.5 text-[#6D4EFF]" />
-                  <span>Activate VoteWise Intelligence</span>
+                  <span>{t.home.heroBadge}</span>
                 </Badge>
               </div>
 
               <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1A1745] sm:text-5xl lg:text-[60px]">
-                Understand Candidates{" "}
+                {t.home.heroTitle1}{" "}
                 <span className="text-gradient-accent block sm:inline">
-                  Beyond Manifestos.
+                  {t.home.heroTitle2}
                 </span>
               </h1>
 
               <p className="mt-6 max-w-xl text-base font-normal leading-relaxed text-[#5F6388] sm:text-lg">
-                Empower your vote with VoteWise&apos;s intuitive, full-spectrum candidate
-                intelligence system—synthesizing sworn election affidavits, asset
-                declarations, and judicial records with unprecedented clarity.
+                {t.home.heroSubtitle}
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <GradientButton to="/compare" size="lg" variant="primary">
-                  <span>Compare Candidates</span>
+                  <span>{t.home.compareCandidates}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </GradientButton>
 
                 <GradientButton href="#search" size="lg" variant="secondary">
                   <Compass className="h-4 w-4 text-[#4C2FE5]" />
-                  <span>Explore Disclosures</span>
+                  <span>{t.home.exploreDisclosures}</span>
                 </GradientButton>
               </div>
 
@@ -171,15 +173,15 @@ export const Home: React.FC = () => {
               <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#D9D5FF] pt-6 text-xs font-medium text-[#5F6388]">
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-                  Form-26 Public Filings
+                  {t.home.form26Filings}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#4C2FE5]" />
-                  Non-Partisan Verified
+                  {t.home.nonPartisanVerified}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#6D4EFF]" />
-                  Source-Linked Metrics
+                  {t.home.sourceLinkedMetrics}
                 </span>
               </div>
             </motion.div>
@@ -197,7 +199,7 @@ export const Home: React.FC = () => {
                   <div className="flex h-4 w-4 items-center justify-center rounded-full bg-white/20">
                     <Search className="h-2.5 w-2.5 text-white" />
                   </div>
-                  <span>Browse Candidates</span>
+                  <span>{t.home.browseCandidates}</span>
                 </Link>
 
                 <Link
@@ -205,7 +207,7 @@ export const Home: React.FC = () => {
                   className="flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white/95 px-4 py-2 text-xs font-semibold text-[#1A1745] shadow-glass backdrop-blur-xl transition-all duration-300 hover:border-[#8B6CFF] hover:bg-[#F3F0FF]"
                 >
                   <Users className="h-3.5 w-3.5 text-[#4C2FE5]" />
-                  <span>Side-by-Side Compare</span>
+                  <span>{t.home.sideBySideCompare}</span>
                 </Link>
               </div>
             </div>
@@ -217,9 +219,9 @@ export const Home: React.FC = () => {
       <section id="search" className="py-20 sm:py-28 relative">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Instant Civic Lookup"
-            title="Ask anything across public filings"
-            subtitle="Explore candidate backgrounds, financial disclosures, and judicial declarations in seconds with AI search."
+            eyebrow={t.home.searchEyebrow}
+            title={t.home.searchTitle}
+            subtitle={t.home.searchSubtitle}
             className="mb-12"
           />
 
@@ -244,9 +246,9 @@ export const Home: React.FC = () => {
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
           <SectionHeading
-            eyebrow="Platform Capabilities"
-            title="Structured clarity from raw disclosures"
-            subtitle="Every metric is distilled directly from official election affidavits into verifiable visual intelligence."
+            eyebrow={t.home.featuresEyebrow}
+            title={t.home.featuresTitle}
+            subtitle={t.home.featuresSubtitle}
             className="mb-16"
           />
 
@@ -331,22 +333,21 @@ export const Home: React.FC = () => {
             />
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-3.5 py-1 text-xs font-semibold text-[#4C2FE5]">
               <FileCheck2 className="h-3.5 w-3.5 text-[#22C55E]" />
-              <span>100% Non-Partisan · Grounded in Public Affidavits</span>
+              <span>{t.home.ctaBadge}</span>
             </div>
             <h2 className="font-display text-2xl font-bold text-[#1A1745] sm:text-3xl lg:text-4xl">
-              Ready to evaluate candidates side by side?
+              {t.home.ctaTitle}
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5F6388] sm:text-base">
-              Launch an instant AI comparison or search verified candidate
-              affidavit profiles across constituencies before you cast your ballot.
+              {t.home.ctaSubtitle}
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <GradientButton to="/compare" size="lg" variant="primary">
-                <span>Start Comparing</span>
+                <span>{t.home.startComparing}</span>
                 <ArrowRight className="h-4 w-4" />
               </GradientButton>
               <GradientButton to="/candidates" size="lg" variant="secondary">
-                <span>Browse Candidates</span>
+                <span>{t.home.browseCandidates}</span>
               </GradientButton>
             </div>
           </GlassCard>

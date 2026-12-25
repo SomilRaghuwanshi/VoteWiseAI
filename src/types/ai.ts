@@ -17,6 +17,7 @@ export interface AiChatHistoryItem {
 export interface AiChatRequestPayload {
   message: string;
   history: AiChatHistoryItem[];
+  language?: "en" | "hi";
 }
 
 export interface AiChatApiResponse {

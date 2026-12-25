@@ -2,12 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Github, ShieldCheck } from "lucide-react";
 import logoMarkImg from "@/assets/logo-mark.png";
+import { useLanguage } from "@/context/LanguageContext";
 
 /**
  * Clean light-lavender SaaS footer with VoteWise AI brand mark,
  * navigation columns, and statutory transparency notice.
  */
 export const Footer: React.FC = () => {
+  const { t } = useLanguage();
   return (
     <footer className="relative overflow-hidden border-t border-[#D9D5FF] bg-white/70 backdrop-blur-xl">
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -28,34 +30,33 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-[#5F6388]">
-              AI-powered candidate comparison using public election affidavit
-              data. Grounded in Form-26 filings and official parliamentary records.
+              {t.footer.tagline}
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D9D5FF] bg-[#F3F0FF] px-3.5 py-1 text-xs font-semibold text-[#4C2FE5]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#22C55E]" />
-              <span>Non-Partisan Civic Intelligence Platform</span>
+              <span>{t.footer.nonPartisanBadge}</span>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-x-14 gap-y-6 text-sm">
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#4C2FE5]">
-                Platform
+                {t.footer.platformHeading}
               </p>
               <ul className="space-y-2.5 text-[#5F6388]">
                 <li>
                   <Link to="/" className="transition hover:text-[#1A1745]">
-                    Home
+                    {t.nav.home}
                   </Link>
                 </li>
                 <li>
                   <Link to="/compare" className="transition hover:text-[#1A1745]">
-                    Compare
+                    {t.nav.compare}
                   </Link>
                 </li>
                 <li>
                   <Link to="/candidates" className="transition hover:text-[#1A1745]">
-                    Candidates
+                    {t.nav.candidates}
                   </Link>
                 </li>
               </ul>
@@ -63,17 +64,17 @@ export const Footer: React.FC = () => {
 
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#6D4EFF]">
-                Governance
+                {t.footer.governanceHeading}
               </p>
               <ul className="space-y-2.5 text-[#5F6388]">
                 <li>
                   <Link to="/about" className="transition hover:text-[#1A1745]">
-                    About Project
+                    {t.footer.aboutProject}
                   </Link>
                 </li>
                 <li>
                   <Link to="/about#methodology" className="transition hover:text-[#1A1745]">
-                    Methodology & Ethics
+                    {t.footer.methodology}
                   </Link>
                 </li>
                 <li>
@@ -84,7 +85,7 @@ export const Footer: React.FC = () => {
                     className="inline-flex items-center gap-1.5 transition hover:text-[#1A1745]"
                   >
                     <Github className="h-3.5 w-3.5 text-[#4C2FE5]" />
-                    GitHub Source
+                    {t.footer.githubSource}
                   </a>
                 </li>
               </ul>
@@ -93,8 +94,8 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#D9D5FF]/70 pt-6 text-xs text-[#5F6388] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} VoteWise AI. Verified election intelligence powered by public disclosures.</p>
-          <p className="font-medium text-[#4C2FE5]">Public Disclosure Intelligence · Election Commission Data Grounded</p>
+          <p>© {new Date().getFullYear()} {t.footer.copyrightSuffix}</p>
+          <p className="font-medium text-[#4C2FE5]">{t.footer.groundedNote}</p>
         </div>
       </div>
     </footer>

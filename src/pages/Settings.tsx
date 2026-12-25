@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Check, Loader2, Save, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/hooks/useTheme";
 import { searchService } from "@/services/search.service";
 import { workspaceService } from "@/services/workspace.service";
@@ -14,6 +15,7 @@ export const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const { setPreferences, setUser } = useAuth();
   const { setTheme } = useTheme();
+  const { setLanguage, t } = useLanguage();
   const [form, setForm] = useState<Partial<UserPreference>>({
     theme: "light",
     language: "en",
@@ -68,6 +70,9 @@ export const SettingsPage: React.FC = () => {
         trackSearchHistory: form.trackSearchHistory,
       });
       setPreferences(updated);
+      if (updated.language === "hi" || updated.language === "en") {
+        setLanguage(updated.language);
+      }
       if (updated.theme === "dark" || updated.theme === "light") {
         setTheme(updated.theme);
       } else if (updated.theme === "system") {
@@ -95,8 +100,8 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <WorkspaceShell
-      title="Settings"
-      subtitle="Personalize theme, language, notification preferences, research defaults, and privacy."
+      title={t.settings.title}
+      subtitle={t.settings.subtitle}
     >
       {isLoading ? (
         <div className="h-80 animate-pulse rounded-[24px] border border-[#D9D5FF] bg-white/80" />
@@ -107,7 +112,7 @@ export const SettingsPage: React.FC = () => {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#1A1745]">
-                    Theme
+                    {t.settings.theme}
                   </label>
                   <select
                     value={form.theme || "light"}
@@ -116,19 +121,23 @@ export const SettingsPage: React.FC = () => {
                     }
                     className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2.5 text-xs text-[#1A1745]"
                   >
-                    <option value="light">Bright Mode</option>
-                    <option value="dark">Dark Mode</option>
-                    <option value="system">System Default</option>
+                    <option value="light">{t.settings.brightMode}</option>
+                    <option value="dark">{t.settings.darkMode}</option>
+                    <option value="system">{t.settings.systemDefault}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#1A1745]">
-                    Language
+                    {t.settings.language}
                   </label>
                   <select
                     value={form.language || "en"}
-                    onChange={(e) => setForm({ ...form, language: e.target.value })}
+                    onChange={(e) => {
+                      const nextLang = e.target.value === "hi" ? "hi" : "en";
+                      setForm({ ...form, language: nextLang });
+                      setLanguage(nextLang);
+                    }}
                     className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2.5 text-xs text-[#1A1745]"
                   >
                     <option value="en">English</option>
@@ -138,14 +147,14 @@ export const SettingsPage: React.FC = () => {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#1A1745]">
-                    Default State
+                    {t.settings.defaultState}
                   </label>
                   <select
                     value={form.defaultState || ""}
                     onChange={(e) => setForm({ ...form, defaultState: e.target.value })}
                     className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2.5 text-xs text-[#1A1745]"
                   >
-                    <option value="">All India</option>
+                    <option value="">{t.settings.allIndia}</option>
                     {states.map((st) => (
                       <option key={st} value={st}>
                         {st}
@@ -156,7 +165,7 @@ export const SettingsPage: React.FC = () => {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#1A1745]">
-                    Default Election Year
+                    {t.settings.defaultElectionYear}
                   </label>
                   <input
                     type="number"
@@ -176,17 +185,17 @@ export const SettingsPage: React.FC = () => {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#1A1745]">
-                    Default Dashboard View
+                    {t.settings.defaultDashboardView}
                   </label>
                   <select
                     value={form.defaultDashboard || "overview"}
                     onChange={(e) => setForm({ ...form, defaultDashboard: e.target.value })}
                     className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2.5 text-xs text-[#1A1745]"
                   >
-                    <option value="overview">Overview</option>
-                    <option value="workspaces">Research Workspaces</option>
-                    <option value="bookmarks">Bookmarks</option>
-                    <option value="activity">Activity Timeline</option>
+                    <option value="overview">{t.settings.overview}</option>
+                    <option value="workspaces">{t.settings.researchWorkspaces}</option>
+                    <option value="bookmarks">{t.settings.bookmarks}</option>
+                    <option value="activity">{t.settings.activityTimeline}</option>
                   </select>
                 </div>
               </div>
@@ -196,23 +205,23 @@ export const SettingsPage: React.FC = () => {
                 {[
                   {
                     key: "emailNotifications" as const,
-                    label: "Email Notifications",
-                    desc: "Receive updates about saved workspaces and exported dossiers.",
+                    label: t.settings.emailNotifications,
+                    desc: t.settings.emailNotificationsDesc,
                   },
                   {
                     key: "electionAlerts" as const,
-                    label: "Election Alerts",
-                    desc: "Get notified when new election datasets or affidavit updates arrive.",
+                    label: t.settings.electionAlerts,
+                    desc: t.settings.electionAlertsDesc,
                   },
                   {
                     key: "trackSearchHistory" as const,
-                    label: "Track Search History",
-                    desc: "Automatically record searches to quickly revisit previous queries.",
+                    label: t.settings.trackSearchHistory,
+                    desc: t.settings.trackSearchHistoryDesc,
                   },
                   {
                     key: "profilePublic" as const,
-                    label: "Public Researcher Profile",
-                    desc: "Allow future shared workspaces to display your display name.",
+                    label: t.settings.profilePublic,
+                    desc: t.settings.profilePublicDesc,
                   },
                 ].map((toggle) => (
                   <label
@@ -244,12 +253,12 @@ export const SettingsPage: React.FC = () => {
                   ) : (
                     <Save className="h-3.5 w-3.5" />
                   )}
-                  <span>Save Preferences</span>
+                  <span>{t.settings.savePreferences}</span>
                 </button>
                 {savedNotice && (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D]">
                     <Check className="h-3.5 w-3.5" />
-                    Settings saved
+                    {t.settings.settingsSaved}
                   </span>
                 )}
               </div>
@@ -262,10 +271,10 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#DC2626]">
                   <AlertTriangle className="h-4 w-4" />
-                  Delete Account
+                  {t.settings.deleteAccount}
                 </h2>
                 <p className="mt-1 text-xs text-[#5F6388]">
-                  Permanently deletes your account and cascades removal across all workspaces, bookmarks, notes, comparisons, and activity logs.
+                  {t.settings.deleteAccountDesc}
                 </p>
               </div>
 
@@ -275,7 +284,7 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => setConfirmDelete(true)}
                   className="shrink-0 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-2 text-xs font-semibold text-[#DC2626]"
                 >
-                  Delete Account
+                  {t.settings.deleteAccount}
                 </button>
               ) : (
                 <div className="flex shrink-0 items-center gap-2">
@@ -284,7 +293,7 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => setConfirmDelete(false)}
                     className="rounded-xl border border-[#D9D5FF] px-3 py-2 text-xs font-semibold text-[#5F6388]"
                   >
-                    Cancel
+                    {t.settings.cancel}
                   </button>
                   <button
                     type="button"
@@ -293,7 +302,7 @@ export const SettingsPage: React.FC = () => {
                     className="inline-flex items-center gap-1 rounded-xl bg-[#EF4444] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>{deleting ? "Deleting..." : "Confirm Delete"}</span>
+                    <span>{deleting ? t.settings.deleting : t.settings.confirmDelete}</span>
                   </button>
                 </div>
               )}

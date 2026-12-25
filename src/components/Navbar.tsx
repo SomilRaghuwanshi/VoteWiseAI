@@ -19,27 +19,36 @@ import {
 } from "lucide-react";
 import logoMarkImg from "@/assets/logo-mark.png";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/hooks/useTheme";
+import { workspaceService } from "@/services/workspace.service";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { label: "Home", to: "/" },
-  { label: "Compare", to: "/compare" },
-  { label: "Candidates", to: "/candidates" },
-  { label: "About", to: "/about" },
-];
-
-/**
- * Floating semi-transparent navbar with blur background, sticky scroll behavior,
- * Day/Night theme toggle, and Google authenticated user dropdown.
- */
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, setPreferences } = useAuth();
+  const { language, isHindi, toggleLanguage, t } = useLanguage();
+
+  const navItems = [
+    { label: t.nav.home, to: "/" },
+    { label: t.nav.compare, to: "/compare" },
+    { label: t.nav.candidates, to: "/candidates" },
+    { label: t.nav.about, to: "/about" },
+  ];
+
+  const handleToggleLanguage = () => {
+    const next = toggleLanguage();
+    if (isAuthenticated) {
+      void workspaceService
+        .updateSettings({ language: next })
+        .then((updated) => setPreferences(updated))
+        .catch(() => {});
+    }
+  };
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -117,8 +126,23 @@ export const Navbar: React.FC = () => {
             className="hidden items-center gap-1.5 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#5F6388] transition-all duration-200 hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:text-[#1A1745] sm:inline-flex"
           >
             <Github className="h-3.5 w-3.5 text-[#4C2FE5]" />
-            <span>GitHub</span>
+            <span>{t.nav.github}</span>
           </a>
+
+          {/* Language Toggle (EN / हिं) */}
+          <button
+            type="button"
+            onClick={handleToggleLanguage}
+            aria-label={isHindi ? t.nav.switchToEnglish : t.nav.switchToHindi}
+            title={isHindi ? t.nav.switchToEnglish : t.nav.switchToHindi}
+            className={cn(
+              "inline-flex h-10 items-center justify-center rounded-[14px] border border-[#D9D5FF] bg-white px-2.5 text-xs font-bold shadow-sm transition-all duration-200 hover:scale-[1.04] hover:border-[#8B6CFF] hover:bg-[#F3F0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]/40",
+              isHindi ? "text-[#4C2FE5] bg-[#F3F0FF]" : "text-[#1A1745]"
+            )}
+            data-lang={language}
+          >
+            {isHindi ? "हिं / EN" : "EN / हिं"}
+          </button>
 
           {/* Day / Night Mode Toggle */}
           <button
@@ -166,7 +190,7 @@ export const Navbar: React.FC = () => {
               className="hidden items-center gap-1.5 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.5)] transition-all duration-200 hover:scale-[1.02] hover:brightness-105 sm:inline-flex"
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span>Sign in with Google</span>
+              <span>{t.nav.signInWithGoogle}</span>
             </Link>
           )}
 
@@ -219,12 +243,12 @@ export const Navbar: React.FC = () => {
 
                     <div className="mt-1.5 space-y-0.5">
                       {[
-                        { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-                        { label: "Profile", to: "/profile", icon: User },
-                        { label: "Research Workspace", to: "/workspaces", icon: FolderKanban },
-                        { label: "Bookmarks", to: "/bookmarks", icon: Bookmark },
-                        { label: "Collections", to: "/collections", icon: Layers },
-                        { label: "Settings", to: "/settings", icon: Settings },
+                        { label: t.nav.dashboard, to: "/dashboard", icon: LayoutDashboard },
+                        { label: t.nav.profile, to: "/profile", icon: User },
+                        { label: t.nav.researchWorkspace, to: "/workspaces", icon: FolderKanban },
+                        { label: t.nav.bookmarks, to: "/bookmarks", icon: Bookmark },
+                        { label: t.nav.collections, to: "/collections", icon: Layers },
+                        { label: t.nav.settings, to: "/settings", icon: Settings },
                       ].map((item) => {
                         const Icon = item.icon;
                         return (
@@ -250,7 +274,7 @@ export const Navbar: React.FC = () => {
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#EF4444] transition hover:bg-[#EF4444]/10"
                       >
                         <LogOut className="h-4 w-4" />
-                        <span>Logout</span>
+                        <span>{t.nav.logout}</span>
                       </button>
                     </div>
                   </motion.div>
@@ -308,7 +332,7 @@ export const Navbar: React.FC = () => {
                     className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#4C2FE5] hover:bg-[#F3F0FF]"
                   >
                     <LayoutDashboard className="h-4 w-4" />
-                    <span>Dashboard</span>
+                    <span>{t.nav.dashboard}</span>
                   </Link>
                   <Link
                     to="/workspaces"
@@ -316,7 +340,7 @@ export const Navbar: React.FC = () => {
                     className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#5F6388] hover:bg-[#F3F0FF]"
                   >
                     <FolderKanban className="h-4 w-4" />
-                    <span>Research Workspace</span>
+                    <span>{t.nav.researchWorkspace}</span>
                   </Link>
                   <Link
                     to="/profile"
@@ -324,7 +348,7 @@ export const Navbar: React.FC = () => {
                     className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#5F6388] hover:bg-[#F3F0FF]"
                   >
                     <User className="h-4 w-4" />
-                    <span>Profile</span>
+                    <span>{t.nav.profile}</span>
                   </Link>
                   <button
                     type="button"
@@ -332,7 +356,7 @@ export const Navbar: React.FC = () => {
                     className="flex w-full items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#EF4444] hover:bg-[#EF4444]/10"
                   >
                     <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
+                    <span>{t.nav.logout}</span>
                   </button>
                 </div>
               ) : (
@@ -343,7 +367,7 @@ export const Navbar: React.FC = () => {
                     className="flex items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] py-2.5 text-xs font-semibold text-white"
                   >
                     <LogIn className="h-4 w-4" />
-                    <span>Sign in with Google</span>
+                    <span>{t.nav.signInWithGoogle}</span>
                   </Link>
                 </div>
               )}

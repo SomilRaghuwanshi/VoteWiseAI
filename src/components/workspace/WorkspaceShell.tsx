@@ -12,19 +12,8 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
-
-const WORKSPACE_NAV_ITEMS = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { label: "Workspaces", to: "/workspaces", icon: FolderKanban },
-  { label: "Bookmarks", to: "/bookmarks", icon: Bookmark },
-  { label: "Collections", to: "/collections", icon: Layers },
-  { label: "Activity", to: "/activity", icon: Activity },
-  { label: "Search History", to: "/search-history", icon: History },
-  { label: "Downloads", to: "/downloads", icon: Download },
-  { label: "Profile", to: "/profile", icon: User },
-  { label: "Settings", to: "/settings", icon: Settings },
-];
 
 interface WorkspaceShellProps {
   title: string;
@@ -40,6 +29,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   children,
 }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
+
+  const workspaceNavItems = [
+    { label: t.workspaceNav.dashboard, to: "/dashboard", icon: LayoutDashboard },
+    { label: t.workspaceNav.workspaces, to: "/workspaces", icon: FolderKanban },
+    { label: t.workspaceNav.bookmarks, to: "/bookmarks", icon: Bookmark },
+    { label: t.workspaceNav.collections, to: "/collections", icon: Layers },
+    { label: t.workspaceNav.activity, to: "/activity", icon: Activity },
+    { label: t.workspaceNav.searchHistory, to: "/search-history", icon: History },
+    { label: t.workspaceNav.downloads, to: "/downloads", icon: Download },
+    { label: t.workspaceNav.profile, to: "/profile", icon: User },
+    { label: t.workspaceNav.settings, to: "/settings", icon: Settings },
+  ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -48,7 +50,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         aria-label="Workspace navigation"
         className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto pb-1 lg:hidden"
       >
-        {WORKSPACE_NAV_ITEMS.map((item) => {
+        {workspaceNavItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -98,7 +100,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             )}
 
             <nav aria-label="Workspace sidebar" className="space-y-1">
-              {WORKSPACE_NAV_ITEMS.map((item) => {
+              {workspaceNavItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink

@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MainLayout } from "@/layouts/MainLayout";
 import { About } from "@/pages/About";
@@ -22,35 +23,37 @@ import { Workspaces } from "@/pages/Workspaces";
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <MainLayout>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/search" element={<Candidate />} />
-            <Route path="/compare" element={<Compare />} />
-            <Route path="/candidates" element={<Candidate />} />
-            <Route path="/candidates/:id" element={<Candidate />} />
-            <Route path="/candidate" element={<Candidate />} />
-            <Route path="/candidate/:id" element={<Candidate />} />
-            <Route path="/about" element={<About />} />
+      <LanguageProvider>
+        <BrowserRouter>
+          <MainLayout>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/search" element={<Candidate />} />
+              <Route path="/compare" element={<Compare />} />
+              <Route path="/candidates" element={<Candidate />} />
+              <Route path="/candidates/:id" element={<Candidate />} />
+              <Route path="/candidate" element={<Candidate />} />
+              <Route path="/candidate/:id" element={<Candidate />} />
+              <Route path="/about" element={<About />} />
 
-            {/* Authenticated Civic Research Workspace Routes */}
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-            <Route path="/workspaces" element={<ProtectedRoute><Workspaces /></ProtectedRoute>} />
-            <Route path="/workspaces/:id" element={<ProtectedRoute><WorkspaceDetail /></ProtectedRoute>} />
-            <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
-            <Route path="/collections" element={<ProtectedRoute><Collections /></ProtectedRoute>} />
-            <Route path="/activity" element={<ProtectedRoute><ActivityPage /></ProtectedRoute>} />
-            <Route path="/search-history" element={<ProtectedRoute><SearchHistoryPage /></ProtectedRoute>} />
-            <Route path="/downloads" element={<ProtectedRoute><DownloadsPage /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+              {/* Authenticated Civic Research Workspace Routes */}
+              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/workspaces" element={<ProtectedRoute><Workspaces /></ProtectedRoute>} />
+              <Route path="/workspaces/:id" element={<ProtectedRoute><WorkspaceDetail /></ProtectedRoute>} />
+              <Route path="/bookmarks" element={<ProtectedRoute><Bookmarks /></ProtectedRoute>} />
+              <Route path="/collections" element={<ProtectedRoute><Collections /></ProtectedRoute>} />
+              <Route path="/activity" element={<ProtectedRoute><ActivityPage /></ProtectedRoute>} />
+              <Route path="/search-history" element={<ProtectedRoute><SearchHistoryPage /></ProtectedRoute>} />
+              <Route path="/downloads" element={<ProtectedRoute><DownloadsPage /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </MainLayout>
-      </BrowserRouter>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </MainLayout>
+        </BrowserRouter>
+      </LanguageProvider>
     </AuthProvider>
   );
 }

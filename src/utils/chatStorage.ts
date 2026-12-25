@@ -1,3 +1,4 @@
+import { AppLanguage, TRANSLATIONS } from "@/i18n/translations";
 import { ChatMessage, SuggestedPromptItem } from "@/types/ai";
 
 export const AI_CHAT_STORAGE_KEY = "votewise_ai_assistant_history_v1";
@@ -34,11 +35,11 @@ export const SUGGESTED_PROMPTS: SuggestedPromptItem[] = [
   },
 ];
 
-export function createWelcomeMessage(): ChatMessage {
+export function createWelcomeMessage(language: AppLanguage = "en"): ChatMessage {
   return {
     id: "welcome-message",
     role: "assistant",
-    content: WELCOME_MESSAGE_TEXT,
+    content: TRANSLATIONS[language].ai.welcomeMessage,
     timestamp: new Date().toISOString(),
     isWelcome: true,
   };

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, FolderKanban, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/api";
 import { GlassCard } from "@/components/GlassCard";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
@@ -28,6 +29,7 @@ const workspaceHighlights = [
 
 export const Login: React.FC = () => {
   const { isAuthenticated, isLoading, loginWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitting, setSubmitting] = useState(false);
@@ -69,19 +71,17 @@ export const Login: React.FC = () => {
         >
           <Badge variant="blue" className="gap-2 px-3.5 py-1 text-xs uppercase tracking-wider">
             <Lock className="h-3.5 w-3.5" />
-            <span>Civic Research Workspace</span>
+            <span>{t.login.badge}</span>
           </Badge>
 
           <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#1A1745] sm:text-4xl lg:text-[44px]">
-            Your Private{" "}
-            <span className="text-gradient-accent">Election Intelligence</span>{" "}
-            Workspace.
+            {t.login.title1}{" "}
+            <span className="text-gradient-accent">{t.login.titleAccent}</span>{" "}
+            {t.login.title2}
           </h1>
 
           <p className="text-sm leading-relaxed text-[#5F6388] sm:text-base">
-            Sign in with Google to unlock persistent research workspaces,
-            Markdown candidate notes, reusable collections, saved comparisons,
-            and full export history.
+            {t.login.subtitle}
           </p>
 
           <div className="space-y-3.5 pt-2">
@@ -115,10 +115,10 @@ export const Login: React.FC = () => {
             </div>
 
             <h2 className="font-display text-2xl font-bold text-[#1A1745]">
-              Sign in to VoteWise AI
+              {t.login.cardTitle}
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-[#5F6388] sm:text-sm">
-              Continue with your Google account to sync your research across devices.
+              {t.login.cardSubtitle}
             </p>
 
             <div className="mt-7 flex justify-center">
@@ -131,7 +131,7 @@ export const Login: React.FC = () => {
 
             {submitting && (
               <p className="mt-4 text-xs font-medium text-[#4C2FE5]">
-                Verifying Google session &amp; initializing workspace...
+                {t.login.verifying}
               </p>
             )}
 
@@ -143,9 +143,7 @@ export const Login: React.FC = () => {
             )}
 
             <p className="mt-7 border-t border-[#D9D5FF]/70 pt-4 text-[11px] leading-relaxed text-[#5F6388]">
-              We only request your Google name, email, and profile picture for
-              authentication. Your private research notes and workspaces are never
-              shared.
+              {t.login.privacyNote}
             </p>
           </GlassCard>
         </motion.div>

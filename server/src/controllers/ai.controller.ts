@@ -23,6 +23,7 @@ const chatRequestSchema = z.object({
     .max(40)
     .optional()
     .default([]),
+  language: z.enum(["en", "hi"]).optional().default("en"),
 });
 
 export class AiController {
@@ -37,7 +38,11 @@ export class AiController {
         );
       }
 
-      const result = await aiService.chat(parsed.data.message, parsed.data.history);
+      const result = await aiService.chat(
+        parsed.data.message,
+        parsed.data.history,
+        parsed.data.language
+      );
 
       res.status(200).json(result);
     } catch (error) {

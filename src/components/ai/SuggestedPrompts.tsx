@@ -1,6 +1,6 @@
 import React from "react";
 import { Sparkles } from "lucide-react";
-import { SUGGESTED_PROMPTS } from "@/utils/chatStorage";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface SuggestedPromptsProps {
   onSelectPrompt: (prompt: string) => void;
@@ -11,15 +11,17 @@ export const SuggestedPrompts: React.FC<SuggestedPromptsProps> = ({
   onSelectPrompt,
   disabled = false,
 }) => {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-2 px-1 pt-1">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6388]">
         <Sparkles className="h-3 w-3 text-[#4C2FE5]" />
-        <span>Suggested Prompts</span>
+        <span>{t.ai.suggestedPrompts}</span>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {SUGGESTED_PROMPTS.map((item) => (
+        {t.ai.prompts.map((item) => (
           <button
             key={item.id}
             type="button"

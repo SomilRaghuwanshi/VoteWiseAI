@@ -18,7 +18,7 @@ import {
 import { detectPromptInjection, sanitizeUserMessage } from "./security.js";
 
 function ensureDataSourceFooter(replyText: string): string {
-  if (/data source/i.test(replyText) && /votewise ai database/i.test(replyText)) {
+  if (/data source|डेटा स्रोत/i.test(replyText) && /votewise ai/i.test(replyText)) {
     return replyText;
   }
   return `${replyText.trim()}\n\n${DATABASE_SOURCES_FOOTER}`;
@@ -74,14 +74,22 @@ export class AiService {
     this.llmProvider = provider;
   }
 
-  async chat(message: string, history: AiChatHistoryMessage[] = []): Promise<AiChatResponse> {
+  async chat(
+    message: string,
+    history: AiChatHistoryMessage[] = [],
+    language: "en" | "hi" = "en"
+  ): Promise<AiChatResponse> {
     const sanitizedMessage = sanitizeUserMessage(message);
+    const effectiveLanguage: "en" | "hi" =
+      language === "hi" || /[\u0900-\u097F]/.test(sanitizedMessage) ? "hi" : "en";
 
     // 1. Prompt-injection & secret-exfiltration protection
     if (detectPromptInjection(sanitizedMessage)) {
       return {
         reply:
-          "I can only answer neutral, fact-based questions about elections, candidates, parties, constituencies, and civic concepts using VoteWise AI data.",
+          effectiveLanguage === "hi"
+            ? "मैं केवल VoteWise AI डेटा के आधार पर चुनाव, उम्मीदवारों, राजनीतिक दलों और निर्वाचन क्षेत्रों से जुड़े निष्पक्ष व तथ्यात्मक प्रश्नों का उत्तर दे सकता हूँ।"
+            : "I can only answer neutral, fact-based questions about elections, candidates, parties, constituencies, and civic concepts using VoteWise AI data.",
         timestamp: new Date().toISOString(),
         success: true,
         grounded: false,
@@ -105,10 +113,15 @@ export class AiService {
     // 3. Strictly prevent Gemini hallucination when DB lookup finds zero matching records
     if (retrievalResult.requiresDatabase && !retrievalResult.found) {
       const fallbackReply = ensureDataSourceFooter(
-        `**Summary**\nThe requested information is not available in the VoteWise AI database.\n\n**Key Observations**\n- ${
-          retrievalResult.unavailableReason ||
-          "No matching candidate, party, constituency, or election records were found in PostgreSQL."
-        }\n- VoteWise AI never fabricates or guesses candidate or election statistics when database records are unavailable.\n\n**Simple Explanation**\nTry verifying the candidate, party, or constituency spelling, broadening your filters, or exploring the Search page to inspect available records.`
+        effectiveLanguage === "hi"
+          ? `**सारांश**\nअनुरोधित जानकारी वर्तमान VoteWise AI डेटाबेस में उपलब्ध नहीं है।\n\n**मुख्य बिंदु**\n- ${
+              retrievalResult.unavailableReason ||
+              "PostgreSQL डेटाबेस में कोई मेल खाता उम्मीदवार, दल, निर्वाचन क्षेत्र या चुनाव रिकॉर्ड नहीं मिला।"
+            }\n- डेटाबेस रिकॉर्ड उपलब्ध न होने पर VoteWise AI कभी भी आँकड़ों का अनुमान या कल्पना नहीं करता।\n\n**सरल व्याख्या**\nकृपया उम्मीदवार, दल या निर्वाचन क्षेत्र की वर्तनी जाँचें या खोज पृष्ठ पर उपलब्ध रिकॉर्ड देखें।`
+          : `**Summary**\nThe requested information is not available in the VoteWise AI database.\n\n**Key Observations**\n- ${
+              retrievalResult.unavailableReason ||
+              "No matching candidate, party, constituency, or election records were found in PostgreSQL."
+            }\n- VoteWise AI never fabricates or guesses candidate or election statistics when database records are unavailable.\n\n**Simple Explanation**\nTry verifying the candidate, party, or constituency spelling, broadening your filters, or exploring the Search page to inspect available records.`
       );
 
       return {
@@ -123,7 +136,8 @@ export class AiService {
     const systemInstruction = buildVoteWiseSystemPrompt(
       retrievalResult.records,
       retrievalResult.intent,
-      retrievalResult.requiresDatabase
+      retrievalResult.requiresDatabase,
+      effectiveLanguage
     );
     const contents = buildGeminiContents(sanitizedMessage, history);
 

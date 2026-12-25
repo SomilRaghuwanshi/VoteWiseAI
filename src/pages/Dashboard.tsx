@@ -19,6 +19,7 @@ import {
   Star,
 } from "lucide-react";
 import { workspaceService } from "@/services/workspace.service";
+import { useLanguage } from "@/context/LanguageContext";
 import { DashboardData } from "@/types/workspace";
 import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { GlassCard } from "@/components/GlassCard";
@@ -26,6 +27,7 @@ import { GradientButton } from "@/components/GradientButton";
 import { Badge } from "@/components/ui/badge";
 
 export const Dashboard: React.FC = () => {
+  const { t } = useLanguage();
   const [data, setData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -50,37 +52,37 @@ export const Dashboard: React.FC = () => {
 
   const kpiCards = [
     {
-      label: "Candidates Viewed",
+      label: t.dashboard.candidatesViewed,
       value: stats?.candidatesViewed ?? 0,
       icon: Eye,
       to: "/candidates",
     },
     {
-      label: "Bookmarks",
+      label: t.dashboard.bookmarks,
       value: stats?.totalBookmarks ?? 0,
       icon: Bookmark,
       to: "/bookmarks",
     },
     {
-      label: "Comparisons",
+      label: t.dashboard.comparisons,
       value: stats?.totalComparisons ?? 0,
       icon: GitCompareArrows,
       to: "/compare",
     },
     {
-      label: "Research Projects",
+      label: t.dashboard.researchProjects,
       value: stats?.totalWorkspaces ?? 0,
       icon: FolderKanban,
       to: "/workspaces",
     },
     {
-      label: "Collections",
+      label: t.dashboard.collections,
       value: stats?.totalCollections ?? 0,
       icon: Layers,
       to: "/collections",
     },
     {
-      label: "Saved Reports",
+      label: t.dashboard.savedReports,
       value: stats?.totalReports ?? 0,
       icon: Download,
       to: "/downloads",
@@ -89,17 +91,17 @@ export const Dashboard: React.FC = () => {
 
   return (
     <WorkspaceShell
-      title="Research Dashboard"
-      subtitle="Your election intelligence overview, active projects, and recent research signals."
+      title={t.dashboard.title}
+      subtitle={t.dashboard.subtitle}
       actions={
         <>
           <GradientButton to="/workspaces" size="sm" variant="primary">
             <Plus className="h-3.5 w-3.5" />
-            <span>New Workspace</span>
+            <span>{t.dashboard.newWorkspace}</span>
           </GradientButton>
           <GradientButton to="/candidates" size="sm" variant="secondary">
             <Search className="h-3.5 w-3.5 text-[#4C2FE5]" />
-            <span>Explore Data</span>
+            <span>{t.dashboard.exploreData}</span>
           </GradientButton>
         </>
       }
@@ -157,27 +159,27 @@ export const Dashboard: React.FC = () => {
             <GlassCard padding="sm" hoverGlow={false} className="sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5F6388]">
                 <Flag className="h-3.5 w-3.5 text-[#4C2FE5]" />
-                <span>Favorite Party</span>
+                <span>{t.dashboard.favoriteParty}</span>
               </div>
               <div className="mt-2 font-display text-lg font-bold text-[#1A1745]">
-                {stats?.favoriteParty || "Explore parties to detect"}
+                {stats?.favoriteParty || t.dashboard.explorePartiesHint}
               </div>
             </GlassCard>
 
             <GlassCard padding="sm" hoverGlow={false} className="sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5F6388]">
                 <MapPin className="h-3.5 w-3.5 text-[#6D4EFF]" />
-                <span>Favorite State</span>
+                <span>{t.dashboard.favoriteState}</span>
               </div>
               <div className="mt-2 font-display text-lg font-bold text-[#1A1745]">
-                {stats?.favoriteState || "Explore states to detect"}
+                {stats?.favoriteState || t.dashboard.exploreStatesHint}
               </div>
             </GlassCard>
 
             <GlassCard padding="sm" hoverGlow={false} className="sm:p-5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5F6388]">
                 <Star className="h-3.5 w-3.5 text-[#22C55E]" />
-                <span>Most Viewed Candidate</span>
+                <span>{t.dashboard.mostViewedCandidate}</span>
               </div>
               <div className="mt-2 truncate font-display text-lg font-bold text-[#1A1745]">
                 {stats?.mostViewedCandidateId && stats?.mostViewedCandidateName ? (
@@ -188,7 +190,7 @@ export const Dashboard: React.FC = () => {
                     {stats.mostViewedCandidateName}
                   </Link>
                 ) : (
-                  "No views recorded yet"
+                  t.dashboard.noViewsYet
                 )}
               </div>
             </GlassCard>
@@ -200,14 +202,14 @@ export const Dashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <FolderKanban className="h-4 w-4 text-[#4C2FE5]" />
                 <h2 className="font-display text-lg font-bold text-[#1A1745]">
-                  Research Projects
+                  {t.dashboard.researchProjects}
                 </h2>
               </div>
               <Link
                 to="/workspaces"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#4C2FE5] hover:underline"
               >
-                <span>View all</span>
+                <span>{t.dashboard.viewAll}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
