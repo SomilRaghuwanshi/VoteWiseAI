@@ -274,6 +274,183 @@ export class AnalyticsRepository {
     });
   }
 
+  async getExplorerStatesAnalytics(filter: AnalyticsFilter = {}) {
+    const cacheKey = normalizeCacheKey("analytics:explorer", filter);
+
+    return appCache.getOrSet(cacheKey, CACHE_TTL_MS, async () => {
+      const { whereSql, values, hasFilters } = buildWhereClause(filter);
+      const joinType = hasFilters ? "JOIN" : "LEFT JOIN";
+
+      const query = `
+        WITH filtered AS (
+          SELECT
+            s.id AS state_id,
+            s.name AS state_name,
+            s.code AS state_code,
+            con.id AS constituency_id,
+            er.id AS result_id,
+            er."candidateId" AS candidate_id,
+            er."partyId" AS party_id,
+            p.abbreviation AS party_abbr,
+            p.name AS party_name,
+            p."colorHex" AS party_color,
+            er."electionId" AS election_id,
+            er.votes,
+            er."voteSharePct" AS vote_share_pct,
+            c."totalAssets" AS total_assets,
+            c."criminalCases" AS criminal_cases,
+            c.education AS education,
+            ${WIN_CONDITION_SQL} AS is_win
+          FROM "State" s
+          ${joinType} "Constituency" con ON con."stateId" = s.id
+          ${joinType} "ElectionResult" er ON er."constituencyId" = con.id
+          ${joinType} "Election" e ON e.id = er."electionId"
+          ${joinType} "Party" p ON p.id = er."partyId"
+          ${joinType} "Candidate" c ON c.id = er."candidateId"
+          ${whereSql}
+        ),
+        party_by_state AS (
+          SELECT
+            state_id,
+            party_abbr,
+            party_name,
+            party_color,
+            COUNT(DISTINCT result_id) FILTER (WHERE is_win)::int AS party_wins,
+            COALESCE(SUM(votes), 0)::double precision AS party_votes,
+            ROW_NUMBER() OVER (
+              PARTITION BY state_id
+              ORDER BY
+                COUNT(DISTINCT result_id) FILTER (WHERE is_win) DESC,
+                COALESCE(SUM(votes), 0) DESC,
+                party_abbr ASC
+            ) AS rn
+          FROM filtered
+          WHERE party_abbr IS NOT NULL
+          GROUP BY state_id, party_abbr, party_name, party_color
+        ),
+        edu_by_state AS (
+          SELECT
+            state_id,
+            education,
+            COUNT(DISTINCT candidate_id)::int AS edu_count,
+            ROW_NUMBER() OVER (
+              PARTITION BY state_id
+              ORDER BY COUNT(DISTINCT candidate_id) DESC, education ASC
+            ) AS rn
+          FROM filtered
+          WHERE education IS NOT NULL AND BTRIM(education) <> '' AND LOWER(education) <> 'not disclosed'
+          GROUP BY state_id, education
+        ),
+        cand_agg AS (
+          SELECT DISTINCT
+            state_id,
+            candidate_id,
+            total_assets,
+            criminal_cases,
+            education
+          FROM filtered
+          WHERE candidate_id IS NOT NULL
+        ),
+        cand_state AS (
+          SELECT
+            state_id,
+            COALESCE(AVG(NULLIF(total_assets, 0)), 0)::double precision AS avg_assets,
+            COUNT(*) FILTER (WHERE total_assets IS NOT NULL AND total_assets > 0)::int AS disclosed_assets_count,
+            COALESCE(SUM(COALESCE(criminal_cases, 0)), 0)::int AS total_criminal_cases,
+            COUNT(*) FILTER (WHERE COALESCE(criminal_cases, 0) > 0)::int AS candidates_with_cases,
+            COUNT(*) FILTER (
+              WHERE education IS NOT NULL AND BTRIM(education) <> '' AND LOWER(education) <> 'not disclosed'
+            )::int AS disclosed_education_count
+          FROM cand_agg
+          GROUP BY state_id
+        )
+        SELECT
+          f.state_id AS id,
+          f.state_name AS name,
+          f.state_code AS code,
+          COUNT(DISTINCT f.constituency_id)::int AS "totalSeats",
+          COUNT(DISTINCT f.result_id)::int AS "resultsCount",
+          COUNT(DISTINCT f.result_id) FILTER (WHERE f.is_win)::int AS "winsCount",
+          COUNT(DISTINCT f.candidate_id)::int AS "candidatesCount",
+          COUNT(DISTINCT f.party_id)::int AS "partiesCount",
+          COUNT(DISTINCT f.election_id)::int AS "electionsCount",
+          COALESCE(ROUND(SUM(f.votes)), 0)::double precision AS "totalVotes",
+          COALESCE(ROUND(AVG(NULLIF(f.votes, 0))), 0)::int AS "averageVotes",
+          wp.party_abbr AS "winningParty",
+          wp.party_name AS "winningPartyName",
+          wp.party_color AS "winningPartyColor",
+          COALESCE(wp.party_wins, 0)::int AS "winningPartySeats",
+          CASE
+            WHEN COALESCE(SUM(f.votes), 0) > 0 AND wp.party_votes IS NOT NULL
+            THEN ROUND((wp.party_votes / SUM(f.votes) * 100)::numeric, 2)::double precision
+            ELSE 0
+          END AS "winningPartyVoteSharePct",
+          COALESCE(
+            ROUND(AVG(NULLIF(f.vote_share_pct, 0))::numeric, 2)::double precision,
+            CASE
+              WHEN COALESCE(SUM(f.votes), 0) > 0 AND wp.party_votes IS NOT NULL
+              THEN ROUND((wp.party_votes / SUM(f.votes) * 100)::numeric, 2)::double precision
+              ELSE 0
+            END
+          ) AS "voteSharePct",
+          ROUND((COALESCE(cs.avg_assets, 0) / 1000000.0)::numeric, 2)::double precision AS "avgAssetsMillions",
+          COALESCE(cs.disclosed_assets_count, 0)::int AS "disclosedAssetsCount",
+          COALESCE(cs.total_criminal_cases, 0)::int AS "totalCriminalCases",
+          COALESCE(cs.candidates_with_cases, 0)::int AS "candidatesWithCases",
+          COALESCE(es.education, 'Not Disclosed') AS "topEducation",
+          COALESCE(cs.disclosed_education_count, 0)::int AS "disclosedEducationCount"
+        FROM filtered f
+        LEFT JOIN party_by_state wp ON wp.state_id = f.state_id AND wp.rn = 1
+        LEFT JOIN edu_by_state es ON es.state_id = f.state_id AND es.rn = 1
+        LEFT JOIN cand_state cs ON cs.state_id = f.state_id
+        GROUP BY
+          f.state_id,
+          f.state_name,
+          f.state_code,
+          wp.party_abbr,
+          wp.party_name,
+          wp.party_color,
+          wp.party_wins,
+          wp.party_votes,
+          es.education,
+          cs.avg_assets,
+          cs.disclosed_assets_count,
+          cs.total_criminal_cases,
+          cs.candidates_with_cases,
+          cs.disclosed_education_count
+        ORDER BY f.state_name ASC
+      `;
+
+      return prisma.$queryRawUnsafe<
+        Array<{
+          id: string;
+          name: string;
+          code: string | null;
+          totalSeats: number;
+          resultsCount: number;
+          winsCount: number;
+          candidatesCount: number;
+          partiesCount: number;
+          electionsCount: number;
+          totalVotes: number;
+          averageVotes: number;
+          winningParty: string | null;
+          winningPartyName: string | null;
+          winningPartyColor: string | null;
+          winningPartySeats: number;
+          winningPartyVoteSharePct: number;
+          voteSharePct: number;
+          avgAssetsMillions: number;
+          disclosedAssetsCount: number;
+          totalCriminalCases: number;
+          candidatesWithCases: number;
+          topEducation: string;
+          disclosedEducationCount: number;
+        }>
+      >(query, ...values);
+    });
+  }
+
   async getPartiesAnalytics(filter: AnalyticsFilter = {}) {
     const cacheKey = normalizeCacheKey("analytics:parties", filter);
 

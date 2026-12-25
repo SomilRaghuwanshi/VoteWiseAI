@@ -36,6 +36,7 @@ export const Navbar: React.FC = () => {
 
   const navItems = [
     { label: t.nav.home, to: "/" },
+    { label: t.nav.explorer, to: "/explorer" },
     { label: t.nav.compare, to: "/compare" },
     { label: t.nav.candidates, to: "/candidates" },
     { label: t.nav.about, to: "/about" },

@@ -50,6 +50,11 @@ export const Footer: React.FC = () => {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/explorer" className="transition hover:text-[#1A1745]">
+                    {t.nav.explorer}
+                  </Link>
+                </li>
+                <li>
                   <Link to="/compare" className="transition hover:text-[#1A1745]">
                     {t.nav.compare}
                   </Link>

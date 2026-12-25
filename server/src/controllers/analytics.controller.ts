@@ -55,6 +55,26 @@ export class AnalyticsController {
     });
   });
 
+  getExplorerStates = asyncHandler(async (req: Request, res: Response) => {
+    const states = await analyticsService.getExplorerStates(parseAnalyticsFilter(req.query));
+
+    sendResponse({
+      res,
+      message: "Election Explorer state metrics retrieved successfully",
+      data: states,
+    });
+  });
+
+  getStateDetail = asyncHandler(async (req: Request, res: Response) => {
+    const detail = await analyticsService.getStateDetail(parseAnalyticsFilter(req.query));
+
+    sendResponse({
+      res,
+      message: "State dashboard analytics retrieved successfully",
+      data: detail,
+    });
+  });
+
   getParties = asyncHandler(async (req: Request, res: Response) => {
     const parties = await analyticsService.getParties(parseAnalyticsFilter(req.query));
 

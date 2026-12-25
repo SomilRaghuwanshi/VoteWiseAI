@@ -3,6 +3,7 @@ export type AppLanguage = "en" | "hi";
 export interface TranslationDictionary {
   nav: {
     home: string;
+    explorer: string;
     compare: string;
     candidates: string;
     about: string;
@@ -159,6 +160,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
   en: {
     nav: {
       home: "Home",
+      explorer: "Explorer",
       compare: "Compare",
       candidates: "Candidates",
       about: "About",
@@ -358,6 +360,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
   hi: {
     nav: {
       home: "होम",
+      explorer: "मानचित्र",
       compare: "तुलना",
       candidates: "उम्मीदवार",
       about: "परिचय",

@@ -5,6 +5,8 @@ const router = Router();
 
 router.get("/overview", analyticsController.getOverview);
 router.get("/states", analyticsController.getStates);
+router.get("/explorer", analyticsController.getExplorerStates);
+router.get("/state-detail", analyticsController.getStateDetail);
 router.get("/parties", analyticsController.getParties);
 router.get("/elections", analyticsController.getElections);
 router.get("/trends", analyticsController.getTrends);

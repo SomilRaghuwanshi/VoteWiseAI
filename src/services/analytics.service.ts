@@ -102,6 +102,84 @@ export interface ElectionTrendItem {
   aeVotes: number;
 }
 
+export interface ExplorerStateMetric {
+  id: string;
+  name: string;
+  code: string | null;
+  totalSeats: number;
+  resultsCount: number;
+  winsCount: number;
+  candidatesCount: number;
+  partiesCount: number;
+  electionsCount: number;
+  totalVotes: number;
+  averageVotes: number;
+  winningParty: string | null;
+  winningPartyName: string | null;
+  winningPartyColor: string | null;
+  winningPartySeats: number;
+  winningPartyVoteSharePct: number;
+  voteSharePct: number;
+  turnoutPct?: number | null;
+  avgAssetsMillions: number;
+  disclosedAssetsCount: number;
+  totalCriminalCases: number;
+  candidatesWithCases: number;
+  topEducation: string;
+  disclosedEducationCount: number;
+}
+
+export interface ConstituencyAnalyticsItem {
+  id: string;
+  name: string;
+  state: string;
+  level: string;
+  type: string | null;
+  resultsCount: number;
+  winsCount: number;
+  candidatesCount: number;
+  partiesCount: number;
+  electionsCount: number;
+  totalVotes: number;
+  averageVotes: number;
+  maxVotes: number;
+}
+
+export interface CandidateStatsPayload {
+  summary: {
+    totalCandidates: number;
+    multiTermCandidates: number;
+    singleTermCandidates: number;
+    totalContests: number;
+    totalWins: number;
+    maxContests: number;
+    averageContestsPerCandidate: number;
+    averageVotesPerCandidate: number;
+  };
+  topCandidates: {
+    id: string;
+    name: string;
+    state: string;
+    partyShort: string;
+    contestsCount: number;
+    winsCount: number;
+    totalVotes: number;
+    averageVotes: number;
+    firstYear: number | null;
+    latestYear: number | null;
+  }[];
+}
+
+export interface StateDashboardPayload {
+  overview: AnalyticsOverview;
+  stateMetrics: ExplorerStateMetric | null;
+  parties: PartyAnalyticsItem[];
+  trends: ElectionTrendItem[];
+  constituencies: ConstituencyAnalyticsItem[];
+  elections: ElectionAnalyticsItem[];
+  candidates: CandidateStatsPayload;
+}
+
 const CLIENT_CACHE_TTL_MS = 2 * 60 * 1000;
 const responseCache = new Map<string, { data: unknown; expiresAt: number }>();
 const inflightRequests = new Map<string, Promise<unknown>>();
@@ -178,6 +256,102 @@ export const analyticsService = {
         params,
       });
       return response.data.data || [];
+    });
+  },
+
+  async getConstituencies(params?: AnalyticsFilterParams): Promise<ConstituencyAnalyticsItem[]> {
+    return cachedFetch(buildFilterKey("constituencies", params), async () => {
+      const response = await apiClient.get<ApiEnvelope<ConstituencyAnalyticsItem[]>>(
+        "/analytics/constituencies",
+        { params }
+      );
+      return response.data.data || [];
+    });
+  },
+
+  async getCandidates(params?: AnalyticsFilterParams): Promise<CandidateStatsPayload> {
+    return cachedFetch(buildFilterKey("candidates", params), async () => {
+      const response = await apiClient.get<ApiEnvelope<CandidateStatsPayload>>(
+        "/analytics/candidates",
+        { params }
+      );
+      return response.data.data;
+    });
+  },
+
+  async getExplorerStates(params?: AnalyticsFilterParams): Promise<ExplorerStateMetric[]> {
+    return cachedFetch(buildFilterKey("explorer", params), async () => {
+      try {
+        const response = await apiClient.get<ApiEnvelope<ExplorerStateMetric[]>>(
+          "/analytics/explorer",
+          { params }
+        );
+        return response.data.data || [];
+      } catch {
+        // Fallback to existing /analytics/states endpoint if /explorer is not yet deployed
+        const states = await analyticsService.getStates(params);
+        return states.map((s) => ({
+          id: s.id,
+          name: s.name,
+          code: s.code,
+          totalSeats: s.constituenciesCount,
+          resultsCount: s.resultsCount ?? 0,
+          winsCount: s.winsCount ?? 0,
+          candidatesCount: s.candidatesCount,
+          partiesCount: s.partiesCount ?? 0,
+          electionsCount: s.electionsCount,
+          totalVotes: s.totalVotes ?? 0,
+          averageVotes: s.averageVotes ?? 0,
+          winningParty: null,
+          winningPartyName: null,
+          winningPartyColor: null,
+          winningPartySeats: 0,
+          winningPartyVoteSharePct: s.voteSharePct ?? 0,
+          voteSharePct: s.voteSharePct ?? 0,
+          avgAssetsMillions: 0,
+          disclosedAssetsCount: 0,
+          totalCriminalCases: 0,
+          candidatesWithCases: 0,
+          topEducation: "Not Disclosed",
+          disclosedEducationCount: 0,
+        }));
+      }
+    });
+  },
+
+  async getStateDetail(
+    stateName: string,
+    params?: Omit<AnalyticsFilterParams, "state">
+  ): Promise<StateDashboardPayload> {
+    const fullParams = { ...params, state: stateName };
+    return cachedFetch(buildFilterKey("state-detail", fullParams), async () => {
+      try {
+        const response = await apiClient.get<ApiEnvelope<StateDashboardPayload>>(
+          "/analytics/state-detail",
+          { params: fullParams }
+        );
+        return response.data.data;
+      } catch {
+        const [overview, explorerRows, parties, trends, constituencies, elections, candidates] =
+          await Promise.all([
+            analyticsService.getOverview(fullParams),
+            analyticsService.getExplorerStates(fullParams),
+            analyticsService.getParties({ ...fullParams, limit: 20 }),
+            analyticsService.getTrends({ state: stateName, type: params?.type }),
+            analyticsService.getConstituencies({ ...fullParams, limit: 40 }),
+            analyticsService.getElections({ state: stateName, year: params?.year, type: params?.type, limit: 25 }),
+            analyticsService.getCandidates({ ...fullParams, limit: 15 }),
+          ]);
+        return {
+          overview,
+          stateMetrics: explorerRows[0] || null,
+          parties,
+          trends,
+          constituencies,
+          elections,
+          candidates,
+        };
+      }
     });
   },
 

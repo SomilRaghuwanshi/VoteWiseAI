@@ -12,12 +12,14 @@ import { Collections } from "@/pages/Collections";
 import { Compare } from "@/pages/Compare";
 import { Dashboard } from "@/pages/Dashboard";
 import { DownloadsPage } from "@/pages/Downloads";
+import { ElectionExplorer } from "@/pages/ElectionExplorer";
 import { Home } from "@/pages/Home";
 import { Login } from "@/pages/Login";
 import { NotFound } from "@/pages/NotFound";
 import { Profile } from "@/pages/Profile";
 import { SearchHistoryPage } from "@/pages/SearchHistory";
 import { SettingsPage } from "@/pages/Settings";
+import { StateDashboard } from "@/pages/StateDashboard";
 import { WorkspaceDetail } from "@/pages/WorkspaceDetail";
 import { Workspaces } from "@/pages/Workspaces";
 
@@ -30,6 +32,8 @@ export function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/explorer" element={<ElectionExplorer />} />
+              <Route path="/explorer/state/:stateName" element={<StateDashboard />} />
               <Route path="/search" element={<Candidate />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/candidates" element={<Candidate />} />

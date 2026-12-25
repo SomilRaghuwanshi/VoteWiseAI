@@ -9,6 +9,33 @@ export class AnalyticsService {
     return analyticsRepository.getStatesAnalytics(filter);
   }
 
+  async getExplorerStates(filter: AnalyticsFilter = {}) {
+    return analyticsRepository.getExplorerStatesAnalytics(filter);
+  }
+
+  async getStateDetail(filter: AnalyticsFilter = {}) {
+    const [overview, explorerRows, parties, trends, constituencies, elections, candidates] =
+      await Promise.all([
+        analyticsRepository.getOverview(filter),
+        analyticsRepository.getExplorerStatesAnalytics(filter),
+        analyticsRepository.getPartiesAnalytics({ ...filter, limit: 20 }),
+        analyticsRepository.getElectionTrends({ state: filter.state, type: filter.type }),
+        analyticsRepository.getConstituenciesAnalytics({ ...filter, limit: 40 }),
+        analyticsRepository.getElectionsAnalytics({ state: filter.state, year: filter.year, type: filter.type, limit: 25 }),
+        analyticsRepository.getCandidateStatistics({ ...filter, limit: 15 }),
+      ]);
+
+    return {
+      overview,
+      stateMetrics: explorerRows[0] || null,
+      parties,
+      trends,
+      constituencies,
+      elections,
+      candidates,
+    };
+  }
+
   async getParties(filter: AnalyticsFilter = {}) {
     return analyticsRepository.getPartiesAnalytics(filter);
   }
