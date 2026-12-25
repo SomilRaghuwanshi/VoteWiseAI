@@ -9,9 +9,11 @@ import {
   BarChart3,
   Calendar,
   Flag,
+  Landmark,
   Layers,
   MapPin,
   TrendingUp,
+  UserCheck,
   Users,
 } from "lucide-react";
 import {
@@ -26,12 +28,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { findRulingGovernment, getPartyThemeColor } from "@/config/rulingGovernments";
 import { useLanguage } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/api";
 import { analyticsService, StateDashboardPayload } from "@/services/analytics.service";
 import { GlassCard } from "@/components/GlassCard";
+import { PartyBadgeLogo } from "@/components/explorer/PartyBadgeLogo";
 import { Badge } from "@/components/ui/badge";
-import { formatCompactVotes, getPartyColor } from "@/utils/indiaMapHelpers";
+import { formatCompactVotes } from "@/utils/indiaMapHelpers";
 
 const YEAR_OPTIONS: Array<{ value: number | "all"; label: string }> = [
   { value: 2004, label: "2004" },
@@ -45,6 +49,7 @@ const YEAR_OPTIONS: Array<{ value: number | "all"; label: string }> = [
 export const StateDashboard: React.FC = () => {
   const { stateName = "" } = useParams<{ stateName: string }>();
   const decodedState = decodeURIComponent(stateName);
+  const ruling = findRulingGovernment(decodedState);
   const { isHindi } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -75,8 +80,9 @@ export const StateDashboard: React.FC = () => {
     setIsLoading(true);
     setError(null);
 
+    const queryStateName = ruling?.aliases[0] || decodedState;
     analyticsService
-      .getStateDetail(decodedState, {
+      .getStateDetail(queryStateName, {
         ...(selectedYear !== "all" ? { year: selectedYear } : {}),
         ...(electionType ? { type: electionType } : {}),
       })
@@ -95,7 +101,7 @@ export const StateDashboard: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [decodedState, selectedYear, electionType]);
+  }, [decodedState, ruling, selectedYear, electionType]);
 
   const metrics = data?.stateMetrics;
   const overview = data?.overview;
@@ -115,29 +121,28 @@ export const StateDashboard: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1A1745] sm:text-4xl dark:text-[#F4F3FF]">
-              {decodedState}
+              {ruling?.stateName || decodedState}
             </h1>
-            {metrics?.winningParty && (
-              <Badge
-                variant="blue"
-                className="text-xs font-bold text-white"
-                style={{
-                  backgroundColor: getPartyColor(
-                    metrics.winningParty,
-                    metrics.winningPartyColor
-                  ),
-                  borderColor: "transparent",
-                }}
-              >
-                {isHindi ? "विजेता: " : "Leader: "}
-                {metrics.winningParty}
+            {ruling && (
+              <PartyBadgeLogo
+                partyShort={ruling.partyShort}
+                partyLogo={ruling.partyLogo}
+                partyColor={ruling.partyColor}
+                size="md"
+              />
+            )}
+            {ruling?.alliance && (
+              <Badge variant="outline" className="text-xs font-semibold">
+                {ruling.alliance}
               </Badge>
             )}
           </div>
           <p className="mt-1.5 text-sm text-[#5F6388] dark:text-[#B4B9DF]">
             {isHindi
-              ? `${decodedState} के दल प्रदर्शन, ऐतिहासिक रुझान, निर्वाचन क्षेत्र और प्रमुख उम्मीदवार`
-              : `Comprehensive electoral breakdown, party standings, historical trends, and constituency data for ${decodedState}.`}
+              ? `${ruling?.stateName || decodedState} की वर्तमान सरकार, दल प्रदर्शन, निर्वाचन क्षेत्र, उम्मीदवार विश्लेषण और ऐतिहासिक रुझान`
+              : `Overview, Current Government, Constituencies, Winning Party, Candidate Analytics, Vote Share, Turnout, and Historical Trends for ${
+                  ruling?.stateName || decodedState
+                }.`}
           </p>
         </div>
 
@@ -184,6 +189,78 @@ export const StateDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Current Government Banner Card */}
+      {ruling && (
+        <GlassCard padding="md" hoverGlow={false} className="mb-7">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#D9D5FF]/70 pb-4 sm:flex-row sm:items-center dark:border-[#2C2F5A]">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-sm"
+                style={{ backgroundColor: ruling.partyColor }}
+              >
+                <Landmark className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
+                  {isHindi ? "वर्तमान राज्य / केंद्र शासित सरकार" : "Current Government"}
+                </p>
+                <h2 className="font-display text-lg font-bold text-[#1A1745] dark:text-[#F4F3FF]">
+                  {ruling.rulingParty}
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <PartyBadgeLogo
+                partyShort={ruling.partyShort}
+                partyLogo={ruling.partyLogo}
+                partyColor={ruling.partyColor}
+                size="md"
+              />
+              <Badge variant="outline" className="text-xs">
+                {ruling.alliance}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-4">
+            <div>
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                <UserCheck className="h-3.5 w-3.5 text-[#4C2FE5]" />
+                {isHindi ? "मुख्यमंत्री / प्रशासन" : "Chief Minister"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
+                {ruling.chiefMinister}
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "कुल विधानसभा सीटें" : "Total Assembly Seats"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
+                {ruling.hasLegislature ? ruling.totalAssemblySeats : "No Legislature"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "पिछला चुनाव वर्ष" : "Last Election Year"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
+                {ruling.lastElectionYear ?? "Central Admin"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "राज्य कोड" : "State Code"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#4C2FE5] dark:text-[#A5B4FC]">
+                {ruling.stateCode}
+              </p>
+            </div>
+          </div>
+        </GlassCard>
+      )}
+
       {error && (
         <GlassCard padding="md" hoverGlow={false} className="mb-6 border-[#EF4444]/35">
           <div className="flex items-start gap-2.5 text-xs text-[#DC2626]">
@@ -212,35 +289,35 @@ export const StateDashboard: React.FC = () => {
           transition={{ duration: 0.35 }}
           className="space-y-7"
         >
-          {/* Headline State KPIs */}
+          {/* Overview KPIs */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                label: isHindi ? "कुल सीटें" : "Total Seats",
+                label: isHindi ? "अध्ययन किए गए निर्वाचन क्षेत्र" : "Constituencies (DB)",
                 value: String(overview?.totalConstituencies ?? metrics?.totalSeats ?? 0),
                 sub: `${overview?.totalElections ?? metrics?.electionsCount ?? 0} election cycles`,
                 icon: Layers,
               },
               {
-                label: isHindi ? "प्रमुख विजेता दल" : "Winning Party",
-                value: metrics?.winningParty || data?.parties[0]?.abbreviation || "N/A",
-                sub: `${metrics?.winningPartySeats ?? data?.parties[0]?.winsCount ?? 0} seats won`,
+                label: isHindi ? "शीर्ष विजेता दल (चक्र)" : "Winning Party (Cycle)",
+                value: metrics?.winningParty || data?.parties[0]?.abbreviation || ruling?.partyShort || "N/A",
+                sub: `${metrics?.winningPartySeats ?? data?.parties[0]?.winsCount ?? 0} wins recorded`,
                 icon: Award,
               },
               {
-                label: isHindi ? "प्रमुख वोट शेयर" : "Top Vote Share",
+                label: isHindi ? "वोट शेयर और मतदान" : "Vote Share & Turnout",
                 value: `${(
                   metrics?.winningPartyVoteSharePct ??
                   data?.parties[0]?.voteSharePct ??
                   0
                 ).toFixed(1)}%`,
-                sub: `${formatCompactVotes(overview?.totalVotes ?? 0)} total votes`,
+                sub: `${formatCompactVotes(metrics?.averageVotes ?? overview?.averageVotes ?? 0)} avg votes/seat`,
                 icon: BarChart3,
               },
               {
-                label: isHindi ? "उम्मीदवार एवं दल" : "Candidates & Parties",
+                label: isHindi ? "उम्मीदवार विश्लेषण" : "Candidate Analytics",
                 value: `${(overview?.totalCandidates ?? 0).toLocaleString()}`,
-                sub: `${overview?.totalParties ?? 0} political parties`,
+                sub: `${overview?.totalParties ?? 0} parties · ${(metrics?.womenSharePct ?? 0).toFixed(1)}% women`,
                 icon: Users,
               },
             ].map((card) => {
@@ -266,7 +343,6 @@ export const StateDashboard: React.FC = () => {
 
           {/* Charts Grid: Party Breakdown + Multi-Year Trend */}
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Party Seat Share Chart */}
             <GlassCard padding="md" hoverGlow={false} className="lg:col-span-6">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -290,14 +366,12 @@ export const StateDashboard: React.FC = () => {
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
                       <XAxis dataKey="abbreviation" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip
-                        formatter={(val: unknown) => [String(val ?? 0), "Seats Won"]}
-                      />
+                      <Tooltip formatter={(val: unknown) => [String(val ?? 0), "Seats Won"]} />
                       <Bar dataKey="winsCount" radius={[8, 8, 0, 0]}>
                         {data.parties.slice(0, 8).map((party) => (
                           <Cell
                             key={party.id}
-                            fill={getPartyColor(party.abbreviation, party.colorHex)}
+                            fill={getPartyThemeColor(party.abbreviation, party.colorHex)}
                           />
                         ))}
                       </Bar>
@@ -311,18 +385,15 @@ export const StateDashboard: React.FC = () => {
               )}
             </GlassCard>
 
-            {/* Historical Voter Turnout / Votes Across Cycles */}
             <GlassCard padding="md" hoverGlow={false} className="lg:col-span-6">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-[#4C2FE5]" />
                   <h2 className="font-display text-lg font-bold text-[#1A1745] dark:text-[#F4F3FF]">
-                    {isHindi ? "ऐतिहासिक मतदान रुझान" : "Historical Votes Polled Trend"}
+                    {isHindi ? "ऐतिहासिक मतदान रुझान" : "Historical Trends & Turnout"}
                   </h2>
                 </div>
-                <span className="text-xs font-medium text-[#5F6388]">
-                  All Recorded Cycles
-                </span>
+                <span className="text-xs font-medium text-[#5F6388]">All Recorded Cycles</span>
               </div>
 
               {data && data.trends.length > 0 ? (
@@ -368,19 +439,18 @@ export const StateDashboard: React.FC = () => {
             </GlassCard>
           </div>
 
-          {/* Constituencies & Top Candidates */}
+          {/* Constituencies & Candidate Analytics Lists */}
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Constituencies */}
             <GlassCard padding="md" hoverGlow={false} className="lg:col-span-6">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-[#4C2FE5]" />
                   <h2 className="font-display text-lg font-bold text-[#1A1745] dark:text-[#F4F3FF]">
-                    {isHindi ? "प्रमुख निर्वाचन क्षेत्र" : "Constituencies Breakdown"}
+                    {isHindi ? "निर्वाचन क्षेत्र" : "Constituencies"}
                   </h2>
                 </div>
                 <Link
-                  to={`/candidates?state=${encodeURIComponent(decodedState)}`}
+                  to={`/candidates?state=${encodeURIComponent(ruling?.aliases[0] || decodedState)}`}
                   className="text-xs font-semibold text-[#4C2FE5] hover:underline"
                 >
                   Explore all
@@ -391,7 +461,7 @@ export const StateDashboard: React.FC = () => {
                 {(data?.constituencies || []).slice(0, 20).map((c) => (
                   <Link
                     key={c.id}
-                    to={`/candidates?state=${encodeURIComponent(decodedState)}&constituency=${encodeURIComponent(c.name)}`}
+                    to={`/candidates?state=${encodeURIComponent(ruling?.aliases[0] || decodedState)}&constituency=${encodeURIComponent(c.name)}`}
                     className="flex items-center justify-between gap-3 rounded-2xl border border-[#D9D5FF]/70 bg-[#FAFAFF] px-3.5 py-2.5 text-xs transition hover:border-[#4C2FE5]/50 hover:bg-[#F3F0FF]/60 dark:border-[#2C2F5A] dark:bg-[#171936]"
                   >
                     <div className="min-w-0">
@@ -413,17 +483,16 @@ export const StateDashboard: React.FC = () => {
               </div>
             </GlassCard>
 
-            {/* Top Candidates */}
             <GlassCard padding="md" hoverGlow={false} className="lg:col-span-6">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-[#4C2FE5]" />
                   <h2 className="font-display text-lg font-bold text-[#1A1745] dark:text-[#F4F3FF]">
-                    {isHindi ? "प्रमुख उम्मीदवार" : "Top Candidates in State"}
+                    {isHindi ? "उम्मीदवार विश्लेषण" : "Candidate Analytics"}
                   </h2>
                 </div>
                 <Link
-                  to={`/candidates?state=${encodeURIComponent(decodedState)}`}
+                  to={`/candidates?state=${encodeURIComponent(ruling?.aliases[0] || decodedState)}`}
                   className="text-xs font-semibold text-[#4C2FE5] hover:underline"
                 >
                   View directory
@@ -444,7 +513,7 @@ export const StateDashboard: React.FC = () => {
                         </span>
                         <span
                           className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                          style={{ backgroundColor: getPartyColor(cand.partyShort) }}
+                          style={{ backgroundColor: getPartyThemeColor(cand.partyShort) }}
                         >
                           {cand.partyShort}
                         </span>

@@ -127,6 +127,8 @@ export interface ExplorerStateMetric {
   candidatesWithCases: number;
   topEducation: string;
   disclosedEducationCount: number;
+  womenCandidatesCount?: number;
+  womenSharePct?: number;
 }
 
 export interface ConstituencyAnalyticsItem {

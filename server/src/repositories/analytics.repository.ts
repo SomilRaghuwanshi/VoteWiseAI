@@ -300,6 +300,7 @@ export class AnalyticsRepository {
             c."totalAssets" AS total_assets,
             c."criminalCases" AS criminal_cases,
             c.education AS education,
+            c.gender AS gender,
             ${WIN_CONDITION_SQL} AS is_win
           FROM "State" s
           ${joinType} "Constituency" con ON con."stateId" = s.id
@@ -347,7 +348,8 @@ export class AnalyticsRepository {
             candidate_id,
             total_assets,
             criminal_cases,
-            education
+            education,
+            gender
           FROM filtered
           WHERE candidate_id IS NOT NULL
         ),
@@ -360,7 +362,9 @@ export class AnalyticsRepository {
             COUNT(*) FILTER (WHERE COALESCE(criminal_cases, 0) > 0)::int AS candidates_with_cases,
             COUNT(*) FILTER (
               WHERE education IS NOT NULL AND BTRIM(education) <> '' AND LOWER(education) <> 'not disclosed'
-            )::int AS disclosed_education_count
+            )::int AS disclosed_education_count,
+            COUNT(*) FILTER (WHERE LOWER(COALESCE(gender, '')) IN ('f', 'female', 'woman'))::int AS women_candidates_count,
+            COUNT(*)::int AS total_unique_candidates
           FROM cand_agg
           GROUP BY state_id
         )
@@ -398,7 +402,13 @@ export class AnalyticsRepository {
           COALESCE(cs.total_criminal_cases, 0)::int AS "totalCriminalCases",
           COALESCE(cs.candidates_with_cases, 0)::int AS "candidatesWithCases",
           COALESCE(es.education, 'Not Disclosed') AS "topEducation",
-          COALESCE(cs.disclosed_education_count, 0)::int AS "disclosedEducationCount"
+          COALESCE(cs.disclosed_education_count, 0)::int AS "disclosedEducationCount",
+          COALESCE(cs.women_candidates_count, 0)::int AS "womenCandidatesCount",
+          CASE
+            WHEN COALESCE(cs.total_unique_candidates, 0) > 0
+            THEN ROUND((cs.women_candidates_count::double precision / cs.total_unique_candidates * 100)::numeric, 1)::double precision
+            ELSE 0
+          END AS "womenSharePct"
         FROM filtered f
         LEFT JOIN party_by_state wp ON wp.state_id = f.state_id AND wp.rn = 1
         LEFT JOIN edu_by_state es ON es.state_id = f.state_id AND es.rn = 1
@@ -417,7 +427,9 @@ export class AnalyticsRepository {
           cs.disclosed_assets_count,
           cs.total_criminal_cases,
           cs.candidates_with_cases,
-          cs.disclosed_education_count
+          cs.disclosed_education_count,
+          cs.women_candidates_count,
+          cs.total_unique_candidates
         ORDER BY f.state_name ASC
       `;
 
@@ -446,6 +458,8 @@ export class AnalyticsRepository {
           candidatesWithCases: number;
           topEducation: string;
           disclosedEducationCount: number;
+          womenCandidatesCount: number;
+          womenSharePct: number;
         }>
       >(query, ...values);
     });
