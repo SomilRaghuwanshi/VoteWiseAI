@@ -53,7 +53,7 @@ export const HeroMockup: React.FC<HeroMockupProps> = React.memo(({ overview }) =
       {/* 1. Soft Lavender Radial Halo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-6 rounded-full bg-gradient-to-tr from-[#6D4EFF]/25 via-[#8B6CFF]/20 to-[#E8E2FF]/40 blur-3xl"
+        className="pointer-events-none absolute -inset-6 rounded-full bg-gradient-to-tr from-[#6D4EFF]/25 via-[#8B6CFF]/20 to-[#E8E2FF]/40 blur-3xl dark:to-[#4C2FE5]/20"
       />
 
       {/* 2. Floating AI Globe & India Election Network Visualization Badge */}
@@ -204,7 +204,7 @@ export const HeroMockup: React.FC<HeroMockupProps> = React.memo(({ overview }) =
             )}
 
             {/* AI Summary Panel */}
-            <div className="mt-3.5 rounded-[20px] border border-[#D9D5FF] bg-[#F3F0FF]/80 p-4">
+            <div className="mt-3.5 rounded-[20px] border border-[#D9D5FF] bg-[#F3F0FF]/80 p-4 dark:bg-[#191638]/90">
               <div className="mb-1.5 flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#4C2FE5]">
                   <Sparkles className="h-3.5 w-3.5 text-[#6D4EFF]" />

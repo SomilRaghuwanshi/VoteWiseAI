@@ -7,9 +7,12 @@ import searchRoutes from "./search.routes.js";
 import comparisonRoutes from "./comparison.routes.js";
 import analyticsRoutes from "./analytics.routes.js";
 import aiRoutes from "./ai.routes.js";
+import authRoutes from "./auth.routes.js";
+import userWorkspaceRoutes from "./userWorkspace.routes.js";
 
 const router = Router();
 
+router.use("/auth", authRoutes);
 router.use("/candidates", candidateRoutes);
 router.use("/elections", electionRoutes);
 router.use("/parties", partyRoutes);
@@ -18,5 +21,6 @@ router.use("/search", searchRoutes);
 router.use("/compare", comparisonRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/ai", aiRoutes);
+router.use("/", userWorkspaceRoutes);
 
 export default router;

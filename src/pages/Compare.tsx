@@ -1,18 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeftRight,
   Award,
+  Bookmark,
   Building2,
   CheckCircle2,
   DollarSign,
+  Download,
+  FolderPlus,
   Gavel,
   GraduationCap,
   HelpCircle,
   Landmark,
   RefreshCw,
+  Save,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -22,11 +26,18 @@ import {
 } from "lucide-react";
 import { GlassCard } from "@/components/GlassCard";
 import { SectionHeading } from "@/components/SectionHeading";
+import { SaveToWorkspaceModal } from "@/components/workspace/SaveToWorkspaceModal";
+import { useAuth } from "@/context/AuthContext";
 import { Candidate } from "@/types/candidate";
 import { formatAssetCompact } from "@/lib/utils";
 import { getApiErrorMessage } from "@/services/api";
 import { candidateService } from "@/services/candidate.service";
 import { CompareApiResponse, compareService } from "@/services/compare.service";
+import {
+  openPrintableReport,
+  triggerFileDownload,
+  workspaceService,
+} from "@/services/workspace.service";
 import {
   AIInsights,
   AnalyticsChart,
@@ -40,6 +51,9 @@ import {
 
 export const Compare: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const paramA = searchParams.get("a") || searchParams.get("id1") || "";
   const paramB = searchParams.get("b") || searchParams.get("id2") || "";
@@ -49,6 +63,10 @@ export const Compare: React.FC = () => {
   const [comparisonData, setComparisonData] = useState<CompareApiResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [savingComparison, setSavingComparison] = useState(false);
+  const lastTrackedCompareRef = useRef<string>("");
 
   const loadComparison = useCallback(async () => {
     setError(null);
@@ -96,6 +114,19 @@ export const Compare: React.FC = () => {
       setComparisonData(data);
       setSlotA(data.candidateA);
       setSlotB(data.candidateB);
+
+      const pairKey = `${data.candidateA.id}__${data.candidateB.id}`;
+      if (isAuthenticated && lastTrackedCompareRef.current !== pairKey) {
+        lastTrackedCompareRef.current = pairKey;
+        void workspaceService
+          .recordRecentView({
+            entityType: "COMPARISON",
+            entityId: pairKey,
+            title: `${data.candidateA.name} vs ${data.candidateB.name}`,
+            subtitle: `${data.candidateA.partyShort} vs ${data.candidateB.partyShort}`,
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       setComparisonData(null);
       setError(getApiErrorMessage(err, "Failed to load comparison metrics from database."));
@@ -110,6 +141,99 @@ export const Compare: React.FC = () => {
 
   const candidateA = comparisonData?.candidateA;
   const candidateB = comparisonData?.candidateB;
+
+  const handleSaveComparison = async () => {
+    if (!candidateA || !candidateB) return;
+    if (!isAuthenticated) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+    setSavingComparison(true);
+    try {
+      await workspaceService.createSavedComparison({
+        candidateAId: candidateA.id,
+        candidateBId: candidateB.id,
+        candidateAName: candidateA.name,
+        candidateBName: candidateB.name,
+        title: `${candidateA.name} vs ${candidateB.name}`,
+        description: `${candidateA.partyShort} (${candidateA.state}) compared with ${candidateB.partyShort} (${candidateB.state})`,
+      });
+      setActionNotice("Comparison saved to your workspace history.");
+    } finally {
+      setSavingComparison(false);
+    }
+  };
+
+  const handleBookmarkComparison = async () => {
+    if (!candidateA || !candidateB) return;
+    if (!isAuthenticated) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+    await workspaceService.upsertBookmark({
+      entityType: "COMPARISON",
+      entityId: `${candidateA.id}__${candidateB.id}`,
+      title: `${candidateA.name} vs ${candidateB.name}`,
+      subtitle: `${candidateA.partyShort} vs ${candidateB.partyShort}`,
+      category: "Comparison",
+    });
+    setActionNotice("Comparison bookmarked.");
+  };
+
+  const handleExportComparisonPdf = async () => {
+    if (!candidateA || !candidateB) return;
+    openPrintableReport(`${candidateA.name} vs ${candidateB.name} — Comparison`, [
+      {
+        heading: "Side-by-Side Overview",
+        rows: [
+          ["Candidate A", `${candidateA.name} (${candidateA.partyShort}, ${candidateA.state})`],
+          ["Candidate B", `${candidateB.name} (${candidateB.partyShort}, ${candidateB.state})`],
+          ["Net Assets", `${formatAssetCompact(candidateA.netAssetsMillions)} vs ${formatAssetCompact(candidateB.netAssetsMillions)}`],
+          ["Criminal Cases", `${candidateA.criminalCases} vs ${candidateB.criminalCases}`],
+          ["Attendance", `${candidateA.attendanceRate}% vs ${candidateB.attendanceRate}%`],
+          ["Affidavit Score", `${candidateA.affidavitScore}/100 vs ${candidateB.affidavitScore}/100`],
+        ],
+      },
+    ]);
+    if (isAuthenticated) {
+      await workspaceService
+        .recordDownload({
+          exportType: "COMPARISON_EXPORT",
+          title: `${candidateA.name} vs ${candidateB.name}`,
+          fileName: `${candidateA.name}-vs-${candidateB.name}.pdf`.toLowerCase().replace(/\s+/g, "-"),
+          format: "pdf",
+          entityId: `${candidateA.id}__${candidateB.id}`,
+        })
+        .catch(() => {});
+      setActionNotice("Comparison report logged to Download History.");
+    }
+  };
+
+  const handleExportComparisonCsv = async () => {
+    if (!candidateA || !candidateB) return;
+    const rows = [
+      ["Metric", candidateA.name, candidateB.name].join(","),
+      ["Party", candidateA.partyShort, candidateB.partyShort].join(","),
+      ["State", candidateA.state, candidateB.state].join(","),
+      ["NetAssetsM", candidateA.netAssetsMillions, candidateB.netAssetsMillions].join(","),
+      ["CriminalCases", candidateA.criminalCases, candidateB.criminalCases].join(","),
+      ["AffidavitScore", candidateA.affidavitScore, candidateB.affidavitScore].join(","),
+    ].join("\n");
+    const fileName = `${candidateA.name}-vs-${candidateB.name}.csv`.toLowerCase().replace(/\s+/g, "-");
+    triggerFileDownload(rows, fileName, "text/csv;charset=utf-8");
+    if (isAuthenticated) {
+      await workspaceService
+        .recordDownload({
+          exportType: "CSV_EXPORT",
+          title: `${candidateA.name} vs ${candidateB.name} CSV`,
+          fileName,
+          format: "csv",
+          entityId: `${candidateA.id}__${candidateB.id}`,
+        })
+        .catch(() => {});
+      setActionNotice("CSV exported to Download History.");
+    }
+  };
 
   // Handler to change Candidate A
   const handleSelectA = (candidate: Candidate) => {
@@ -578,6 +702,70 @@ export const Compare: React.FC = () => {
       {/* Active Comparison Results */}
       {comparisonTables && candidateA && candidateB && (
         <>
+          {/* Workspace & Export Action Strip */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D9D5FF] bg-white/90 px-4 py-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={savingComparison}
+                onClick={() => void handleSaveComparison()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{savingComparison ? "Saving..." : "Save Comparison"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleBookmarkComparison()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-semibold text-[#1A1745] hover:border-[#8B6CFF]"
+              >
+                <Bookmark className="h-3.5 w-3.5 text-[#4C2FE5]" />
+                <span>Bookmark</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    navigate("/login", { state: { from: location } });
+                    return;
+                  }
+                  setSaveModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-semibold text-[#1A1745] hover:border-[#8B6CFF]"
+              >
+                <FolderPlus className="h-3.5 w-3.5 text-[#4C2FE5]" />
+                <span>Save to Workspace</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleExportComparisonPdf()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D9D5FF] bg-white px-3 py-2 text-xs font-semibold text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#4C2FE5]" />
+                <span>PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportComparisonCsv()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#D9D5FF] bg-white px-3 py-2 text-xs font-semibold text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#6D4EFF]" />
+                <span>CSV</span>
+              </button>
+            </div>
+          </div>
+
+          {actionNotice && (
+            <div className="mb-5 rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] px-4 py-2 text-xs font-semibold text-[#4C2FE5]">
+              {actionNotice}
+            </div>
+          )}
+
           {/* SECTION 1: AI CANDIDATE SNAPSHOT */}
           <motion.div
             key={`snapshot-${candidateA.id}-${candidateB.id}`}
@@ -797,6 +985,20 @@ export const Compare: React.FC = () => {
           key={`${candidateA.id}-${candidateB.id}`}
           candidateA={candidateA}
           candidateB={candidateB}
+        />
+
+        <SaveToWorkspaceModal
+          isOpen={saveModalOpen}
+          onClose={() => setSaveModalOpen(false)}
+          itemType="COMPARISON"
+          entityId={`${candidateA.id}__${candidateB.id}`}
+          title={`${candidateA.name} vs ${candidateB.name}`}
+          subtitle={`${candidateA.partyShort} (${candidateA.state}) vs ${candidateB.partyShort} (${candidateB.state})`}
+          payload={{
+            candidateAId: candidateA.id,
+            candidateBId: candidateB.id,
+          }}
+          onSaved={(msg) => setActionNotice(msg)}
         />
       </section>
 

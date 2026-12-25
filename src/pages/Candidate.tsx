@@ -1,14 +1,17 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowUpRight,
+  Bookmark,
   Building2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  FolderPlus,
   Globe,
   GraduationCap,
   MapPin,
@@ -27,8 +30,16 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CandidateAISummary } from "@/components/analytics/CandidateAISummary";
 import { CandidateAnalyticsDashboard } from "@/components/analytics/CandidateAnalyticsDashboard";
+import { CandidateNotesPanel } from "@/components/workspace/CandidateNotesPanel";
+import { SaveToWorkspaceModal } from "@/components/workspace/SaveToWorkspaceModal";
+import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/services/api";
 import { candidateService } from "@/services/candidate.service";
+import {
+  openPrintableReport,
+  triggerFileDownload,
+  workspaceService,
+} from "@/services/workspace.service";
 import {
   SearchEntityCandidate,
   SearchEntityConstituency,
@@ -60,7 +71,14 @@ function normalizeCategoryParam(raw: string | null): SearchCategoryType {
 export const Candidate: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null);
+  const lastTrackedSearchRef = useRef<string>("");
+  const lastTrackedCandidateRef = useRef<string>("");
 
   const backSearch =
     (location.state as { backSearch?: string } | null)?.backSearch || "";
@@ -202,7 +220,25 @@ export const Candidate: React.FC = () => {
       try {
         if (id) {
           const profile = await candidateService.getCandidateById(id, signal);
-          if (!signal?.aborted) setSelected(profile);
+          if (!signal?.aborted) {
+            setSelected(profile);
+            if (isAuthenticated && lastTrackedCandidateRef.current !== profile.id) {
+              lastTrackedCandidateRef.current = profile.id;
+              void workspaceService
+                .recordRecentView({
+                  entityType: "CANDIDATE",
+                  entityId: profile.id,
+                  title: profile.name,
+                  subtitle: `${profile.partyShort} · ${profile.constituency}, ${profile.state}`,
+                  metadata: {
+                    state: profile.state,
+                    party: profile.partyShort,
+                    constituency: profile.constituency,
+                  },
+                })
+                .catch(() => {});
+            }
+          }
         } else {
           setSelected(undefined);
           const res = await searchService.search(
@@ -230,6 +266,41 @@ export const Candidate: React.FC = () => {
             constituencies: res.counts?.constituencies ?? 0,
             states: res.counts?.states ?? 0,
           });
+
+          const hasSearchInput = Boolean(
+            urlQuery || urlState || urlEducation || urlProfession || urlParty || urlConstituency
+          );
+          const searchSig = JSON.stringify({
+            urlQuery,
+            urlCategory,
+            urlState,
+            urlEducation,
+            urlProfession,
+            urlParty,
+            urlConstituency,
+          });
+          if (
+            isAuthenticated &&
+            hasSearchInput &&
+            page === 1 &&
+            lastTrackedSearchRef.current !== searchSig
+          ) {
+            lastTrackedSearchRef.current = searchSig;
+            void workspaceService
+              .recordSearchHistory({
+                query: urlQuery,
+                category: urlCategory,
+                filters: {
+                  state: urlState,
+                  education: urlEducation,
+                  profession: urlProfession,
+                  party: urlParty,
+                  constituency: urlConstituency,
+                },
+                resultsCount: res.totalCount ?? res.total ?? 0,
+              })
+              .catch(() => {});
+          }
         }
       } catch (err) {
         if (signal?.aborted) return;
@@ -245,6 +316,7 @@ export const Candidate: React.FC = () => {
     },
     [
       id,
+      isAuthenticated,
       urlQuery,
       urlCategory,
       urlState,
@@ -255,6 +327,128 @@ export const Candidate: React.FC = () => {
       page,
     ]
   );
+
+  useEffect(() => {
+    if (!isAuthenticated || !selected) {
+      setIsBookmarked(false);
+      return;
+    }
+    let active = true;
+    workspaceService
+      .listBookmarks({ entityType: "CANDIDATE", limit: 100 })
+      .then((res) => {
+        if (active) {
+          setIsBookmarked(res.bookmarks.some((b) => b.entityId === selected.id));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, selected]);
+
+  const handleToggleBookmark = async () => {
+    if (!selected) return;
+    if (!isAuthenticated) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+    if (isBookmarked) {
+      await workspaceService.deleteBookmarkByEntity("CANDIDATE", selected.id);
+      setIsBookmarked(false);
+      setWorkspaceNotice("Removed from bookmarks.");
+    } else {
+      await workspaceService.upsertBookmark({
+        entityType: "CANDIDATE",
+        entityId: selected.id,
+        title: selected.name,
+        subtitle: `${selected.partyShort} · ${selected.constituency}, ${selected.state}`,
+        category: selected.partyShort || "Candidate",
+        metadata: { state: selected.state, party: selected.partyShort },
+      });
+      setIsBookmarked(true);
+      setWorkspaceNotice("Saved to your bookmarks.");
+    }
+  };
+
+  const handleExportCandidatePdf = async () => {
+    if (!selected) return;
+    openPrintableReport(`${selected.name} — Civic Affidavit Dossier`, [
+      {
+        heading: "Candidate Overview",
+        rows: [
+          ["Full Name", selected.name],
+          ["Party", `${selected.party} (${selected.partyShort})`],
+          ["Constituency", `${selected.constituency}, ${selected.state}`],
+          ["Education", selected.education],
+          ["Profession", selected.profession || "Public Representative"],
+        ],
+      },
+      {
+        heading: "Financial & Legal Disclosures",
+        rows: [
+          ["Net Assets", formatAssetCompact(selected.netAssetsMillions)],
+          ["Liabilities", formatAssetCompact(selected.liabilitiesMillions)],
+          ["Pending Criminal Cases", String(selected.criminalCases)],
+          ["Attendance Rate", `${selected.attendanceRate}%`],
+          ["Affidavit Score", `${selected.affidavitScore}/100`],
+        ],
+      },
+      {
+        heading: "Electoral History",
+        rows: selected.electionHistory.map((e) => [
+          `${e.year} · ${e.constituency}`,
+          `${e.result} (${e.voteShare})`,
+        ]),
+      },
+    ]);
+
+    if (isAuthenticated) {
+      await workspaceService
+        .recordDownload({
+          exportType: "PDF_REPORT",
+          title: `${selected.name} Affidavit Dossier`,
+          fileName: `${selected.name.toLowerCase().replace(/\s+/g, "-")}-dossier.pdf`,
+          format: "pdf",
+          entityId: selected.id,
+          metadata: { state: selected.state, party: selected.partyShort },
+        })
+        .catch(() => {});
+      setWorkspaceNotice("Report logged to your Download History.");
+    }
+  };
+
+  const handleExportCandidateCsv = async () => {
+    if (!selected) return;
+    const csvRows = [
+      ["Name", "Party", "Constituency", "State", "Education", "NetAssetsM", "CriminalCases", "AffidavitScore"].join(","),
+      [
+        `"${selected.name.replace(/"/g, '""')}"`,
+        `"${selected.partyShort}"`,
+        `"${selected.constituency.replace(/"/g, '""')}"`,
+        `"${selected.state.replace(/"/g, '""')}"`,
+        `"${selected.education.replace(/"/g, '""')}"`,
+        selected.netAssetsMillions,
+        selected.criminalCases,
+        selected.affidavitScore,
+      ].join(","),
+    ].join("\n");
+    const fileName = `${selected.name.toLowerCase().replace(/\s+/g, "-")}-profile.csv`;
+    triggerFileDownload(csvRows, fileName, "text/csv;charset=utf-8");
+
+    if (isAuthenticated) {
+      await workspaceService
+        .recordDownload({
+          exportType: "CSV_EXPORT",
+          title: `${selected.name} Profile CSV`,
+          fileName,
+          format: "csv",
+          entityId: selected.id,
+        })
+        .catch(() => {});
+      setWorkspaceNotice("CSV exported and saved to Download History.");
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -901,10 +1095,64 @@ export const Candidate: React.FC = () => {
             </div>
           </div>
 
-          <GradientButton to={`/compare?a=${selected.id}`} size="md" variant="primary">
-            Compare with Peer
-          </GradientButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleToggleBookmark()}
+              className={`inline-flex items-center gap-1.5 rounded-[14px] border px-3.5 py-2 text-xs font-semibold transition ${
+                isBookmarked
+                  ? "border-[#4C2FE5] bg-[#F3F0FF] text-[#4C2FE5]"
+                  : "border-[#D9D5FF] bg-white text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              <span>{isBookmarked ? "Bookmarked" : "Bookmark"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  navigate("/login", { state: { from: location } });
+                  return;
+                }
+                setSaveModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#5F6388] transition hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:text-[#1A1745]"
+            >
+              <FolderPlus className="h-3.5 w-3.5 text-[#4C2FE5]" />
+              <span>Save to Workspace</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleExportCandidatePdf()}
+              className="inline-flex items-center gap-1.5 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#5F6388] transition hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:text-[#1A1745]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#4C2FE5]" />
+              <span>PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleExportCandidateCsv()}
+              className="inline-flex items-center gap-1.5 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 text-xs font-semibold text-[#5F6388] transition hover:border-[#8B6CFF] hover:bg-[#F3F0FF] hover:text-[#1A1745]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#6D4EFF]" />
+              <span>CSV</span>
+            </button>
+
+            <GradientButton to={`/compare?a=${selected.id}`} size="md" variant="primary">
+              Compare with Peer
+            </GradientButton>
+          </div>
         </div>
+
+        {workspaceNotice && (
+          <div className="mt-4 rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] px-3.5 py-2 text-xs font-medium text-[#4C2FE5]">
+            {workspaceNotice}
+          </div>
+        )}
 
         {/* Key Snapshot Tiles */}
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -999,6 +1247,24 @@ export const Candidate: React.FC = () => {
           </GlassCard>
         </TabsContent>
       </Tabs>
+
+      <CandidateNotesPanel candidateId={selected.id} candidateName={selected.name} />
+
+      <SaveToWorkspaceModal
+        isOpen={saveModalOpen}
+        onClose={() => setSaveModalOpen(false)}
+        itemType="CANDIDATE"
+        entityId={selected.id}
+        title={selected.name}
+        subtitle={`${selected.partyShort} · ${selected.constituency}, ${selected.state}`}
+        payload={{
+          partyShort: selected.partyShort,
+          constituency: selected.constituency,
+          state: selected.state,
+          affidavitScore: selected.affidavitScore,
+        }}
+        onSaved={(msg) => setWorkspaceNotice(msg)}
+      />
     </div>
   );
 };

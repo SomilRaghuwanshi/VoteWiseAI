@@ -1,8 +1,24 @@
-import React, { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Github, Menu, Moon, Sun, X } from "lucide-react";
+import {
+  Bookmark,
+  ChevronDown,
+  FolderKanban,
+  Github,
+  Layers,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  User,
+  X,
+} from "lucide-react";
 import logoMarkImg from "@/assets/logo-mark.png";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +31,42 @@ const navItems = [
 
 /**
  * Floating semi-transparent navbar with blur background, sticky scroll behavior,
- * and Day/Night theme toggle.
+ * Day/Night theme toggle, and Google authenticated user dropdown.
  */
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    setMobileOpen(false);
+    await logout();
+    navigate("/");
+  };
+
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((w) => w[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "U";
 
   return (
     <header className="sticky top-3 z-50 px-4 sm:px-6 lg:px-8">
@@ -51,7 +98,7 @@ export const Navbar: React.FC = () => {
                 cn(
                   "rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-[#F3F0FF] text-[#4C2FE5] font-semibold border border-[#D9D5FF]"
+                    ? "border border-[#D9D5FF] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
                     : "text-[#5F6388] hover:bg-[#F3F0FF]/70 hover:text-[#1A1745]"
                 )
               }
@@ -112,6 +159,106 @@ export const Navbar: React.FC = () => {
             </AnimatePresence>
           </button>
 
+          {/* Auth Action: Sign in with Google OR Avatar Dropdown */}
+          {!isLoading && !isAuthenticated && (
+            <Link
+              to="/login"
+              className="hidden items-center gap-1.5 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.5)] transition-all duration-200 hover:scale-[1.02] hover:brightness-105 sm:inline-flex"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Sign in with Google</span>
+            </Link>
+          )}
+
+          {isAuthenticated && user && (
+            <div ref={menuRef} className="relative hidden sm:block">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                className="flex items-center gap-2 rounded-[14px] border border-[#D9D5FF] bg-white py-1.5 pl-1.5 pr-2.5 text-xs font-semibold text-[#1A1745] shadow-sm transition hover:border-[#8B6CFF] hover:bg-[#F3F0FF]"
+              >
+                {user.profileImage ? (
+                  <img
+                    src={user.profileImage}
+                    alt={user.name}
+                    className="h-7 w-7 rounded-lg object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] text-[11px] font-bold text-white">
+                    {userInitials}
+                  </div>
+                )}
+                <span className="max-w-[110px] truncate hidden lg:inline">
+                  {user.name.split(" ")[0]}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 text-[#5F6388] transition-transform",
+                    menuOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              <AnimatePresence>
+                {menuOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-[#D9D5FF] bg-white/95 p-2 shadow-glass-elevated backdrop-blur-2xl"
+                  >
+                    <div className="border-b border-[#D9D5FF]/70 px-3 py-2.5">
+                      <p className="truncate text-xs font-bold text-[#1A1745]">{user.name}</p>
+                      <p className="truncate text-[11px] text-[#5F6388]">{user.email}</p>
+                    </div>
+
+                    <div className="mt-1.5 space-y-0.5">
+                      {[
+                        { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+                        { label: "Profile", to: "/profile", icon: User },
+                        { label: "Research Workspace", to: "/workspaces", icon: FolderKanban },
+                        { label: "Bookmarks", to: "/bookmarks", icon: Bookmark },
+                        { label: "Collections", to: "/collections", icon: Layers },
+                        { label: "Settings", to: "/settings", icon: Settings },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            role="menuitem"
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#5F6388] transition hover:bg-[#F3F0FF] hover:text-[#4C2FE5]"
+                          >
+                            <Icon className="h-4 w-4" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-1.5 border-t border-[#D9D5FF]/70 pt-1.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#EF4444] transition hover:bg-[#EF4444]/10"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -144,7 +291,7 @@ export const Navbar: React.FC = () => {
                     cn(
                       "block rounded-xl px-4 py-2.5 text-sm font-semibold transition-all",
                       isActive
-                        ? "bg-[#F3F0FF] text-[#4C2FE5] border border-[#D9D5FF]"
+                        ? "border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]"
                         : "text-[#5F6388] hover:bg-[#F3F0FF]/60 hover:text-[#1A1745]"
                     )
                   }
@@ -153,7 +300,55 @@ export const Navbar: React.FC = () => {
                 </NavLink>
               ))}
 
-              <div className="pt-2">
+              {isAuthenticated ? (
+                <div className="space-y-1 border-t border-[#D9D5FF]/70 pt-2.5">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#4C2FE5] hover:bg-[#F3F0FF]"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Dashboard</span>
+                  </Link>
+                  <Link
+                    to="/workspaces"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#5F6388] hover:bg-[#F3F0FF]"
+                  >
+                    <FolderKanban className="h-4 w-4" />
+                    <span>Research Workspace</span>
+                  </Link>
+                  <Link
+                    to="/profile"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#5F6388] hover:bg-[#F3F0FF]"
+                  >
+                    <User className="h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#EF4444] hover:bg-[#EF4444]/10"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="pt-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] py-2.5 text-xs font-semibold text-white"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    <span>Sign in with Google</span>
+                  </Link>
+                </div>
+              )}
+
+              <div className="pt-1">
                 <a
                   href="https://github.com/SomilRaghuwanshi"
                   target="_blank"
