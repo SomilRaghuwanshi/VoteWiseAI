@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Github, Menu, Sparkles, X } from "lucide-react";
+import { Github, Menu, Moon, Sun, X } from "lucide-react";
 import logoMarkImg from "@/assets/logo-mark.png";
+import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -13,10 +14,12 @@ const navItems = [
 ];
 
 /**
- * Floating semi-transparent white navbar with blur background and sticky scroll behavior.
+ * Floating semi-transparent navbar with blur background, sticky scroll behavior,
+ * and Day/Night theme toggle.
  */
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
 
   return (
     <header className="sticky top-3 z-50 px-4 sm:px-6 lg:px-8">
@@ -70,16 +73,44 @@ export const Navbar: React.FC = () => {
             <span>GitHub</span>
           </a>
 
-          <Link
-            to="/compare"
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-[14px] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.5)] transition-all duration-200 hover:scale-[1.02] hover:brightness-105"
-            style={{
-              background: "linear-gradient(135deg, #4C2FE5, #6D4EFF)",
-            }}
+          {/* Day / Night Mode Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to bright mode" : "Switch to dark mode"}
+            aria-pressed={isDark}
+            title={isDark ? "Switch to bright mode" : "Switch to dark mode"}
+            className={cn(
+              "inline-flex h-10 w-10 items-center justify-center rounded-[14px] border border-[#D9D5FF] bg-white shadow-sm transition-all duration-200 hover:scale-[1.04] hover:border-[#8B6CFF] hover:bg-[#F3F0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]/40",
+              isDark ? "text-amber-300" : "text-[#4C2FE5]"
+            )}
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Launch Engine</span>
-          </Link>
+            <AnimatePresence mode="wait" initial={false}>
+              {isDark ? (
+                <motion.span
+                  key="sun"
+                  initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  transition={{ duration: 0.18 }}
+                  className="inline-flex"
+                >
+                  <Sun className="h-[18px] w-[18px]" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  transition={{ duration: 0.18 }}
+                  className="inline-flex"
+                >
+                  <Moon className="h-[18px] w-[18px]" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
 
           <button
             type="button"

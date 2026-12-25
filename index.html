@@ -16,8 +16,21 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("votewise_theme");
+          var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+          if (theme === "dark") {
+            document.documentElement.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#FAFAFF] text-[#1A1745] antialiased selection:bg-[#4C2FE5]/15 selection:text-[#4C2FE5]">
+  <body class="bg-[#FAFAFF] text-[#1A1745] antialiased selection:bg-[#4C2FE5]/15 selection:text-[#4C2FE5] dark:bg-[#090814] dark:text-[#F4F3FF]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

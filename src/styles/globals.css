@@ -22,6 +22,24 @@
     --radius: 1.5rem;
   }
 
+  .dark {
+    --background: 246 43% 5%; /* #090814 */
+    --foreground: 245 100% 98%; /* #F4F3FF */
+    --card: 245 40% 11%; /* #14122B */
+    --card-foreground: 245 100% 98%;
+    --primary: 254 90% 72%; /* #9D85FF */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 246 37% 16%; /* #1D1938 */
+    --secondary-foreground: 245 100% 98%;
+    --muted: 246 37% 16%;
+    --muted-foreground: 236 27% 72%; /* #A6A8C9 */
+    --accent: 253 100% 75%;
+    --accent-foreground: 245 100% 98%;
+    --border: 252 45% 26%;
+    --input: 252 45% 26%;
+    --ring: 254 90% 72%;
+  }
+
   * {
     @apply border-border;
   }
@@ -33,11 +51,27 @@
     font-family: "Inter", system-ui, -apple-system, sans-serif;
   }
 
+  html.dark {
+    background-color: #090814;
+    color: #F4F3FF;
+  }
+
   body {
     background-color: #FAFAFF;
     color: #1A1745;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark body {
+    background-color: #090814;
+    color: #F4F3FF;
+  }
+
+  html.dark option {
+    background-color: #14122B;
+    color: #F4F3FF;
   }
 
   h1,
@@ -132,4 +166,134 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #8B6CFF;
+}
+
+/* Dark-mode glassmorphism & semantic palette adaptation */
+.dark ::-webkit-scrollbar-track {
+  background: #090814;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(139, 108, 255, 0.35);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(167, 139, 250, 0.65);
+}
+
+.dark .glass-surface {
+  background: rgba(19, 17, 40, 0.84);
+  border-color: rgba(139, 108, 255, 0.24);
+  box-shadow:
+    0 14px 40px -12px rgba(0, 0, 0, 0.55),
+    0 2px 12px -2px rgba(76, 47, 229, 0.14);
+}
+
+.dark .glass-surface-elevated {
+  background: rgba(22, 20, 48, 0.92);
+  border-color: rgba(139, 108, 255, 0.3);
+  box-shadow:
+    0 22px 54px -14px rgba(0, 0, 0, 0.65),
+    0 4px 18px -4px rgba(109, 78, 255, 0.18);
+}
+
+.dark .glass-surface-hover:hover {
+  border-color: rgba(167, 139, 250, 0.55);
+  box-shadow:
+    0 22px 50px -12px rgba(76, 47, 229, 0.32),
+    0 4px 20px -4px rgba(139, 108, 255, 0.2);
+}
+
+.dark .bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(139, 108, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 108, 255, 0.08) 1px, transparent 1px);
+}
+
+.dark .text-gradient {
+  background: linear-gradient(135deg, #FFFFFF 0%, #C4B5FD 55%, #8B6CFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dark .text-gradient-accent {
+  background: linear-gradient(135deg, #A78BFA 0%, #8B6CFF 55%, #C4B5FD 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dark .bg-\[\#FAFAFF\],
+.dark .bg-\[\#FAFAFF\]\/90,
+.dark .bg-\[\#FAFAFF\]\/80 {
+  background-color: rgba(15, 14, 34, 0.92);
+}
+
+.dark .bg-\[\#F3F0FF\],
+.dark .bg-\[\#F3F0FF\]\/85,
+.dark .bg-\[\#F3F0FF\]\/70,
+.dark .bg-\[\#F3F0FF\]\/60,
+.dark .bg-\[\#F3F0FF\]\/50,
+.dark .bg-\[\#E8E2FF\] {
+  background-color: rgba(30, 26, 62, 0.88);
+}
+
+.dark .hover\:bg-\[\#F3F0FF\]:hover,
+.dark .hover\:bg-\[\#F3F0FF\]\/70:hover,
+.dark .hover\:bg-\[\#F3F0FF\]\/60:hover,
+.dark .hover\:bg-\[\#F3F0FF\]\/50:hover,
+.dark .hover\:bg-\[\#E8E2FF\]:hover {
+  background-color: rgba(45, 38, 92, 0.92);
+}
+
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/85,
+.dark .bg-white\/80,
+.dark .bg-white\/70,
+.dark .bg-white\/60 {
+  background-color: rgba(20, 18, 42, 0.9);
+}
+
+.dark .hover\:bg-white:hover,
+.dark .hover\:bg-white\/60:hover,
+.dark .focus-within\:bg-white:focus-within,
+.dark .focus\:bg-white:focus {
+  background-color: rgba(28, 25, 58, 0.95);
+}
+
+.dark .text-\[\#1A1745\],
+.dark .hover\:text-\[\#1A1745\]:hover,
+.dark .group:hover .group-hover\:text-\[\#1A1745\] {
+  color: #F4F3FF;
+}
+
+.dark .text-\[\#5F6388\],
+.dark .placeholder\:text-\[\#5F6388\]\/70::placeholder {
+  color: #A6A8C9;
+}
+
+.dark .text-\[\#4C2FE5\],
+.dark .hover\:text-\[\#4C2FE5\]:hover,
+.dark .hover\:text-\[\#3F27C9\]:hover,
+.dark .group:hover .group-hover\:text-\[\#4C2FE5\] {
+  color: #A78BFA;
+}
+
+.dark .text-\[\#6D4EFF\] {
+  color: #B49BFF;
+}
+
+.dark .border-\[\#D9D5FF\],
+.dark .border-\[\#D9D5FF\]\/90,
+.dark .border-\[\#D9D5FF\]\/80,
+.dark .border-\[\#D9D5FF\]\/70,
+.dark .border-\[\#D9D5FF\]\/60,
+.dark .border-\[\#D9D5FF\]\/50 {
+  border-color: rgba(139, 108, 255, 0.24);
+}
+
+.dark .border-\[\#8B6CFF\],
+.dark .hover\:border-\[\#8B6CFF\]:hover {
+  border-color: rgba(167, 139, 250, 0.52);
 }
