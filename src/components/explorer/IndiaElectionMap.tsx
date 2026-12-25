@@ -172,7 +172,7 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
     const tip = tooltipRef.current;
     if (!rect || !tip) return;
     const x = Math.min(Math.max(12, e.clientX - rect.left + 16), Math.max(12, rect.width - 285));
-    const y = Math.max(12, e.clientY - rect.top - 28);
+    const y = Math.min(Math.max(12, e.clientY - rect.top - 28), Math.max(12, rect.height - 220));
     tip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }, []);
 
@@ -195,90 +195,88 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
   const renderLegendContent = () => {
     if (mode === "rulingParty") {
       return (
-        <>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
-            {isHindi ? "सत्तारूढ़ दल रंग" : "Ruling Party"}
-          </p>
-          <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
+            {isHindi ? "सत्तारूढ़ दल:" : "Ruling Party:"}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             {RULING_LEGEND.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-2 text-[11px] font-semibold text-[#1A1745] dark:text-[#F4F3FF]"
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-[#1A1745] dark:text-[#F4F3FF]"
               >
                 <span
                   className="h-3 w-3 shrink-0 rounded-[4px]"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="truncate">{isHindi ? item.labelHi : item.label}</span>
+                <span>{isHindi ? item.labelHi : item.label}</span>
               </div>
             ))}
           </div>
-        </>
+        </div>
       );
     }
 
     if (mode === "alliance") {
       return (
-        <>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
-            {isHindi ? "राजनीतिक गठबंधन" : "Political Alliance"}
-          </p>
-          <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
+            {isHindi ? "गठबंधन:" : "Alliance:"}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             {ALLIANCE_LEGEND.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-2 text-[11px] font-semibold text-[#1A1745] dark:text-[#F4F3FF]"
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-[#1A1745] dark:text-[#F4F3FF]"
               >
                 <span
                   className="h-3 w-3 shrink-0 rounded-[4px]"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="truncate">{isHindi ? item.labelHi : item.label}</span>
+                <span>{isHindi ? item.labelHi : item.label}</span>
               </div>
             ))}
           </div>
-        </>
+        </div>
       );
     }
 
     if (mode === "lokSabhaSeats") {
       return (
-        <>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
-            {isHindi ? "लोकसभा सीटें (543)" : "Lok Sabha Seats"}
-          </p>
-          <div
-            className="h-2.5 w-full rounded-full"
-            style={{
-              background: `linear-gradient(90deg, ${SEQUENTIAL_SCALES.lokSabhaSeats[0]}, ${SEQUENTIAL_SCALES.lokSabhaSeats[1]}, ${SEQUENTIAL_SCALES.lokSabhaSeats[2]})`,
-            }}
-          />
-          <div className="mt-1.5 flex items-center justify-between text-[10px] font-semibold text-[#5F6388] dark:text-[#B4B9DF]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
+            {isHindi ? "लोकसभा सीटें (543):" : "Lok Sabha Seats (543):"}
+          </span>
+          <div className="flex items-center gap-2.5 text-[11px] font-semibold text-[#5F6388] dark:text-[#B4B9DF]">
             <span>1–2</span>
-            <span>10–30</span>
+            <div
+              className="h-2.5 w-36 rounded-full"
+              style={{
+                background: `linear-gradient(90deg, ${SEQUENTIAL_SCALES.lokSabhaSeats[0]}, ${SEQUENTIAL_SCALES.lokSabhaSeats[1]}, ${SEQUENTIAL_SCALES.lokSabhaSeats[2]})`,
+              }}
+            />
             <span>40–80</span>
           </div>
-        </>
+        </div>
       );
     }
 
     return (
-      <>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
-          {isHindi ? "मतदान प्रतिशत (%)" : "Voter Turnout (%)"}
-        </p>
-        <div
-          className="h-2.5 w-full rounded-full"
-          style={{
-            background: `linear-gradient(90deg, ${SEQUENTIAL_SCALES.turnout[0]}, ${SEQUENTIAL_SCALES.turnout[1]}, ${SEQUENTIAL_SCALES.turnout[2]})`,
-          }}
-        />
-        <div className="mt-1.5 flex items-center justify-between text-[10px] font-semibold text-[#5F6388] dark:text-[#B4B9DF]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#5F6388] dark:text-[#9CA3AF]">
+          {isHindi ? "मतदान प्रतिशत (%):" : "Voter Turnout (%):"}
+        </span>
+        <div className="flex items-center gap-2.5 text-[11px] font-semibold text-[#5F6388] dark:text-[#B4B9DF]">
           <span>{bounds.minTurnout.toFixed(1)}%</span>
-          <span>75%</span>
+          <div
+            className="h-2.5 w-36 rounded-full"
+            style={{
+              background: `linear-gradient(90deg, ${SEQUENTIAL_SCALES.turnout[0]}, ${SEQUENTIAL_SCALES.turnout[1]}, ${SEQUENTIAL_SCALES.turnout[2]})`,
+            }}
+          />
           <span>{bounds.maxTurnout.toFixed(1)}%</span>
         </div>
-      </>
+      </div>
     );
   };
 
@@ -317,7 +315,7 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
         </span>
       </div>
 
-      {/* Responsive SVG Map + Floating Legend */}
+      {/* Responsive SVG Map (unobstructed across all states & UTs) */}
       <div className="relative z-10 mx-auto flex max-w-[560px] items-center justify-center py-2">
         <IndiaSvgPathsLayer
           mode={mode}
@@ -329,11 +327,6 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
           onActivate={handleStateActivate}
           onFocusMobile={setMobilePreview}
         />
-
-        {/* Floating Desktop Legend Card */}
-        <div className="pointer-events-auto absolute bottom-2 left-2 z-20 hidden w-[210px] rounded-2xl border border-[#D9D5FF]/90 bg-white/92 p-3 shadow-lg backdrop-blur-xl md:block dark:border-[#2C2F5A] dark:bg-[#11132B]/92">
-          {renderLegendContent()}
-        </div>
       </div>
 
       {/* Desktop Floating Hover Tooltip */}
@@ -538,8 +531,8 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
         </div>
       )}
 
-      {/* Mobile Legend */}
-      <div className="relative z-10 mt-4 border-t border-[#D9D5FF]/70 pt-3 md:hidden dark:border-[#2C2F5A]">
+      {/* Non-overlapping Legend Strip below Map */}
+      <div className="relative z-10 mt-4 border-t border-[#D9D5FF]/70 pt-3.5 dark:border-[#2C2F5A]">
         {renderLegendContent()}
       </div>
     </div>
