@@ -12,10 +12,29 @@ export interface DetectedIntentResult {
 
 const GENERAL_CONCEPT_PATTERNS: RegExp[] = [
   /\bwhat\s+is\s+(nota|none\s+of\s+the\s+above|vote\s*share|affidavit|form[\s-]*26|evm|vvpat|delimitation|lok\s+sabha|vidhan\s+sabha|first\s+past\s+the\s+post|model\s+code\s+of\s+conduct|by[\s-]*election|deposit\s+forfeiture)\b/i,
-  /\bexplain\s+(nota|none\s+of\s+the\s+above|election\s+affidavits?|affidavits?|form[\s-]*26|vote\s*share|winning\s+margin|evm|vvpat|electoral\s+bonds?|delimitation|how\s+elections?\s+work|election\s+statistics?)\b/i,
-  /\bhow\s+(does|do|are)\s+(nota|affidavits?|evms?|elections?|national\s+parties?|state\s+parties?)\b/i,
+  /\bexplain\s+(a\s+constituency|nota|none\s+of\s+the\s+above|election\s+affidavits?|affidavits?|form[\s-]*26|vote\s*share|winning\s+margin|evm|vvpat|electoral\s+bonds?|delimitation|how\s+elections?\s+work|election\s+statistics?)\b/i,
+  /\bhow\s+(does|do|are|did)\s+(nota|affidavits?|evms?|elections?|national\s+parties?|state\s+parties?|lok\s+sabha)\b/i,
   /\bdifference\s+between\s+(lok\s+sabha|vidhan\s+sabha|ac\s+and\s+pc|pc\s+and\s+ac|ge\s+and\s+ae)\b/i,
+  /\btell\s+me\s+about\s+a\s+(political\s+party|constituency)\b/i,
 ];
+
+const HINDI_ENTITY_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/नरेंद्र\s*मोदी/g, " Narendra Modi "],
+  [/राहुल\s*गांधी/g, " Rahul Gandhi "],
+  [/वाराणसी/g, " Varanasi "],
+  [/मध्य\s*प्रदेश/g, " Madhya Pradesh "],
+  [/उत्तर\s*प्रदेश/g, " Uttar Pradesh "],
+  [/भाजपा|भारतीय\s*जनता\s*पार्टी/g, " BJP "],
+  [/कांग्रेस/g, " INC "],
+];
+
+function normalizeHindiEntities(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of HINDI_ENTITY_REPLACEMENTS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
 
 const FOLLOWUP_PRONOUNS = /\b(they|them|their|theirs|he|she|his|her|him|both|either|neither|that\s+candidate|those\s+candidates|the\s+winner|same\s+constituency|which\s+one|who\s+has\s+more|who\s+has\s+fewer|what\s+about|how\s+about)\b/i;
 
@@ -60,13 +79,20 @@ function cleanEntityPhrase(raw: string): string {
 /**
  * Matches known states or parties inside arbitrary text using cached DB catalogs.
  */
-function findKnownMatch(text: string, catalog: string[]): string | undefined {
-  const lower = ` ${text.toLowerCase()} `;
+function findKnownMatch(text: string, catalog: string[], isPartyCatalog = false): string | undefined {
+  // Strip civic acronym parentheticals like "(PC)" or "(AC)" before matching party codes
+  const sanitized = isPartyCatalog
+    ? text.replace(/\((pc|ac|ge|ae)\)/gi, " ")
+    : text;
+  const lower = ` ${sanitized.toLowerCase()} `;
   // Match longer names first (e.g. "Andhra Pradesh" before any short code)
   const sorted = [...catalog].sort((a, b) => b.length - a.length);
   for (const item of sorted) {
     const itemLower = item.toLowerCase().trim();
     if (!itemLower) continue;
+    if (isPartyCatalog && (itemLower === "pc" || itemLower === "ac") && !/\bparty\b/i.test(sanitized)) {
+      continue;
+    }
     const escaped = itemLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i");
     if (regex.test(lower)) {
@@ -118,7 +144,7 @@ function extractFollowUpEntities(
       }
 
       if (!recovered.state) recovered.state = findKnownMatch(content, knownStates);
-      if (!recovered.party) recovered.party = findKnownMatch(content, knownParties);
+      if (!recovered.party) recovered.party = findKnownMatch(content, knownParties, true);
 
       const constMatch = /(?:won|constituency|from|in)\s+([a-z\s-]{3,35})/i.exec(content);
       if (!recovered.constituency && constMatch) {
@@ -155,7 +181,7 @@ export function detectIntentAndExtractParams(
   knownStates: string[],
   knownParties: string[]
 ): DetectedIntentResult {
-  const trimmed = message.trim();
+  const trimmed = normalizeHindiEntities(message).trim();
   const isFollowUp = FOLLOWUP_PRONOUNS.test(trimmed);
 
   // Extract explicit year
@@ -164,7 +190,7 @@ export function detectIntentAndExtractParams(
 
   // Known state & party matches
   let state = findKnownMatch(trimmed, knownStates);
-  let party = findKnownMatch(trimmed, knownParties);
+  let party = findKnownMatch(trimmed, knownParties, true);
 
   // Education & profession keywords
   let education: string | undefined;
@@ -259,12 +285,12 @@ export function detectIntentAndExtractParams(
 
   const rawPlace =
     wonConstMatch?.[1] || fromPlaceMatch?.[1] || explicitConstMatch?.[1];
-  if (rawPlace) {
+  if (rawPlace && !isConceptual) {
     const cleanedPlace = cleanEntityPhrase(rawPlace);
     if (
       cleanedPlace &&
       (!state || cleanedPlace.toLowerCase() !== state.toLowerCase()) &&
-      !/^(which|what|whose|this|that|a\s+state|any\s+state|india|most\s+seats|this\s+constituency|a\s+constituency)$/i.test(
+      !/^(which|what|whose|this|that|a|an|the|explain\s+a|tell\s+me\s+about\s+a|a\s+state|any\s+state|india|most\s+seats|this\s+constituency|a\s+constituency)$/i.test(
         cleanedPlace
       )
     ) {

@@ -7,33 +7,7 @@ export const MAX_PERSISTED_MESSAGES = 60;
 export const WELCOME_MESSAGE_TEXT = `Hi! I'm VoteWise AI Assistant.
 Ask me anything about elections, candidates, parties, constituencies, or election data.`;
 
-export const SUGGESTED_PROMPTS: SuggestedPromptItem[] = [
-  {
-    id: "compare-candidates",
-    label: "Compare two candidates",
-    prompt: "Compare two candidates — what key metrics and affidavit disclosures should voters look at?",
-  },
-  {
-    id: "explain-constituency",
-    label: "Explain a constituency",
-    prompt: "Explain a constituency and how Lok Sabha (PC) and Vidhan Sabha (AC) constituencies differ.",
-  },
-  {
-    id: "political-party",
-    label: "Tell me about a political party",
-    prompt: "Tell me about a political party — how are national and state parties recognized by the Election Commission of India?",
-  },
-  {
-    id: "candidates-state",
-    label: "Show candidates from a state",
-    prompt: "Show candidates from Madhya Pradesh",
-  },
-  {
-    id: "election-statistics",
-    label: "Explain election statistics",
-    prompt: "Explain election statistics such as vote share percentage, winning margin, and Form-26 asset declarations.",
-  },
-];
+export const SUGGESTED_PROMPTS: SuggestedPromptItem[] = TRANSLATIONS.en.ai.prompts;
 
 export function createWelcomeMessage(language: AppLanguage = "en"): ChatMessage {
   return {

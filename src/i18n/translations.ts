@@ -327,32 +327,28 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
       prompts: [
         {
           id: "compare-candidates",
-          label: "Compare two candidates",
-          prompt:
-            "Compare two candidates — what key metrics and affidavit disclosures should voters look at?",
+          label: "Compare Modi vs Rahul Gandhi",
+          prompt: "Compare Narendra Modi and Rahul Gandhi",
         },
         {
-          id: "explain-constituency",
-          label: "Explain a constituency",
-          prompt:
-            "Explain a constituency and how Lok Sabha (PC) and Vidhan Sabha (AC) constituencies differ.",
+          id: "constituency-varanasi",
+          label: "Who won Varanasi in 2019?",
+          prompt: "Who won Varanasi in 2019?",
         },
         {
-          id: "political-party",
-          label: "Tell me about a political party",
-          prompt:
-            "Tell me about a political party — how are national and state parties recognized by the Election Commission of India?",
+          id: "party-bjp-up",
+          label: "BJP performance in Uttar Pradesh",
+          prompt: "Show BJP performance in Uttar Pradesh",
         },
         {
-          id: "candidates-state",
-          label: "Show candidates from a state",
+          id: "candidates-mp",
+          label: "Candidates from Madhya Pradesh",
           prompt: "Show candidates from Madhya Pradesh",
         },
         {
-          id: "election-statistics",
-          label: "Explain election statistics",
-          prompt:
-            "Explain election statistics such as vote share percentage, winning margin, and Form-26 asset declarations.",
+          id: "form26-voteshare",
+          label: "Form-26 affidavit & vote share",
+          prompt: "What is Form-26 affidavit and vote share?",
         },
       ],
     },
@@ -527,32 +523,28 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
       prompts: [
         {
           id: "compare-candidates",
-          label: "दो उम्मीदवारों की तुलना करें",
-          prompt:
-            "दो उम्मीदवारों की तुलना करते समय मतदाताओं को किन मुख्य आँकड़ों और फॉर्म-26 विवरणों पर ध्यान देना चाहिए?",
+          label: "मोदी बनाम राहुल गांधी की तुलना",
+          prompt: "Compare Narendra Modi and Rahul Gandhi",
         },
         {
-          id: "explain-constituency",
-          label: "निर्वाचन क्षेत्र समझें",
-          prompt:
-            "निर्वाचन क्षेत्र क्या होता है और लोकसभा (PC) तथा विधानसभा (AC) क्षेत्र में क्या अंतर है?",
+          id: "constituency-varanasi",
+          label: "2019 में वाराणसी से कौन जीता?",
+          prompt: "Who won Varanasi in 2019?",
         },
         {
-          id: "political-party",
-          label: "राजनीतिक दल की मान्यता",
-          prompt:
-            "भारत निर्वाचन आयोग द्वारा राष्ट्रीय और राज्य स्तरीय राजनीतिक दलों को मान्यता कैसे दी जाती है?",
+          id: "party-bjp-up",
+          label: "उत्तर प्रदेश में भाजपा का प्रदर्शन",
+          prompt: "Show BJP performance in Uttar Pradesh",
         },
         {
-          id: "candidates-state",
-          label: "किसी राज्य के उम्मीदवार दिखाएँ",
-          prompt: "मध्य प्रदेश के उम्मीदवार दिखाएँ",
+          id: "candidates-mp",
+          label: "मध्य प्रदेश के उम्मीदवार दिखाएँ",
+          prompt: "Show candidates from Madhya Pradesh",
         },
         {
-          id: "election-statistics",
-          label: "चुनावी आँकड़े समझें",
-          prompt:
-            "वोट शेयर प्रतिशत, जीत का अंतर और फॉर्म-26 संपत्ति विवरण जैसे चुनावी आँकड़ों को सरल भाषा में समझाएँ।",
+          id: "form26-voteshare",
+          label: "फॉर्म-26 और वोट शेयर क्या है?",
+          prompt: "What is Form-26 affidavit and vote share?",
         },
       ],
     },
