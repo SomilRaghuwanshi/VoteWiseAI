@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MainLayout } from "@/layouts/MainLayout";
 import { About } from "@/pages/About";
 import { ActivityPage } from "@/pages/Activity";
+import { AdminAnalytics } from "@/pages/AdminAnalytics";
 import { Bookmarks } from "@/pages/Bookmarks";
 import { Candidate } from "@/pages/Candidate";
 import { Collections } from "@/pages/Collections";
@@ -48,6 +49,7 @@ export function App() {
               <Route path="/search-history" element={<ProtectedRoute><SearchHistoryPage /></ProtectedRoute>} />
               <Route path="/downloads" element={<ProtectedRoute><DownloadsPage /></ProtectedRoute>} />
               <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute><AdminAnalytics /></ProtectedRoute>} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -9,10 +9,12 @@ import analyticsRoutes from "./analytics.routes.js";
 import aiRoutes from "./ai.routes.js";
 import authRoutes from "./auth.routes.js";
 import userWorkspaceRoutes from "./userWorkspace.routes.js";
+import adminRoutes from "./admin.routes.js";
 
 const router = Router();
 
 router.use("/auth", authRoutes);
+router.use("/admin", adminRoutes);
 router.use("/candidates", candidateRoutes);
 router.use("/elections", electionRoutes);
 router.use("/parties", partyRoutes);

@@ -10,6 +10,19 @@ function deriveFallbackSecret(purpose: string): string {
   return crypto.createHmac("sha256", seed).update(`votewise:${purpose}`).digest("hex");
 }
 
+const DEFAULT_ADMIN_EMAILS = [
+  "somilraghuwanshi29@gmail.com",
+  "25bcs175@ietdavv.edu.in",
+];
+
+function parseAdminEmails(raw?: string): string[] {
+  const configured = (raw || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return Array.from(new Set([...DEFAULT_ADMIN_EMAILS, ...configured]));
+}
+
 export const config = {
   env,
   nodeEnv: env,
@@ -21,6 +34,7 @@ export const config = {
   geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
   geminiTimeoutMs: parseInt(process.env.GEMINI_TIMEOUT_MS || "25000", 10),
   googleClientId: (process.env.GOOGLE_CLIENT_ID || "").trim(),
+  adminEmails: parseAdminEmails(process.env.ADMIN_EMAILS),
   jwtSecret: (process.env.JWT_SECRET || "").trim() || deriveFallbackSecret("access"),
   jwtRefreshSecret:
     (process.env.JWT_REFRESH_SECRET || "").trim() || deriveFallbackSecret("refresh"),
@@ -29,3 +43,8 @@ export const config = {
   isProduction: env === "production",
   isDevelopment: env === "development",
 };
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return config.adminEmails.includes(email.trim().toLowerCase());
+}

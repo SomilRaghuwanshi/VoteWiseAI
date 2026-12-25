@@ -13,6 +13,7 @@ import {
   Menu,
   Moon,
   Settings,
+  ShieldCheck,
   Sun,
   User,
   X,
@@ -249,6 +250,15 @@ export const Navbar: React.FC = () => {
                         { label: t.nav.bookmarks, to: "/bookmarks", icon: Bookmark },
                         { label: t.nav.collections, to: "/collections", icon: Layers },
                         { label: t.nav.settings, to: "/settings", icon: Settings },
+                        ...(user?.isAdmin
+                          ? [
+                              {
+                                label: isHindi ? "एडमिन विश्लेषण" : "Admin Analytics",
+                                to: "/admin",
+                                icon: ShieldCheck,
+                              },
+                            ]
+                          : []),
                       ].map((item) => {
                         const Icon = item.icon;
                         return (

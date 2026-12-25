@@ -1,6 +1,7 @@
 import { apiClient, ApiEnvelope } from "./api";
 import {
   ActivityItem,
+  AdminAnalyticsData,
   AuthUser,
   BookmarkEntityType,
   BookmarkItem,
@@ -511,5 +512,11 @@ export const workspaceService = {
 
   async deleteAccount(): Promise<void> {
     await apiClient.delete("/settings/account");
+  },
+
+  // Admin Login Analytics
+  async getAdminAnalytics(): Promise<AdminAnalyticsData> {
+    const res = await apiClient.get<ApiEnvelope<AdminAnalyticsData>>("/admin/analytics");
+    return res.data.data;
   },
 };

@@ -1,5 +1,5 @@
 import { prisma } from "../config/prisma.js";
-import { config } from "../config/env.js";
+import { config, isAdminEmail } from "../config/env.js";
 import { AppError } from "../utils/appError.js";
 import { generateRandomId, hashToken, signJwt, verifyJwt } from "../utils/jwt.js";
 import { invalidateAuthUserCache } from "../middlewares/auth.middleware.js";
@@ -193,6 +193,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         profileImage: user.profileImage,
+        isAdmin: isAdminEmail(user.email),
         createdAt: user.createdAt,
         lastLogin: user.lastLogin,
       },
@@ -265,6 +266,7 @@ export class AuthService {
         name: session.user.name,
         email: session.user.email,
         profileImage: session.user.profileImage,
+        isAdmin: isAdminEmail(session.user.email),
         createdAt: session.user.createdAt,
         lastLogin: new Date(),
       },
@@ -301,6 +303,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         profileImage: user.profileImage,
+        isAdmin: isAdminEmail(user.email),
         createdAt: user.createdAt,
         lastLogin: user.lastLogin,
       },

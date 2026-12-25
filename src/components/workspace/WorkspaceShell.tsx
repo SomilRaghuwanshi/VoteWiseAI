@@ -9,6 +9,7 @@ import {
   Layers,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -29,7 +30,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   children,
 }) => {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { isHindi, t } = useLanguage();
 
   const workspaceNavItems = [
     { label: t.workspaceNav.dashboard, to: "/dashboard", icon: LayoutDashboard },
@@ -41,6 +42,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     { label: t.workspaceNav.downloads, to: "/downloads", icon: Download },
     { label: t.workspaceNav.profile, to: "/profile", icon: User },
     { label: t.workspaceNav.settings, to: "/settings", icon: Settings },
+    ...(user?.isAdmin
+      ? [
+          {
+            label: isHindi ? "एडमिन विश्लेषण" : "Admin Analytics",
+            to: "/admin",
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
   ];
 
   return (

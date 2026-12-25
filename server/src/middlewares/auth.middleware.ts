@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../config/prisma.js";
-import { config } from "../config/env.js";
+import { config, isAdminEmail } from "../config/env.js";
 import { appCache } from "../utils/cache.js";
 import { AppError } from "../utils/appError.js";
 import { parseCookies, verifyJwt } from "../utils/jwt.js";
@@ -96,4 +96,18 @@ export const optionalAuth = async (
   } catch {
     next();
   }
+};
+
+export const requireAdmin = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  if (!req.user) {
+    return next(AppError.unauthorized("Authentication required."));
+  }
+  if (!isAdminEmail(req.user.email)) {
+    return next(AppError.forbidden("Admin privileges are required to view site-wide login analytics."));
+  }
+  next();
 };

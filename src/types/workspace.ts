@@ -4,6 +4,7 @@ export interface AuthUser {
   name: string;
   email: string;
   profileImage: string | null;
+  isAdmin?: boolean;
   createdAt: string;
   lastLogin: string;
 }
@@ -261,4 +262,56 @@ export interface ProfileData {
   comparisons: SavedComparison[];
   recentSearches: SearchHistoryItem[];
   recentActivity: ActivityItem[];
+}
+
+export interface AdminUserRow {
+  id: string;
+  name: string;
+  email: string;
+  profileImage: string | null;
+  lastLogin: string;
+  createdAt: string;
+  statistics: {
+    candidatesViewed: number;
+    totalSearches: number;
+    sessionCount: number;
+    avgSessionMinutes: number;
+  } | null;
+  _count: {
+    sessions: number;
+    workspaces: number;
+    bookmarks: number;
+  };
+}
+
+export interface AdminSessionRow {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    profileImage: string | null;
+  };
+}
+
+export interface AdminAnalyticsData {
+  summary: {
+    totalUsers: number;
+    activeLast24h: number;
+    activeLast7d: number;
+    activeLast30d: number;
+    totalSessions: number;
+    activeSessions: number;
+    totalWorkspaces: number;
+    totalBookmarks: number;
+    totalSavedComparisons: number;
+    totalSearches: number;
+    totalDownloads: number;
+  };
+  users: AdminUserRow[];
+  recentSessions: AdminSessionRow[];
 }
