@@ -9,6 +9,7 @@ interface SectionHeadingProps {
   subtitle?: string;
   align?: "center" | "left";
   className?: string;
+  headingId?: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
   subtitle,
   align = "center",
   className,
+  headingId,
 }) => {
   return (
     <motion.div
@@ -41,7 +43,10 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
           </Badge>
         </div>
       )}
-      <h2 className="font-display text-3xl font-bold tracking-tight text-[#1A1745] sm:text-4xl lg:text-[42px] lg:leading-[1.14]">
+      <h2
+        id={headingId}
+        className="font-display text-3xl font-bold tracking-tight text-[#1A1745] sm:text-4xl lg:text-[42px] lg:leading-[1.14]"
+      >
         {title}
       </h2>
       {subtitle && (
