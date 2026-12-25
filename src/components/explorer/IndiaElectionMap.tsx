@@ -12,6 +12,18 @@ import {
   normalizeStateKey,
 } from "@/utils/indiaMapHelpers";
 
+interface SvgMapLocation {
+  id: string;
+  name: string;
+  path: string;
+}
+
+const typedIndiaMap = indiaMap as {
+  label: string;
+  viewBox: string;
+  locations: SvgMapLocation[];
+};
+
 interface IndiaElectionMapProps {
   states: ExplorerStateMetric[];
   mode: ExplorerVisualMode;
@@ -145,12 +157,12 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
 
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          viewBox={indiaMap.viewBox}
+          viewBox={typedIndiaMap.viewBox}
           role="img"
           aria-label="Interactive Election Explorer Map of India"
           className="h-auto max-h-[600px] w-full select-none drop-shadow-[0_14px_30px_rgba(76,47,229,0.12)]"
         >
-          {indiaMap.locations.map((loc) => {
+          {typedIndiaMap.locations.map((loc) => {
             const metric = findStateMetricForLocation(loc.name, stateLookup);
             const fill = getStateFillColor(metric, mode, maxValues, isDark);
             const isHovered = hovered?.id === loc.id;
