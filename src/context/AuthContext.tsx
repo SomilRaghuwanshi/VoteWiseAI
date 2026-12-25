@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { googleLogout } from "@react-oauth/google";
 import { clearAuthTokens, getAccessToken, getRefreshToken } from "@/services/api";
 import { authService } from "@/services/auth.service";
 import { AuthUser, UserPreference } from "@/types/workspace";
@@ -112,6 +113,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) {
       const mins = Math.max(0.1, (Date.now() - sessionStartRef.current) / 60000);
       await authService.sendSessionPing(mins).catch(() => {});
+    }
+    try {
+      googleLogout();
+    } catch {
+      // Ignore if GSI script has not loaded
     }
     await authService.logout();
     setUser(null);

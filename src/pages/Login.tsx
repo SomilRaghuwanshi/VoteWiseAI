@@ -5,10 +5,7 @@ import { AlertCircle, CheckCircle2, FolderKanban, Lock, ShieldCheck, Sparkles } 
 import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/services/api";
 import { GlassCard } from "@/components/GlassCard";
-import {
-  consumeGoogleRedirectHash,
-  GoogleSignInButton,
-} from "@/components/auth/GoogleSignInButton";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Badge } from "@/components/ui/badge";
 
 const workspaceHighlights = [
@@ -40,31 +37,6 @@ export const Login: React.FC = () => {
     (location.state as { from?: { pathname?: string; search?: string } } | null)?.from
       ? `${(location.state as { from: { pathname?: string; search?: string } }).from.pathname || "/dashboard"}${(location.state as { from: { pathname?: string; search?: string } }).from.search || ""}`
       : "/dashboard";
-
-  useEffect(() => {
-    const redirectResult = consumeGoogleRedirectHash();
-    if (!redirectResult) return;
-
-    if (redirectResult.error) {
-      setError(redirectResult.error);
-      return;
-    }
-
-    if (redirectResult.accessToken) {
-      setSubmitting(true);
-      setError(null);
-      loginWithGoogle({ accessToken: redirectResult.accessToken })
-        .then(() => {
-          navigate(redirectResult.fromPath || fromPath, { replace: true });
-        })
-        .catch((err) => {
-          setError(getApiErrorMessage(err, "Google authentication failed. Please try again."));
-        })
-        .finally(() => {
-          setSubmitting(false);
-        });
-    }
-  }, [fromPath, loginWithGoogle, navigate]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -152,7 +124,7 @@ export const Login: React.FC = () => {
             <div className="mt-7 flex justify-center">
               <GoogleSignInButton
                 onAuth={handleGoogleAuth}
-                fromPath={fromPath}
+                onError={setError}
                 disabled={submitting}
               />
             </div>
