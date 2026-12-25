@@ -45,7 +45,7 @@ const GoogleOAuthButtonInner: React.FC<GoogleSignInButtonProps> = ({
   const { scriptLoadedSuccessfully } = useGoogleOAuth();
   const [scriptTimedOut, setScriptTimedOut] = useState(false);
   const [popupOpening, setPopupOpening] = useState(false);
-  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [showNoPopupFallback, setShowNoPopupFallback] = useState(false);
 
   useEffect(() => {
     if (scriptLoadedSuccessfully) {
@@ -60,13 +60,24 @@ const GoogleOAuthButtonInner: React.FC<GoogleSignInButtonProps> = ({
     return () => window.clearTimeout(timer);
   }, [scriptLoadedSuccessfully]);
 
+  useEffect(() => {
+    if (!popupOpening || disabled) return;
+
+    // Never leave the button stuck disabled if a browser/extension suppresses the popup silently.
+    const watchdog = window.setTimeout(() => {
+      setPopupOpening(false);
+      setShowNoPopupFallback(true);
+    }, 5000);
+
+    return () => window.clearTimeout(watchdog);
+  }, [popupOpening, disabled]);
+
   const googleLogin = useGoogleLogin({
     flow: "implicit",
-    scope: "openid profile email",
     prompt: "select_account",
     onSuccess: (tokenResponse) => {
       setPopupOpening(false);
-      setPopupBlocked(false);
+      setShowNoPopupFallback(false);
       if (!tokenResponse?.access_token) {
         onError?.("Google did not return a valid access token. Please try again.");
         return;
@@ -83,14 +94,15 @@ const GoogleOAuthButtonInner: React.FC<GoogleSignInButtonProps> = ({
     onNonOAuthError: (nonOAuthError) => {
       setPopupOpening(false);
       if (nonOAuthError.type === "popup_failed_to_open") {
-        setPopupBlocked(true);
+        setShowNoPopupFallback(true);
         onError?.(
-          "Your browser blocked the Google sign-in popup. Allow pop-ups for this site or use the inline FedCM sign-in option below."
+          "Your browser blocked the Google sign-in popup for this site. Allow pop-ups in site settings or use the FedCM button below."
         );
       } else if (nonOAuthError.type === "popup_closed") {
         onError?.("Google sign-in window was closed before completing login.");
       } else {
-        onError?.("Unable to launch Google sign-in. Please try again.");
+        setShowNoPopupFallback(true);
+        onError?.("Unable to open the Google sign-in popup. Please allow pop-ups or use the option below.");
       }
     },
   });
@@ -114,11 +126,16 @@ const GoogleOAuthButtonInner: React.FC<GoogleSignInButtonProps> = ({
 
   const handleClick = () => {
     if (!scriptLoadedSuccessfully || disabled || popupOpening) return;
-    // Invoke synchronously as the first statement to preserve browser user-gesture activation.
-    googleLogin();
-    setPopupOpening(true);
-    setPopupBlocked(false);
-    onError?.(null);
+    try {
+      // Call synchronously first so the browser preserves user-gesture activation.
+      googleLogin();
+      setPopupOpening(true);
+      onError?.(null);
+    } catch {
+      setPopupOpening(false);
+      setShowNoPopupFallback(true);
+      onError?.("Failed to start Google sign-in popup. Please allow pop-ups or try the FedCM option below.");
+    }
   };
 
   const handleFedcmCredential = (credentialResponse: CredentialResponse) => {
@@ -155,22 +172,23 @@ const GoogleOAuthButtonInner: React.FC<GoogleSignInButtonProps> = ({
         </span>
       </button>
 
-      {popupBlocked && scriptLoadedSuccessfully && !disabled && (
-        <div className="flex flex-col items-center gap-2 pt-1">
-          <p className="text-[11px] font-medium text-[#5F6388] dark:text-[#B4B9DF]">
-            Or sign in without popups:
+      {showNoPopupFallback && scriptLoadedSuccessfully && !disabled && (
+        <div className="flex w-full max-w-[320px] flex-col items-center gap-2 rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] p-3 text-center dark:border-[#2C2F5A] dark:bg-[#12142D]">
+          <p className="text-[11px] leading-relaxed text-[#5F6388] dark:text-[#B4B9DF]">
+            Don&apos;t see the Google account window? Check behind this window, allow pop-ups
+            for this site, or try inline Google sign-in:
           </p>
           <GoogleLogin
             onSuccess={handleFedcmCredential}
             onError={() =>
-              onError?.("Google FedCM sign-in could not be completed. Please try again.")
+              onError?.("Google inline sign-in could not be completed. Please allow pop-ups for this site and click Continue with Google.")
             }
             use_fedcm_for_button={true}
             text="continue_with"
             shape="pill"
             size="large"
             theme={isDark ? "filled_black" : "outline"}
-            width={300}
+            width={280}
           />
         </div>
       )}
