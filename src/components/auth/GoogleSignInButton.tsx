@@ -1,52 +1,57 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { GOOGLE_CLIENT_ID } from "@/services/auth.service";
-import { useTheme } from "@/hooks/useTheme";
 
-interface GoogleAccountsId {
-  initialize: (config: {
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GoogleTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+interface GoogleAccountsOAuth2 {
+  initTokenClient: (config: {
     client_id: string;
-    callback: (response: { credential?: string }) => void;
-    auto_select?: boolean;
-  }) => void;
-  renderButton: (
-    parent: HTMLElement,
-    options: {
-      theme?: "outline" | "filled_blue" | "filled_black";
-      size?: "large" | "medium" | "small";
-      shape?: "pill" | "rectangular" | "circle" | "square";
-      text?: "signin_with" | "signup_with" | "continue_with" | "signin";
-      width?: number;
-      logo_alignment?: "left" | "center";
-    }
-  ) => void;
+    scope: string;
+    callback: (response: GoogleTokenResponse) => void;
+    error_callback?: (error: { type?: string; message?: string }) => void;
+  }) => GoogleTokenClient;
 }
 
 declare global {
   interface Window {
     google?: {
       accounts?: {
-        id?: GoogleAccountsId;
+        oauth2?: GoogleAccountsOAuth2;
       };
     };
   }
 }
 
 interface GoogleSignInButtonProps {
-  onCredential: (credential: string) => Promise<void>;
+  onAuth: (payload: { credential?: string; accessToken?: string }) => Promise<void>;
   disabled?: boolean;
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
-  onCredential,
+  onAuth,
   disabled = false,
 }) => {
-  const buttonRef = useRef<HTMLDivElement>(null);
-  const { isDark } = useTheme();
-  const [scriptLoading, setScriptLoading] = useState(Boolean(GOOGLE_CLIENT_ID));
-  const [scriptError, setScriptError] = useState<string | null>(null);
-  const callbackRef = useRef(onCredential);
-  callbackRef.current = onCredential;
+  const [scriptReady, setScriptReady] = useState(
+    Boolean(typeof window !== "undefined" && window.google?.accounts?.oauth2)
+  );
+  const [scriptLoading, setScriptLoading] = useState(
+    Boolean(GOOGLE_CLIENT_ID && !(typeof window !== "undefined" && window.google?.accounts?.oauth2))
+  );
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [popupPending, setPopupPending] = useState(false);
+
+  const tokenClientRef = useRef<GoogleTokenClient | null>(null);
+  const onAuthRef = useRef(onAuth);
+  onAuthRef.current = onAuth;
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) {
@@ -56,30 +61,50 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
     let cancelled = false;
 
-    const initButton = () => {
-      if (cancelled || !buttonRef.current || !window.google?.accounts?.id) return;
-      buttonRef.current.innerHTML = "";
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (res) => {
-          if (res.credential) {
-            void callbackRef.current(res.credential);
-          }
-        },
-      });
-      window.google.accounts.id.renderButton(buttonRef.current, {
-        theme: isDark ? "filled_black" : "outline",
-        size: "large",
-        shape: "pill",
-        text: "continue_with",
-        width: 320,
-        logo_alignment: "left",
-      });
-      setScriptLoading(false);
+    const initClient = () => {
+      if (cancelled || !window.google?.accounts?.oauth2) return;
+      try {
+        tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: "openid email profile",
+          callback: (res) => {
+            setPopupPending(false);
+            if (res.error) {
+              setAuthError(res.error_description || res.error || "Google sign-in was cancelled.");
+              return;
+            }
+            if (res.access_token) {
+              setAuthError(null);
+              void onAuthRef.current({ accessToken: res.access_token });
+            } else {
+              setAuthError("No access token received from Google.");
+            }
+          },
+          error_callback: (err) => {
+            setPopupPending(false);
+            if (err?.type === "popup_failed_to_open") {
+              setAuthError(
+                "Pop-up was blocked by your browser. Please allow pop-ups for this site and try again."
+              );
+            } else if (err?.type === "popup_closed") {
+              setAuthError("Google sign-in window was closed before completing sign-in.");
+            } else {
+              setAuthError(
+                err?.message || "Google sign-in could not open. Check Authorized JavaScript Origins in Google Cloud Console."
+              );
+            }
+          },
+        });
+        setScriptReady(true);
+        setScriptLoading(false);
+      } catch {
+        setScriptLoading(false);
+        setAuthError("Failed to initialize Google OAuth client.");
+      }
     };
 
-    if (window.google?.accounts?.id) {
-      initButton();
+    if (window.google?.accounts?.oauth2) {
+      initClient();
       return () => {
         cancelled = true;
       };
@@ -90,10 +115,18 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     );
 
     if (existingScript) {
-      existingScript.addEventListener("load", initButton);
+      existingScript.addEventListener("load", initClient);
+      // In case the script already finished loading before listener attachment
+      const poll = setInterval(() => {
+        if (window.google?.accounts?.oauth2) {
+          clearInterval(poll);
+          initClient();
+        }
+      }, 150);
       return () => {
         cancelled = true;
-        existingScript.removeEventListener("load", initButton);
+        clearInterval(poll);
+        existingScript.removeEventListener("load", initClient);
       };
     }
 
@@ -101,11 +134,11 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.defer = true;
-    script.onload = initButton;
+    script.onload = initClient;
     script.onerror = () => {
       if (!cancelled) {
         setScriptLoading(false);
-        setScriptError("Unable to load Google Sign-In script. Please check your connection.");
+        setAuthError("Unable to load Google Sign-In script. Please check your network or ad-blocker.");
       }
     };
     document.head.appendChild(script);
@@ -113,7 +146,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isDark]);
+  }, []);
 
   if (!GOOGLE_CLIENT_ID) {
     return (
@@ -133,25 +166,66 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     );
   }
 
+  const handleClick = () => {
+    setAuthError(null);
+    if (!tokenClientRef.current || !scriptReady) {
+      setAuthError("Google Sign-In is still initializing. Please try again in a moment.");
+      return;
+    }
+    setPopupPending(true);
+    try {
+      tokenClientRef.current.requestAccessToken({ prompt: "select_account" });
+    } catch {
+      setPopupPending(false);
+      setAuthError("Failed to open Google Sign-In popup.");
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center gap-3">
-      {scriptLoading && (
-        <div className="flex h-11 w-[320px] items-center justify-center gap-2 rounded-full border border-[#D9D5FF] bg-white text-xs font-medium text-[#5F6388]">
+    <div className="flex w-full flex-col items-center gap-3">
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={disabled || scriptLoading}
+        className="inline-flex h-12 w-full max-w-[320px] items-center justify-center gap-3 rounded-full border border-[#D9D5FF] bg-white px-6 text-sm font-semibold text-[#1A1745] shadow-sm transition-all duration-200 hover:scale-[1.01] hover:border-[#8B6CFF] hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {scriptLoading || popupPending ? (
           <Loader2 className="h-4 w-4 animate-spin text-[#4C2FE5]" />
-          <span>Loading Google Sign-In...</span>
+        ) : (
+          <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+            />
+          </svg>
+        )}
+        <span>
+          {scriptLoading
+            ? "Loading Google Sign-In..."
+            : popupPending
+            ? "Waiting for Google..."
+            : "Continue with Google"}
+        </span>
+      </button>
+
+      {authError && (
+        <div className="flex w-full items-start gap-2 rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-left text-xs text-[#DC2626]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{authError}</span>
         </div>
       )}
-
-      {scriptError && (
-        <div className="w-full rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-xs text-[#DC2626]">
-          {scriptError}
-        </div>
-      )}
-
-      <div
-        ref={buttonRef}
-        className={disabled ? "pointer-events-none opacity-50" : ""}
-      />
     </div>
   );
 };

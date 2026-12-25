@@ -44,11 +44,11 @@ export const Login: React.FC = () => {
     }
   }, [fromPath, isAuthenticated, isLoading, navigate]);
 
-  const handleGoogleCredential = async (credential: string) => {
+  const handleGoogleAuth = async (payload: { credential?: string; accessToken?: string }) => {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithGoogle({ credential });
+      await loginWithGoogle(payload);
       navigate(fromPath, { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, "Google authentication failed. Please try again."));
@@ -123,7 +123,7 @@ export const Login: React.FC = () => {
 
             <div className="mt-7 flex justify-center">
               <GoogleSignInButton
-                onCredential={handleGoogleCredential}
+                onAuth={handleGoogleAuth}
                 disabled={submitting}
               />
             </div>
