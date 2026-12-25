@@ -182,15 +182,54 @@ export interface StateDashboardPayload {
   candidates: CandidateStatsPayload;
 }
 
-const CLIENT_CACHE_TTL_MS = 2 * 60 * 1000;
+const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
+const STORAGE_CACHE_PREFIX = "votewise_analytics_v1:";
 const responseCache = new Map<string, { data: unknown; expiresAt: number }>();
 const inflightRequests = new Map<string, Promise<unknown>>();
+let explorerEndpointUnavailable = false;
+
+function readLocalSnapshot<T>(key: string): { data: T; isFresh: boolean } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${STORAGE_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data: T; expiresAt: number };
+    return {
+      data: parsed.data,
+      isFresh: Date.now() < parsed.expiresAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalSnapshot(key: string, data: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${STORAGE_CACHE_PREFIX}${key}`,
+      JSON.stringify({ data, expiresAt: Date.now() + CLIENT_CACHE_TTL_MS })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function cachedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   const cached = responseCache.get(key);
   if (cached && Date.now() < cached.expiresAt) {
     return Promise.resolve(cached.data as T);
   }
+
+  const snapshot = readLocalSnapshot<T>(key);
+  if (snapshot?.isFresh) {
+    responseCache.set(key, {
+      data: snapshot.data,
+      expiresAt: Date.now() + CLIENT_CACHE_TTL_MS,
+    });
+    return Promise.resolve(snapshot.data);
+  }
+
   const existing = inflightRequests.get(key) as Promise<T> | undefined;
   if (existing) {
     return existing;
@@ -199,6 +238,7 @@ function cachedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   const req = fetcher()
     .then((data) => {
       responseCache.set(key, { data, expiresAt: Date.now() + CLIENT_CACHE_TTL_MS });
+      writeLocalSnapshot(key, data);
       return data;
     })
     .finally(() => {
@@ -283,41 +323,45 @@ export const analyticsService = {
 
   async getExplorerStates(params?: AnalyticsFilterParams): Promise<ExplorerStateMetric[]> {
     return cachedFetch(buildFilterKey("explorer", params), async () => {
-      try {
-        const response = await apiClient.get<ApiEnvelope<ExplorerStateMetric[]>>(
-          "/analytics/explorer",
-          { params }
-        );
-        return response.data.data || [];
-      } catch {
-        // Fallback to existing /analytics/states endpoint if /explorer is not yet deployed
-        const states = await analyticsService.getStates(params);
-        return states.map((s) => ({
-          id: s.id,
-          name: s.name,
-          code: s.code,
-          totalSeats: s.constituenciesCount,
-          resultsCount: s.resultsCount ?? 0,
-          winsCount: s.winsCount ?? 0,
-          candidatesCount: s.candidatesCount,
-          partiesCount: s.partiesCount ?? 0,
-          electionsCount: s.electionsCount,
-          totalVotes: s.totalVotes ?? 0,
-          averageVotes: s.averageVotes ?? 0,
-          winningParty: null,
-          winningPartyName: null,
-          winningPartyColor: null,
-          winningPartySeats: 0,
-          winningPartyVoteSharePct: s.voteSharePct ?? 0,
-          voteSharePct: s.voteSharePct ?? 0,
-          avgAssetsMillions: 0,
-          disclosedAssetsCount: 0,
-          totalCriminalCases: 0,
-          candidatesWithCases: 0,
-          topEducation: "Not Disclosed",
-          disclosedEducationCount: 0,
-        }));
+      if (!explorerEndpointUnavailable) {
+        try {
+          const response = await apiClient.get<ApiEnvelope<ExplorerStateMetric[]>>(
+            "/analytics/explorer",
+            { params }
+          );
+          return response.data.data || [];
+        } catch {
+          // Remember 404/unavailable so fallback never wastes a second round-trip
+          explorerEndpointUnavailable = true;
+        }
       }
+
+      const states = await analyticsService.getStates(params);
+      return states.map((s) => ({
+        id: s.id,
+        name: s.name,
+        code: s.code,
+        totalSeats: s.constituenciesCount,
+        resultsCount: s.resultsCount ?? 0,
+        winsCount: s.winsCount ?? 0,
+        candidatesCount: s.candidatesCount,
+        partiesCount: s.partiesCount ?? 0,
+        electionsCount: s.electionsCount,
+        totalVotes: s.totalVotes ?? 0,
+        averageVotes: s.averageVotes ?? 0,
+        winningParty: null,
+        winningPartyName: null,
+        winningPartyColor: null,
+        winningPartySeats: 0,
+        winningPartyVoteSharePct: s.voteSharePct ?? 0,
+        voteSharePct: s.voteSharePct ?? 0,
+        avgAssetsMillions: 0,
+        disclosedAssetsCount: 0,
+        totalCriminalCases: 0,
+        candidatesWithCases: 0,
+        topEducation: "Not Disclosed",
+        disclosedEducationCount: 0,
+      }));
     });
   },
 

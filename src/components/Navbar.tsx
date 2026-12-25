@@ -105,6 +105,12 @@ export const Navbar: React.FC = () => {
               key={item.to}
               to={item.to}
               end={item.to === "/"}
+              onMouseEnter={() => {
+                if (item.to === "/explorer") void import("@/pages/ElectionExplorer");
+                else if (item.to === "/compare") void import("@/pages/Compare");
+                else if (item.to === "/candidates") void import("@/pages/Candidate");
+                else if (item.to === "/about") void import("@/pages/About");
+              }}
               className={({ isActive }) =>
                 cn(
                   "rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200",

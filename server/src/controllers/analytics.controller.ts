@@ -37,6 +37,7 @@ function parseAnalyticsFilter(query: Request["query"]): AnalyticsFilter {
 export class AnalyticsController {
   getOverview = asyncHandler(async (req: Request, res: Response) => {
     const stats = await analyticsService.getOverview(parseAnalyticsFilter(req.query));
+    res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
 
     sendResponse({
       res,
@@ -47,6 +48,7 @@ export class AnalyticsController {
 
   getStates = asyncHandler(async (req: Request, res: Response) => {
     const states = await analyticsService.getStates(parseAnalyticsFilter(req.query));
+    res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
 
     sendResponse({
       res,
@@ -57,6 +59,7 @@ export class AnalyticsController {
 
   getExplorerStates = asyncHandler(async (req: Request, res: Response) => {
     const states = await analyticsService.getExplorerStates(parseAnalyticsFilter(req.query));
+    res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
 
     sendResponse({
       res,
@@ -67,6 +70,7 @@ export class AnalyticsController {
 
   getStateDetail = asyncHandler(async (req: Request, res: Response) => {
     const detail = await analyticsService.getStateDetail(parseAnalyticsFilter(req.query));
+    res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
 
     sendResponse({
       res,

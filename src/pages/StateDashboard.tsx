@@ -28,7 +28,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { findRulingGovernment, getPartyThemeColor } from "@/config/rulingGovernments";
+import {
+  findRulingGovernment,
+  getAllianceColor,
+  getPartyThemeColor,
+  TOTAL_LOK_SABHA_SEATS,
+} from "@/config/rulingGovernments";
 import { useLanguage } from "@/context/LanguageContext";
 import { getApiErrorMessage } from "@/services/api";
 import { analyticsService, StateDashboardPayload } from "@/services/analytics.service";
@@ -223,7 +228,7 @@ export const StateDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
                 <UserCheck className="h-3.5 w-3.5 text-[#4C2FE5]" />
@@ -235,10 +240,38 @@ export const StateDashboard: React.FC = () => {
             </div>
             <div>
               <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
-                {isHindi ? "कुल विधानसभा सीटें" : "Total Assembly Seats"}
+                {isHindi ? "गठबंधन" : "Political Alliance"}
+              </span>
+              <p className="mt-1 inline-flex items-center gap-1.5 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: getAllianceColor(ruling.allianceCategory) }}
+                />
+                {ruling.allianceCategory}
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "विधानसभा सीटें" : "Assembly Seats"}
               </span>
               <p className="mt-1 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
                 {ruling.hasLegislature ? ruling.totalAssemblySeats : "No Legislature"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "लोकसभा सीटें" : "Lok Sabha Seats"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#2563EB] dark:text-[#93C5FD]">
+                {ruling.lokSabhaSeats} ({((ruling.lokSabhaSeats / TOTAL_LOK_SABHA_SEATS) * 100).toFixed(1)}%)
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
+                {isHindi ? "नवीनतम मतदान %" : "Latest Turnout"}
+              </span>
+              <p className="mt-1 font-display text-sm font-bold text-[#059669] dark:text-[#34D399]">
+                {ruling.latestTurnoutPct.toFixed(2)}% ({ruling.latestTurnoutElection})
               </p>
             </div>
             <div>
@@ -247,14 +280,6 @@ export const StateDashboard: React.FC = () => {
               </span>
               <p className="mt-1 font-display text-sm font-bold text-[#1A1745] dark:text-[#F4F3FF]">
                 {ruling.lastElectionYear ?? "Central Admin"}
-              </p>
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
-                {isHindi ? "राज्य कोड" : "State Code"}
-              </span>
-              <p className="mt-1 font-display text-sm font-bold text-[#4C2FE5] dark:text-[#A5B4FC]">
-                {ruling.stateCode}
               </p>
             </div>
           </div>

@@ -1,60 +1,37 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  AlertCircle,
   ArrowUpRight,
   Award,
   BarChart3,
   Building2,
-  Calendar,
   Compass,
-  Gavel,
-  GraduationCap,
-  IndianRupee,
   Landmark,
+  Layers,
+  MapPin,
   Percent,
   Search,
-  Sparkles,
-  Users,
+  Shield,
 } from "lucide-react";
 import {
-  findRulingGovernment,
+  getAllianceColor,
   RULING_GOVERNMENTS,
   RULING_PALETTE,
+  TOTAL_LOK_SABHA_SEATS,
 } from "@/config/rulingGovernments";
 import { useLanguage } from "@/context/LanguageContext";
-import { getApiErrorMessage } from "@/services/api";
-import { analyticsService, ExplorerStateMetric } from "@/services/analytics.service";
 import { GlassCard } from "@/components/GlassCard";
 import { Badge } from "@/components/ui/badge";
 import { IndiaElectionMap } from "@/components/explorer/IndiaElectionMap";
 import { PartyBadgeLogo } from "@/components/explorer/PartyBadgeLogo";
-import {
-  EXPLORER_VISUAL_MODES,
-  ExplorerVisualMode,
-  formatCompactVotes,
-  normalizeStateKey,
-} from "@/utils/indiaMapHelpers";
-
-const YEAR_OPTIONS: Array<{ value: number | "all"; label: string }> = [
-  { value: 2004, label: "2004" },
-  { value: 2009, label: "2009" },
-  { value: 2014, label: "2014" },
-  { value: 2019, label: "2019" },
-  { value: 2024, label: "2024" },
-  { value: "all", label: "All Years" },
-];
+import { EXPLORER_VISUAL_MODES, ExplorerVisualMode } from "@/utils/indiaMapHelpers";
 
 const MODE_ICON_MAP: Record<ExplorerVisualMode, React.FC<{ className?: string }>> = {
   rulingParty: Landmark,
-  voteShare: Percent,
-  turnout: Users,
-  assets: IndianRupee,
-  criminalCases: Gavel,
-  education: GraduationCap,
-  womenRepresentation: Sparkles,
-  electionYear: Award,
+  turnout: Percent,
+  lokSabhaSeats: Layers,
+  alliance: Shield,
 };
 
 export const ElectionExplorer: React.FC = () => {
@@ -62,198 +39,202 @@ export const ElectionExplorer: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialYearRaw = searchParams.get("year");
-  const initialYear: number | "all" =
-    initialYearRaw === "all"
-      ? "all"
-      : initialYearRaw && !Number.isNaN(parseInt(initialYearRaw, 10))
-        ? parseInt(initialYearRaw, 10)
-        : 2019;
-
-  const initialType = searchParams.get("type") || "";
   const initialMode = (searchParams.get("mode") as ExplorerVisualMode) || "rulingParty";
-
-  const [selectedYear, setSelectedYear] = useState<number | "all">(initialYear);
-  const [electionType, setElectionType] = useState<string>(initialType);
   const [visualMode, setVisualMode] = useState<ExplorerVisualMode>(
     EXPLORER_VISUAL_MODES.some((m) => m.id === initialMode) ? initialMode : "rulingParty"
   );
   const [stateFilter, setStateFilter] = useState("");
-  const [states, setStates] = useState<ExplorerStateMetric[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const handleModeChange = (mode: ExplorerVisualMode) => {
+    setVisualMode(mode);
     const next = new URLSearchParams();
-    if (visualMode !== "rulingParty") next.set("mode", visualMode);
-    if (selectedYear !== 2019) next.set("year", String(selectedYear));
-    if (electionType) next.set("type", electionType);
+    if (mode !== "rulingParty") next.set("mode", mode);
     setSearchParams(next, { replace: true });
-  }, [selectedYear, electionType, visualMode, setSearchParams]);
+  };
 
-  useEffect(() => {
-    let active = true;
-    setIsLoading(true);
-    setError(null);
-
-    analyticsService
-      .getExplorerStates({
-        ...(selectedYear !== "all" ? { year: selectedYear } : {}),
-        ...(electionType ? { type: electionType } : {}),
-      })
-      .then((rows) => {
-        if (active) setStates(rows);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(getApiErrorMessage(err, "Unable to fetch India election analytics."));
-        }
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedYear, electionType]);
-
-  const dbByStateKey = useMemo(() => {
-    const map = new Map<string, ExplorerStateMetric>();
-    for (const s of states) {
-      map.set(normalizeStateKey(s.name), s);
+  const summaryCards = useMemo(() => {
+    if (visualMode === "turnout") {
+      const sorted = [...RULING_GOVERNMENTS].sort(
+        (a, b) => b.latestTurnoutPct - a.latestTurnoutPct
+      );
+      const avg =
+        RULING_GOVERNMENTS.reduce((sum, s) => sum + s.latestTurnoutPct, 0) /
+        RULING_GOVERNMENTS.length;
+      const highest = sorted[0];
+      const lowest = sorted[sorted.length - 1];
+      return [
+        {
+          label: isHindi ? "उच्चतम मतदान" : "Highest Turnout",
+          value: `${highest.latestTurnoutPct.toFixed(2)}%`,
+          sub: `${highest.stateName} (${highest.latestTurnoutElection})`,
+          color: "#065F46",
+          icon: Percent,
+        },
+        {
+          label: isHindi ? "औसत राज्य/UT मतदान" : "Average Turnout",
+          value: `${avg.toFixed(2)}%`,
+          sub: "Across 36 States & UTs",
+          color: "#10B981",
+          icon: BarChart3,
+        },
+        {
+          label: isHindi ? "न्यूनतम मतदान" : "Lowest Turnout",
+          value: `${lowest.latestTurnoutPct.toFixed(2)}%`,
+          sub: `${lowest.stateName} (${lowest.latestTurnoutElection})`,
+          color: "#6B7280",
+          icon: MapPin,
+        },
+        {
+          label: isHindi ? "कुल क्षेत्र" : "States & UTs",
+          value: String(RULING_GOVERNMENTS.length),
+          sub: "Assembly & UT Lok Sabha figures",
+          color: RULING_PALETTE.inc,
+          icon: Landmark,
+        },
+      ];
     }
-    return map;
-  }, [states]);
 
-  const coalitionBreakdown = useMemo(() => {
+    if (visualMode === "lokSabhaSeats") {
+      const sorted = [...RULING_GOVERNMENTS].sort(
+        (a, b) => b.lokSabhaSeats - a.lokSabhaSeats
+      );
+      const top = sorted[0];
+      const top3Sum = sorted.slice(0, 3).reduce((sum, s) => sum + s.lokSabhaSeats, 0);
+      return [
+        {
+          label: isHindi ? "कुल लोकसभा सीटें" : "Total Lok Sabha Seats",
+          value: String(TOTAL_LOK_SABHA_SEATS),
+          sub: "Across all 36 States & UTs",
+          color: "#1E3A8A",
+          icon: Layers,
+        },
+        {
+          label: isHindi ? "सर्वाधिक सीटों वाला राज्य" : "Largest State",
+          value: `${top.lokSabhaSeats}`,
+          sub: `${top.stateName} (${((top.lokSabhaSeats / TOTAL_LOK_SABHA_SEATS) * 100).toFixed(1)}%)`,
+          color: "#2563EB",
+          icon: Award,
+        },
+        {
+          label: isHindi ? "शीर्ष 3 राज्य (UP+MH+WB)" : "Top 3 States Combined",
+          value: `${top3Sum}`,
+          sub: `${((top3Sum / TOTAL_LOK_SABHA_SEATS) * 100).toFixed(1)}% of Lok Sabha`,
+          color: "#3B82F6",
+          icon: BarChart3,
+        },
+        {
+          label: isHindi ? "एकल-सीट राज्य/UT" : "Single-Seat Regions",
+          value: String(RULING_GOVERNMENTS.filter((s) => s.lokSabhaSeats === 1).length),
+          sub: "1 constituency each",
+          color: "#60A5FA",
+          icon: MapPin,
+        },
+      ];
+    }
+
+    // Ruling Party & Political Alliance share coalition summary counts
     let ndaCount = 0;
-    let incIndiaCount = 0;
-    let regionalOthersCount = 0;
+    let indiaCount = 0;
+    let otherCount = 0;
     let centralCount = 0;
 
     for (const st of RULING_GOVERNMENTS) {
-      if (!st.hasLegislature) {
-        centralCount += 1;
-      } else if (st.alliance === "NDA") {
-        ndaCount += 1;
-      } else if (st.alliance === "INDIA" || st.alliance === "UDF" || st.partyShort === "INC") {
-        incIndiaCount += 1;
-      } else {
-        regionalOthersCount += 1;
-      }
+      if (st.allianceCategory === "NDA") ndaCount += 1;
+      else if (st.allianceCategory === "INDIA") indiaCount += 1;
+      else if (st.allianceCategory === "Central Administration") centralCount += 1;
+      else otherCount += 1;
     }
-    return { ndaCount, incIndiaCount, regionalOthersCount, centralCount };
-  }, []);
+
+    return [
+      {
+        label: isHindi ? "NDA शासित" : "NDA Governed",
+        value: String(ndaCount),
+        sub: "BJP & NDA allies",
+        color: getAllianceColor("NDA"),
+        icon: Landmark,
+      },
+      {
+        label: isHindi ? "INDIA शासित" : "INDIA Bloc",
+        value: String(indiaCount),
+        sub: "INC, SP, JMM, AAP, JKNC",
+        color: getAllianceColor("INDIA"),
+        icon: Award,
+      },
+      {
+        label: isHindi ? "अन्य क्षेत्रीय दल" : "Other Regional",
+        value: String(otherCount),
+        sub: "TVK, ZPM",
+        color: getAllianceColor("Other"),
+        icon: Shield,
+      },
+      {
+        label: isHindi ? "केंद्र शासित (UT)" : "Central Admin (UT)",
+        value: String(centralCount),
+        sub: "No Legislature",
+        color: getAllianceColor("Central Administration"),
+        icon: Building2,
+      },
+    ];
+  }, [isHindi, visualMode]);
 
   const filteredDirectory = useMemo(() => {
     const q = stateFilter.trim().toLowerCase();
-    return RULING_GOVERNMENTS.filter((st) => {
+    const list = RULING_GOVERNMENTS.filter((st) => {
       if (!q) return true;
       return (
         st.stateName.toLowerCase().includes(q) ||
         st.rulingParty.toLowerCase().includes(q) ||
         st.partyShort.toLowerCase().includes(q) ||
-        st.alliance.toLowerCase().includes(q) ||
+        st.allianceCategory.toLowerCase().includes(q) ||
         st.chiefMinister.toLowerCase().includes(q)
       );
     });
-  }, [stateFilter]);
+
+    if (visualMode === "turnout") {
+      return [...list].sort((a, b) => b.latestTurnoutPct - a.latestTurnoutPct);
+    }
+    if (visualMode === "lokSabhaSeats") {
+      return [...list].sort((a, b) => b.lokSabhaSeats - a.lokSabhaSeats);
+    }
+    return list;
+  }, [stateFilter, visualMode]);
 
   const handleOpenStateDashboard = (stateName: string) => {
-    const ruling = findRulingGovernment(stateName);
-    const targetName = ruling?.aliases[0] || ruling?.stateName || stateName;
-    const qs = new URLSearchParams();
-    if (selectedYear !== "all") qs.set("year", String(selectedYear));
-    if (electionType) qs.set("type", electionType);
-    const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    navigate(`/explorer/state/${encodeURIComponent(targetName)}${suffix}`);
+    navigate(`/explorer/state/${encodeURIComponent(stateName)}`);
   };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Hero Header */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
+        transition={{ duration: 0.35 }}
+        className="mb-7 max-w-3xl"
       >
-        <div className="max-w-2xl">
-          <Badge variant="blue" className="mb-3 gap-2 px-3.5 py-1 text-xs uppercase tracking-wider">
-            <Compass className="h-3.5 w-3.5 text-[#4C2FE5]" />
-            <span>
-              {isHindi
-                ? "भारत की राजनीतिक एवं चुनावी मानचित्रावली"
-                : "National Political & Electoral Explorer"}
-            </span>
-          </Badge>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1A1745] sm:text-4xl lg:text-[42px] dark:text-[#F4F3FF]">
-            {isHindi ? "भारत चुनाव " : "India Election "}
-            <span className="text-gradient-accent">
-              {isHindi ? "मानचित्र एवं विश्लेषण" : "Explorer"}
-            </span>
-          </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-[#5F6388] sm:text-base dark:text-[#B4B9DF]">
+        <Badge variant="blue" className="mb-3 gap-2 px-3.5 py-1 text-xs uppercase tracking-wider">
+          <Compass className="h-3.5 w-3.5 text-[#4C2FE5]" />
+          <span>
             {isHindi
-              ? "प्रत्येक राज्य और केंद्र शासित प्रदेश की वर्तमान सत्तारूढ़ सरकार, गठबंधन, विधानसभा सीटें और ऐतिहासिक चुनावी आँकड़े देखें।"
-              : "Immediate political overview of every Indian State and Union Territory by current ruling government, plus interactive database layers for vote share, turnout, and candidate disclosures."}
-          </p>
-        </div>
-
-        {/* Year + Election Type Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-[#D9D5FF] bg-white/90 p-1.5 shadow-sm backdrop-blur-xl dark:border-[#2C2F5A] dark:bg-[#11132B]/90">
-            <Calendar className="ml-2 mr-1 h-3.5 w-3.5 text-[#4C2FE5]" />
-            {YEAR_OPTIONS.map((yr) => {
-              const active = selectedYear === yr.value;
-              return (
-                <button
-                  key={String(yr.value)}
-                  type="button"
-                  onClick={() => {
-                    setSelectedYear(yr.value);
-                    if (visualMode === "rulingParty") {
-                      setVisualMode("electionYear");
-                    }
-                  }}
-                  className={
-                    active && visualMode !== "rulingParty"
-                      ? "rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition"
-                      : "rounded-xl px-3 py-1.5 text-xs font-semibold text-[#5F6388] transition hover:bg-[#F3F0FF] hover:text-[#1A1745] dark:text-[#B4B9DF] dark:hover:bg-[#1B1E42]"
-                  }
-                >
-                  {yr.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-1 rounded-2xl border border-[#D9D5FF] bg-white/90 p-1.5 shadow-sm backdrop-blur-xl dark:border-[#2C2F5A] dark:bg-[#11132B]/90">
-            {[
-              { id: "", label: isHindi ? "सभी" : "All" },
-              { id: "GE", label: isHindi ? "लोकसभा" : "Lok Sabha" },
-              { id: "AE", label: isHindi ? "विधानसभा" : "Assembly" },
-            ].map((tOpt) => (
-              <button
-                key={tOpt.id || "all"}
-                type="button"
-                onClick={() => setElectionType(tOpt.id)}
-                className={
-                  electionType === tOpt.id
-                    ? "rounded-xl bg-[#F3F0FF] px-3 py-1.5 text-xs font-bold text-[#4C2FE5] dark:bg-[#232654] dark:text-[#C7C2FF]"
-                    : "rounded-xl px-3 py-1.5 text-xs font-semibold text-[#5F6388] hover:text-[#1A1745] dark:text-[#B4B9DF]"
-                }
-              >
-                {tOpt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+              ? "इंटरैक्टिव भारत चुनाव मानचित्र"
+              : "Interactive India Political & Electoral Map"}
+          </span>
+        </Badge>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1A1745] sm:text-4xl lg:text-[42px] dark:text-[#F4F3FF]">
+          {isHindi ? "भारत चुनाव " : "India Election "}
+          <span className="text-gradient-accent">
+            {isHindi ? "एक्सप्लोरर" : "Explorer"}
+          </span>
+        </h1>
+        <p className="mt-2.5 text-sm leading-relaxed text-[#5F6388] sm:text-base dark:text-[#B4B9DF]">
+          {isHindi
+            ? "वर्तमान सत्तारूढ़ दल, नवीनतम मतदान प्रतिशत, लोकसभा सीटें (543) और राजनीतिक गठबंधन एक क्लिक में देखें।"
+            : "Explore India's political landscape across every State and Union Territory by current ruling party, latest voter turnout, 543 Lok Sabha constituencies, and coalition alliances."}
+        </p>
       </motion.div>
 
-      {/* Multi-Layer Mode Switcher */}
-      <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+      {/* Clean 4-Layer Visualization Switcher */}
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {EXPLORER_VISUAL_MODES.map((m) => {
           const Icon = MODE_ICON_MAP[m.id];
           const active = visualMode === m.id;
@@ -261,70 +242,44 @@ export const ElectionExplorer: React.FC = () => {
             <button
               key={m.id}
               type="button"
-              onClick={() => setVisualMode(m.id)}
-              title={m.description}
+              onClick={() => handleModeChange(m.id)}
               className={
                 active
-                  ? "flex items-center gap-2 rounded-2xl border border-[#4C2FE5] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-3 py-2.5 text-left text-xs font-bold text-white shadow-[0_10px_25px_-8px_rgba(76,47,229,0.45)] transition-all"
-                  : "flex items-center gap-2 rounded-2xl border border-[#D9D5FF] bg-white/90 px-3 py-2.5 text-left text-xs font-semibold text-[#5F6388] transition-all hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/70 hover:text-[#1A1745] dark:border-[#2C2F5A] dark:bg-[#11132B]/90 dark:text-[#B4B9DF] dark:hover:bg-[#191C3E]"
+                  ? "flex items-center gap-3 rounded-2xl border border-[#4C2FE5] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-4 py-3 text-left text-xs font-bold text-white shadow-[0_10px_25px_-8px_rgba(76,47,229,0.45)] transition-all"
+                  : "flex items-center gap-3 rounded-2xl border border-[#D9D5FF] bg-white/90 px-4 py-3 text-left text-xs font-semibold text-[#5F6388] transition-all hover:border-[#8B6CFF] hover:bg-[#F3F0FF]/70 hover:text-[#1A1745] dark:border-[#2C2F5A] dark:bg-[#11132B]/90 dark:text-[#B4B9DF] dark:hover:bg-[#191C3E]"
               }
             >
-              <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : "text-[#4C2FE5]"}`} />
-              <span className="truncate">{isHindi ? m.labelHi : m.label}</span>
+              <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-[#4C2FE5]"}`} />
+              <div className="min-w-0">
+                <div className="truncate text-xs font-bold">
+                  {isHindi ? m.labelHi : m.label}
+                </div>
+                <div
+                  className={`truncate text-[10px] font-normal ${
+                    active ? "text-white/80" : "text-[#5F6388] dark:text-[#9CA3AF]"
+                  }`}
+                >
+                  {m.description}
+                </div>
+              </div>
             </button>
           );
         })}
       </div>
 
-      {/* Error Notice */}
-      {error && (
-        <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-[#EF4444]/35 bg-[#EF4444]/10 p-4 text-xs text-[#DC2626] dark:text-[#FCA5A5]">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Main Split View: India SVG Map + Current Governments Directory */}
+      {/* Main Split View: Instant Interactive Map + Layer Breakdown Directory */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <IndiaElectionMap
-            states={states}
             mode={visualMode}
-            selectedYear={selectedYear}
             onSelectState={handleOpenStateDashboard}
-            isLoading={isLoading}
           />
         </div>
 
         <div className="space-y-5 lg:col-span-5">
-          {/* Coalition / Ruling Government Summary KPIs */}
+          {/* Dynamic KPI Grid */}
           <div className="grid grid-cols-2 gap-3">
-            {[
-              {
-                label: isHindi ? "NDA / भाजपा शासित" : "NDA / BJP Governed",
-                value: coalitionBreakdown.ndaCount,
-                color: RULING_PALETTE.bjpNda,
-                icon: Landmark,
-              },
-              {
-                label: isHindi ? "कांग्रेस / INDIA शासित" : "INC / INDIA Governed",
-                value: coalitionBreakdown.incIndiaCount,
-                color: RULING_PALETTE.inc,
-                icon: Award,
-              },
-              {
-                label: isHindi ? "क्षेत्रीय / AAP शासित" : "AAP / Regional Parties",
-                value: coalitionBreakdown.regionalOthersCount,
-                color: RULING_PALETTE.aap,
-                icon: BarChart3,
-              },
-              {
-                label: isHindi ? "केंद्र शासित (बिना विधायिका)" : "UT Admin (No Legislature)",
-                value: coalitionBreakdown.centralCount,
-                color: RULING_PALETTE.noLegislature,
-                icon: Building2,
-              },
-            ].map((kpi) => {
+            {summaryCards.map((kpi) => {
               const Icon = kpi.icon;
               return (
                 <GlassCard key={kpi.label} padding="sm" hoverGlow={false} className="sm:p-4">
@@ -342,6 +297,9 @@ export const ElectionExplorer: React.FC = () => {
                   <div className="mt-1.5 font-display text-2xl font-extrabold text-[#1A1745] dark:text-[#F4F3FF]">
                     {kpi.value}
                   </div>
+                  <p className="mt-0.5 truncate text-[10px] text-[#5F6388] dark:text-[#B4B9DF]">
+                    {kpi.sub}
+                  </p>
                 </GlassCard>
               );
             })}
@@ -351,12 +309,26 @@ export const ElectionExplorer: React.FC = () => {
           <GlassCard padding="sm" hoverGlow={false} className="sm:p-5">
             <div className="mb-3">
               <h2 className="font-display text-base font-bold text-[#1A1745] dark:text-[#F4F3FF]">
-                {isHindi ? "राज्य और केंद्र शासित प्रदेश सरकारें" : "States & UTs Governing Directory"}
+                {visualMode === "turnout"
+                  ? isHindi
+                    ? "मतदान प्रतिशत सूची (36 राज्य/UT)"
+                    : "Voter Turnout Leaderboard"
+                  : visualMode === "lokSabhaSeats"
+                    ? isHindi
+                      ? "लोकसभा सीट वितरण (543)"
+                      : "Lok Sabha Seats by State / UT"
+                    : visualMode === "alliance"
+                      ? isHindi
+                        ? "गठबंधन के अनुसार राज्य"
+                        : "States by Political Alliance"
+                      : isHindi
+                        ? "राज्य और केंद्र शासित सरकारें"
+                        : "States & UTs Governing Directory"}
               </h2>
               <p className="text-[11px] text-[#5F6388] dark:text-[#B4B9DF]">
                 {isHindi
-                  ? "सत्तारूढ़ दल, मुख्यमंत्री और डैशबोर्ड देखने के लिए क्लिक करें"
-                  : "All 36 States & UTs — click any row for full State Dashboard"}
+                  ? "विस्तृत राज्य डैशबोर्ड खोलने के लिए किसी भी पंक्ति पर क्लिक करें"
+                  : "Click any State or UT to open its complete analytics dashboard"}
               </p>
             </div>
 
@@ -376,49 +348,66 @@ export const ElectionExplorer: React.FC = () => {
             </div>
 
             <div className="max-h-[450px] space-y-2 overflow-y-auto pr-1">
-              {filteredDirectory.map((st) => {
-                const dbMatch =
-                  dbByStateKey.get(normalizeStateKey(st.stateName)) ||
-                  st.aliases
-                    .map((a) => dbByStateKey.get(normalizeStateKey(a)))
-                    .find(Boolean);
-
-                return (
-                  <button
-                    key={st.stateCode}
-                    type="button"
-                    onClick={() => handleOpenStateDashboard(st.stateName)}
-                    className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] px-3.5 py-2.5 text-left transition-all hover:border-[#4C2FE5]/60 hover:bg-[#F3F0FF]/70 dark:border-[#2C2F5A] dark:bg-[#171936] dark:hover:border-[#8B6CFF] dark:hover:bg-[#1D2047]"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate font-display text-xs font-bold text-[#1A1745] group-hover:text-[#4C2FE5] dark:text-[#F4F3FF]">
-                          {st.stateName}
+              {filteredDirectory.map((st) => (
+                <button
+                  key={st.stateCode}
+                  type="button"
+                  onClick={() => handleOpenStateDashboard(st.aliases[0] || st.stateName)}
+                  className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] px-3.5 py-2.5 text-left transition-all hover:border-[#4C2FE5]/60 hover:bg-[#F3F0FF]/70 dark:border-[#2C2F5A] dark:bg-[#171936] dark:hover:border-[#8B6CFF] dark:hover:bg-[#1D2047]"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-display text-xs font-bold text-[#1A1745] group-hover:text-[#4C2FE5] dark:text-[#F4F3FF]">
+                        {st.stateName}
+                      </span>
+                      {visualMode === "alliance" ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                          style={{ backgroundColor: getAllianceColor(st.allianceCategory) }}
+                        >
+                          {st.allianceCategory}
                         </span>
+                      ) : (
                         <PartyBadgeLogo
                           partyShort={st.partyShort}
                           partyLogo={st.partyLogo}
                           partyColor={st.partyColor}
                         />
-                        <span className="rounded-md bg-[#F3F0FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#4C2FE5] dark:bg-[#232654] dark:text-[#C7C2FF]">
-                          {st.alliance}
-                        </span>
-                      </div>
-                      <p className="mt-1 truncate text-[11px] text-[#5F6388] dark:text-[#B4B9DF]">
-                        {st.chiefMinister} ·{" "}
-                        {st.hasLegislature
-                          ? `${st.totalAssemblySeats} seats`
-                          : "No Legislature"}{" "}
-                        {st.lastElectionYear ? `· ${st.lastElectionYear}` : ""}
-                        {dbMatch && dbMatch.totalVotes > 0
-                          ? ` · DB: ${formatCompactVotes(dbMatch.averageVotes)} avg/seat`
-                          : ""}
-                      </p>
+                      )}
                     </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#5F6388] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#4C2FE5]" />
-                  </button>
-                );
-              })}
+                    <p className="mt-1 truncate text-[11px] text-[#5F6388] dark:text-[#B4B9DF]">
+                      {visualMode === "turnout"
+                        ? `${st.latestTurnoutPct.toFixed(2)}% turnout · ${st.latestTurnoutElection}`
+                        : visualMode === "lokSabhaSeats"
+                          ? `${st.lokSabhaSeats} Lok Sabha seat${st.lokSabhaSeats === 1 ? "" : "s"} · ${(
+                              (st.lokSabhaSeats / TOTAL_LOK_SABHA_SEATS) *
+                              100
+                            ).toFixed(2)}% of India`
+                          : visualMode === "alliance"
+                            ? `${st.rulingParty} · ${st.chiefMinister}`
+                            : `${st.chiefMinister} · ${
+                                st.hasLegislature
+                                  ? `${st.totalAssemblySeats} Assembly seats`
+                                  : "Central Admin"
+                              }`}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {visualMode === "turnout" && (
+                      <span className="font-display text-xs font-extrabold text-[#059669] dark:text-[#34D399]">
+                        {st.latestTurnoutPct.toFixed(2)}%
+                      </span>
+                    )}
+                    {visualMode === "lokSabhaSeats" && (
+                      <span className="font-display text-xs font-extrabold text-[#2563EB] dark:text-[#93C5FD]">
+                        {st.lokSabhaSeats}
+                      </span>
+                    )}
+                    <ArrowUpRight className="h-4 w-4 text-[#5F6388] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#4C2FE5]" />
+                  </div>
+                </button>
+              ))}
             </div>
           </GlassCard>
         </div>

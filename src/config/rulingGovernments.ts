@@ -1,5 +1,12 @@
 import rulingData from "@/data/indiaRulingGovernments.json";
 
+export type AllianceCategory =
+  | "NDA"
+  | "INDIA"
+  | "Other"
+  | "Neutral"
+  | "Central Administration";
+
 export interface RulingGovernmentEntry {
   stateName: string;
   stateCode: string;
@@ -8,10 +15,14 @@ export interface RulingGovernmentEntry {
   rulingParty: string;
   partyShort: string;
   alliance: string;
+  allianceCategory: AllianceCategory;
   chiefMinister: string;
   partyColor: string;
   partyLogo: string;
   totalAssemblySeats: number;
+  lokSabhaSeats: number;
+  latestTurnoutPct: number;
+  latestTurnoutElection: string;
   lastElectionYear: number | null;
   hasLegislature: boolean;
 }
@@ -24,9 +35,17 @@ export interface RulingLegendItem {
 }
 
 export const RULING_GOVERNMENTS_META = rulingData.meta;
+export const TOTAL_LOK_SABHA_SEATS = rulingData.meta.totalLokSabhaSeats;
 export const RULING_PALETTE = rulingData.palette;
+export const ALLIANCE_COLORS = rulingData.allianceColors as Record<AllianceCategory, string>;
+export const SEQUENTIAL_SCALES = rulingData.sequentialScales as {
+  lokSabhaSeats: [string, string, string];
+  turnout: [string, string, string];
+};
 export const RULING_LEGEND: RulingLegendItem[] = rulingData.legend;
-export const RULING_GOVERNMENTS: RulingGovernmentEntry[] = rulingData.states;
+export const ALLIANCE_LEGEND: RulingLegendItem[] = rulingData.allianceLegend;
+export const RULING_GOVERNMENTS: RulingGovernmentEntry[] =
+  rulingData.states as RulingGovernmentEntry[];
 
 function normalizeKey(value: string): string {
   return value
@@ -47,7 +66,8 @@ for (const entry of RULING_GOVERNMENTS) {
     byNameOrAlias.set(normalizeKey(alias), entry);
   }
 }
-// Map Daman and Diu SVG location ("dd") cleanly to Dadra & Nagar Haveli and Daman & Diu entry
+
+// Map Daman and Diu SVG location ("dd") cleanly to merged Dadra & Nagar Haveli and Daman & Diu
 const dnhEntry = bySvgId.get("dn");
 if (dnhEntry) {
   bySvgId.set("dd", dnhEntry);
@@ -66,6 +86,18 @@ export function findRulingGovernment(
     if (byAlias) return byAlias;
   }
   return undefined;
+}
+
+export function getAllianceColor(category?: string | null): string {
+  if (!category) return ALLIANCE_COLORS.Neutral;
+  if (category in ALLIANCE_COLORS) {
+    return ALLIANCE_COLORS[category as AllianceCategory];
+  }
+  const upper = category.toUpperCase();
+  if (upper === "NDA") return ALLIANCE_COLORS.NDA;
+  if (upper === "INDIA" || upper === "UDF") return ALLIANCE_COLORS.INDIA;
+  if (upper.includes("CENTRAL")) return ALLIANCE_COLORS["Central Administration"];
+  return ALLIANCE_COLORS.Other;
 }
 
 export function getPartyThemeColor(
@@ -104,17 +136,5 @@ export function getPartyThemeColor(
   );
   if (fromConfig) return fromConfig.partyColor;
 
-  const fallbackPalette = [
-    RULING_PALETTE.bjpNda,
-    RULING_PALETTE.inc,
-    RULING_PALETTE.tmc,
-    RULING_PALETTE.regionalZpm,
-    RULING_PALETTE.regionalJmm,
-    RULING_PALETTE.aap,
-  ];
-  let hash = 0;
-  for (let i = 0; i < upper.length; i += 1) {
-    hash = (hash * 31 + upper.charCodeAt(i)) >>> 0;
-  }
-  return fallbackPalette[hash % fallbackPalette.length];
+  return RULING_PALETTE.defaultFallback;
 }

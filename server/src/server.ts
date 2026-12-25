@@ -16,6 +16,9 @@ function warmInitialCaches(): void {
     candidateService.getCandidates({ page: 1, limit: 6 }),
     candidateService.getCandidates({ page: 1, limit: 25 }),
     analyticsRepository.getOverview(),
+    analyticsRepository.getStatesAnalytics({ year: 2019 }),
+    analyticsRepository.getExplorerStatesAnalytics({ year: 2019 }),
+    analyticsRepository.getExplorerStatesAnalytics({}),
   ]).then((results) => {
     const failed = results.filter((r) => r.status === "rejected").length;
     if (failed > 0) {
