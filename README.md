@@ -1,270 +1,248 @@
-# 🗳️ VoteWise AI – AI-Powered Candidate Comparison Platform
 
-> Compare election candidates using AI-powered insights, affidavit data, criminal records, assets, education, and more—helping voters make informed decisions.
+# 🗳️ VoteWise AI
+### AI-Powered Election Intelligence & Candidate Analytics Platform for India
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js)
-![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-06B6D4?logo=tailwindcss)
-![OpenAI](https://img.shields.io/badge/AI-Powered-blueviolet)
-![License](https://img.shields.io/badge/License-MIT-green)
+> **VoteWise AI** is a modern full-stack web platform that transforms complex Indian election data into interactive visualizations, AI-powered insights, and easy-to-understand comparisons. It enables voters, researchers, journalists, and students to explore candidates, constituencies, political parties, and election trends through an intuitive interface.
 
 ---
 
-## 📖 Overview
+## 🚀 Features
 
-VoteWise AI is a full-stack web application that enables voters to compare election candidates using publicly available election affidavit data enhanced with AI-generated summaries and comparisons.
-
-Instead of reading lengthy affidavits, users receive simplified insights about each candidate, including:
-
-- Criminal cases
-- Assets & liabilities
-- Education
-- Profession
-- Age
-- Political party
-- Election history
+### 🤖 AI Candidate Analysis
 - AI-generated candidate summaries
-- Side-by-side candidate comparison
-
-The goal of VoteWise AI is to make election information simple, transparent, and accessible to everyone.
-
----
-
-## ✨ Features
-
-### 🤖 AI Candidate Summary
-
-- AI-generated summary of every candidate
-- Easy-to-understand language
-- Highlights strengths and concerns
+- Compare candidates side-by-side
+- Highlight strengths, weaknesses, and key differences
+- Election affidavit analysis
 
 ---
 
-### ⚖️ Candidate Comparison
-
-Compare two candidates based on
-
-- Assets
-- Liabilities
-- Criminal Cases
-- Education
-- Profession
-- Age
-- Political Party
-- Election Performance
-- AI Opinion
-
----
-
-### 🔍 Smart Search
-
-Search candidates by
-
-- Candidate Name
+### 🔍 Smart Candidate Search
+- Search by Candidate Name
 - Constituency
 - Political Party
-
-Supports intelligent searching for faster results.
-
----
-
-### 📊 Visual Analytics
-
-Interactive graphs for
-
-- Assets Comparison
-- Criminal Records
-- Education Level
-- Financial Information
-- Election Statistics
+- State
+- Election Year
 
 ---
 
-### 📂 Complete Candidate Profile
+### 📊 Interactive Election Analytics
+- Vote Share Analysis
+- Winning Margin Analysis
+- Election Trend Charts
+- Party-wise Statistics
+- Candidate Performance Dashboard
 
-Every profile includes
+---
 
-- Personal Details
+### 🗺️ Interactive India Election Map
+
+Explore India using an interactive map with multiple visualization layers.
+
+Available Layers:
+
+- 🟧 Current Ruling Party
+- 🤝 Political Alliance
+- 🗳️ Voter Turnout
+- 🏛️ Lok Sabha Constituencies
+- 🏢 Assembly Constituencies
+- 📈 Vote Share
+- 💰 Average Candidate Assets
+- ⚖️ Criminal Cases
+- 🎓 Education Level
+- 👩 Women Representation
+
+Each layer dynamically recolors the map using smooth choropleth visualizations.
+
+Hover over any state to instantly view:
+
+- State Name
+- Current Government
+- Chief Minister
+- Alliance
+- Election Year
+- Constituencies
+- Vote Share
+- Voter Turnout
+
+---
+
+### 🏛️ State Dashboard
+
+Every state has its own analytics dashboard containing:
+
+- Current Government
+- Political Alliance
+- Lok Sabha Seats
+- Assembly Seats
 - Election History
-- Affidavit Information
-- Assets
-- Liabilities
+- Winning Party
+- Turnout Statistics
+- Candidate Insights
+- Interactive Charts
+
+---
+
+### 🏛️ Political Party Dashboard
+
+View comprehensive statistics for every political party.
+
+Includes:
+
+- Total Seats
+- Vote Share
+- States Governed
+- Candidate Statistics
+- Criminal Case Distribution
+- Asset Distribution
+- Education Statistics
+
+---
+
+### 📍 Constituency Dashboard
+
+Explore every parliamentary constituency.
+
+Includes:
+
+- Previous Winners
+- Winning Margins
+- Candidate List
+- Vote Share
+- Election History
+- Interactive Graphs
+
+---
+
+### ⚖️ Candidate Profiles
+
+Each candidate includes:
+
+- Biography
+- Party
+- Constituency
+- Election History
+- Assets & Liabilities
 - Criminal Cases
 - Education
 - Profession
-- AI Summary
+- Affidavit Information
 
 ---
 
-### 🎨 Modern UI
+### 📈 AI Election Insights
 
-- Responsive Design
-- AI-inspired Theme
-- Interactive Animations
-- Mobile Friendly
-- Dark Theme
+Automatically generated insights including:
+
+- Highest Voter Turnout
+- Closest Elections
+- Largest Winning Margin
+- Richest Candidates
+- Most Educated Candidates
+- Criminal Case Analysis
+- Women Representation
+- Party Dominance
+
+---
+
+### 📊 Data Visualization
+
+Interactive charts built for exploration.
+
+- Bar Charts
+- Pie Charts
+- Line Charts
+- Trend Graphs
+- Heat Maps
+- Choropleth Maps
 
 ---
 
 ## 🛠 Tech Stack
 
 ### Frontend
-
-- React.js
+- React
+- Vite
 - Tailwind CSS
-- JavaScript
 - React Router
 - Axios
+- Framer Motion
 
 ### Backend
-
 - Node.js
 - Express.js
 
 ### Database
-
 - MongoDB
+- Mongoose
+
+### Authentication
+- JWT Authentication
+- Google OAuth
 
 ### AI
-
-- OpenAI API / Gemini API
-
-### Charts
-
-- Recharts / Chart.js
+- AI-powered candidate summaries
+- Comparative election insights
 
 ### Deployment
-
 - Vercel (Frontend)
-- Render / Railway (Backend)
+- Render (Backend)
 
 ---
 
-## 📁 Project Structure
+## 🎯 Key Highlights
 
-```
-VoteWiseAI
-│
-├── frontend
-│   ├── src
-│   ├── components
-│   ├── pages
-│   ├── assets
-│   └── utils
-│
-├── backend
-│   ├── controllers
-│   ├── routes
-│   ├── models
-│   ├── middleware
-│   └── server.js
-│
-├── database
-│
-├── public
-│
-└── README.md
-```
+- 🇮🇳 Election analytics platform focused on India
+- 🧠 AI-powered candidate comparison
+- 🗺️ Interactive India election map
+- 📊 Rich data visualizations
+- 🔍 Advanced search and filtering
+- 🔐 Secure authentication
+- 📱 Responsive design
+- ⚡ Fast and scalable architecture
 
 ---
 
-## 🚀 Getting Started
+## 📂 Project Structure
 
-### Clone Repository
+```text
+client/
+ ├── components/
+ ├── pages/
+ ├── hooks/
+ ├── utils/
+ ├── assets/
 
-```bash
-git clone https://github.com/SomilRaghuwanshi/VoteWiseAI.git
-```
-
-Move inside project
-
-```bash
-cd VoteWiseAI
+server/
+ ├── controllers/
+ ├── routes/
+ ├── middleware/
+ ├── models/
+ ├── services/
+ ├── config/
 ```
 
 ---
 
-### Install Dependencies
+## 🔮 Roadmap
 
-Frontend
-
-```bash
-cd frontend
-npm install
-```
-
-Backend
-
-```bash
-cd backend
-npm install
-```
-
----
-
-### Environment Variables
-
-Create a `.env` file
-
-```env
-MONGO_URI=your_mongodb_url
-
-OPENAI_API_KEY=your_api_key
-
-PORT=5000
-```
+- AI Election Predictions
+- State Comparison Dashboard
+- Constituency Comparison
+- Election Timeline (2004–Present)
+- Party Growth Analytics
+- Governance Score
+- Candidate Quality Index
+- Corruption Risk Index
+- Public Election API
+- Real-time Election Results
+- Personalized Watchlists
+- Export Reports (PDF/CSV)
 
 ---
 
-### Start Backend
+## 🌟 Why VoteWise AI?
 
-```bash
-npm run dev
-```
-
----
-
-### Start Frontend
-
-```bash
-npm run dev
-```
-
----
-
-## 📸 Screenshots
-
-Coming Soon
-
-- Home Page
-- Candidate Search
-- Candidate Profile
-- Candidate Comparison
-- AI Summary
-- Analytics Dashboard
-
----
-
-## 🌟 Future Improvements
-
-- Voice Assistant
-- Regional Language Support
-- Live Election Data
-- Candidate Timeline
-- Sentiment Analysis
-- News Integration
-- Mobile App
-- AI Chatbot
-- Personalized Candidate Recommendations
-
----
-
-## 🎯 Motivation
-
-Election affidavits contain valuable information, but they are often lengthy and difficult for the average voter to understand.
-
-VoteWise AI simplifies this data using artificial intelligence, making candidate information more accessible, transparent, and easier to compare.
+VoteWise AI is designed to make election data transparent, searchable, and easy to understand. Instead of manually reading affidavits and multiple reports, users can explore interactive dashboards, compare candidates, visualize trends on an India map, and receive AI-assisted insights—all from one platform.
 
 ---
 
@@ -273,48 +251,9 @@ VoteWise AI simplifies this data using artificial intelligence, making candidate
 Contributions are welcome!
 
 1. Fork the repository
-2. Create your feature branch
-
-```bash
-git checkout -b feature-name
-```
-
-3. Commit changes
-
-```bash
-git commit -m "Added new feature"
-```
-
-4. Push
-
-```bash
-git push origin feature-name
-```
-
-5. Open a Pull Request
-
----
-
-## 👨‍💻 Author
-
-**Somil Raghuwanshi**
-
-- LinkedIn: https://linkedin.com/in/somilraghuwanshi
-- LeetCode: https://leetcode.com/u/Somil_Raghuwanshi19/
-- Codeforces: https://codeforces.com/profile/SomilR
-- GitHub: https://github.com/SomilRaghuwanshi
-
----
-
-## ⭐ Support
-
-If you found this project useful,
-
-⭐ Star this repository
-
-🍴 Fork the repository
-
-🗳️ Help spread awareness about transparent and informed voting.
+2. Create a feature branch
+3. Commit your changes
+4. Open a Pull Request
 
 ---
 
@@ -324,4 +263,8 @@ This project is licensed under the MIT License.
 
 ---
 
-> **VoteWise AI — Empowering Every Vote with Artificial Intelligence.**
+## ⭐ Support
+
+If you found this project useful, consider giving it a **⭐ Star** on GitHub.
+
+It helps the project reach more developers and motivates future improvements.
