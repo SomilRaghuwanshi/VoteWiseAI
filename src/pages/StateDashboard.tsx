@@ -228,7 +228,7 @@ export const StateDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5F6388] dark:text-[#9CA3AF]">
                 <UserCheck className="h-3.5 w-3.5 text-[#4C2FE5]" />
@@ -382,15 +382,15 @@ export const StateDashboard: React.FC = () => {
               </div>
 
               {data && data.parties.length > 0 ? (
-                <div className="h-72 w-full">
+                <div className="h-60 w-full sm:h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={data.parties.slice(0, 8)}
                       margin={{ top: 10, right: 12, left: -12, bottom: 10 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                      <XAxis dataKey="abbreviation" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
+                      <XAxis dataKey="abbreviation" interval="preserveStartEnd" tick={{ fontSize: 10.5 }} />
+                      <YAxis width={42} tick={{ fontSize: 10.5 }} />
                       <Tooltip formatter={(val: unknown) => [String(val ?? 0), "Seats Won"]} />
                       <Bar dataKey="winsCount" radius={[8, 8, 0, 0]}>
                         {data.parties.slice(0, 8).map((party) => (
@@ -422,7 +422,7 @@ export const StateDashboard: React.FC = () => {
               </div>
 
               {data && data.trends.length > 0 ? (
-                <div className="h-72 w-full">
+                <div className="h-60 w-full sm:h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                       data={data.trends}
@@ -435,9 +435,10 @@ export const StateDashboard: React.FC = () => {
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                      <XAxis dataKey="year" tick={{ fontSize: 11 }} />
+                      <XAxis dataKey="year" interval="preserveStartEnd" tick={{ fontSize: 10.5 }} />
                       <YAxis
-                        tick={{ fontSize: 11 }}
+                        width={50}
+                        tick={{ fontSize: 10.5 }}
                         tickFormatter={(val) => formatCompactVotes(Number(val))}
                       />
                       <Tooltip

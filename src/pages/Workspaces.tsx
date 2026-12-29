@@ -176,7 +176,7 @@ export const Workspaces: React.FC = () => {
     >
       {/* Controls Bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D9D5FF] bg-white/90 p-3 shadow-sm">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-[200px] sm:flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6388]" />
           <input
             type="text"
@@ -187,12 +187,12 @@ export const Workspaces: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <select
             value={archivedFilter}
             onChange={(e) => setArchivedFilter(e.target.value as "active" | "archived" | "all")}
             aria-label="Filter workspaces"
-            className="rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745]"
+            className="flex-1 rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] sm:flex-none"
           >
             <option value="active">Active</option>
             <option value="archived">Archived</option>
@@ -203,7 +203,7 @@ export const Workspaces: React.FC = () => {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as "updatedAt" | "createdAt" | "title")}
             aria-label="Sort workspaces"
-            className="rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745]"
+            className="flex-1 rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] sm:flex-none"
           >
             <option value="updatedAt">Recently Updated</option>
             <option value="createdAt">Newest Created</option>

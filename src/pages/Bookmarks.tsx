@@ -84,7 +84,7 @@ export const Bookmarks: React.FC = () => {
       subtitle="Saved candidates, parties, constituencies, comparisons, charts, and reports."
     >
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#D9D5FF] bg-white/90 p-3 shadow-sm">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-[200px] sm:flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6388]" />
           <input
             type="text"
@@ -99,7 +99,7 @@ export const Bookmarks: React.FC = () => {
           value={entityType}
           onChange={(e) => setEntityType(e.target.value)}
           aria-label="Filter by bookmark type"
-          className="rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745]"
+          className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] sm:w-auto"
         >
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -112,7 +112,7 @@ export const Bookmarks: React.FC = () => {
           value={workspaceFilter}
           onChange={(e) => setWorkspaceFilter(e.target.value)}
           aria-label="Filter by workspace"
-          className="rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745]"
+          className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] sm:w-auto"
         >
           <option value="">All Workspaces</option>
           {workspaces.map((ws) => (
@@ -188,13 +188,13 @@ export const Bookmarks: React.FC = () => {
                   </div>
                 )}
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#D9D5FF]/70 pt-3 text-[11px] text-[#5F6388]">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#D9D5FF]/70 pt-3 text-[11px] text-[#5F6388]">
                   <span>Added {new Date(bm.createdAt).toLocaleDateString()}</span>
                   <select
                     value={bm.workspaceId || ""}
                     onChange={(e) => void handleAssignWorkspace(bm, e.target.value)}
                     aria-label="Assign bookmark workspace"
-                    className="rounded-lg border border-[#D9D5FF] bg-[#FAFAFF] px-2 py-1 text-[11px] text-[#1A1745]"
+                    className="w-full rounded-lg border border-[#D9D5FF] bg-[#FAFAFF] px-2 py-1 text-[11px] text-[#1A1745] sm:w-auto"
                   >
                     <option value="">No Workspace</option>
                     {workspaces.map((ws) => (

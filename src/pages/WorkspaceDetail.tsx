@@ -109,7 +109,7 @@ export const WorkspaceDetail: React.FC = () => {
           </div>
 
           <Tabs defaultValue="items" className="w-full">
-            <TabsList className="w-full justify-start sm:w-auto">
+            <TabsList className="no-scrollbar w-full justify-start overflow-x-auto sm:w-auto sm:overflow-visible">
               <TabsTrigger value="items">
                 Saved Items ({workspace.items.length})
               </TabsTrigger>

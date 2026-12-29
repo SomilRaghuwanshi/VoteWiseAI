@@ -184,8 +184,13 @@ export const AdminAnalytics: React.FC = () => {
                 { label: isHindi ? "तुलनाएँ" : "Saved Comparisons", val: summary.totalSavedComparisons },
                 { label: isHindi ? "खोज इतिहास" : "Recorded Searches", val: summary.totalSearches },
                 { label: isHindi ? "डाउनलोड" : "Reports Exported", val: summary.totalDownloads },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-[#D9D5FF]/70 bg-[#FAFAFF] p-3">
+              ].map((stat, statIdx) => (
+                <div
+                  key={stat.label}
+                  className={`rounded-2xl border border-[#D9D5FF]/70 bg-[#FAFAFF] p-3 ${
+                    statIdx === 4 ? "col-span-2 sm:col-span-1" : ""
+                  }`}
+                >
                   <div className="font-display text-xl font-extrabold text-[#4C2FE5]">{stat.val}</div>
                   <div className="mt-0.5 text-[11px] font-semibold text-[#5F6388]">{stat.label}</div>
                 </div>
@@ -223,57 +228,115 @@ export const AdminAnalytics: React.FC = () => {
                 {isHindi ? "कोई उपयोगकर्ता नहीं मिला।" : "No matching users found."}
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#D9D5FF] text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
-                      <th className="py-2.5 pr-4">{isHindi ? "उपयोगकर्ता" : "User"}</th>
-                      <th className="py-2.5 px-3">{isHindi ? "सत्र" : "Sessions"}</th>
-                      <th className="py-2.5 px-3">{isHindi ? "वर्कस्पेस" : "Workspaces"}</th>
-                      <th className="py-2.5 px-3">{isHindi ? "खोज / दृश्य" : "Views / Searches"}</th>
-                      <th className="py-2.5 pl-3">{isHindi ? "अंतिम लॉगिन" : "Last Login"}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#D9D5FF]/60">
-                    {filteredUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-[#F3F0FF]/40">
-                        <td className="py-3 pr-4">
-                          <div className="flex items-center gap-2.5">
-                            {u.profileImage ? (
-                              <img
-                                src={u.profileImage}
-                                alt={u.name}
-                                className="h-8 w-8 rounded-full border border-[#D9D5FF] object-cover"
-                                referrerPolicy="no-referrer"
-                              />
-                            ) : (
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4C2FE5] text-[11px] font-bold text-white">
-                                {u.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-[#1A1745]">{u.name}</p>
-                              <p className="truncate text-[11px] text-[#5F6388]">{u.email}</p>
-                            </div>
+              <>
+                {/* Mobile Card List (<768px) */}
+                <div className="space-y-3 md:hidden">
+                  {filteredUsers.map((u) => (
+                    <div
+                      key={u.id}
+                      className="rounded-2xl border border-[#D9D5FF]/80 bg-[#FAFAFF] p-3.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {u.profileImage ? (
+                          <img
+                            src={u.profileImage}
+                            alt={u.name}
+                            className="h-9 w-9 shrink-0 rounded-full border border-[#D9D5FF] object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#4C2FE5] text-[11px] font-bold text-white">
+                            {u.name.slice(0, 2).toUpperCase()}
                           </div>
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-[#1A1745]">
-                          {u._count.sessions}
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-[#1A1745]">
-                          {u._count.workspaces}
-                        </td>
-                        <td className="py-3 px-3 text-[#5F6388]">
-                          {u.statistics?.candidatesViewed ?? 0} / {u.statistics?.totalSearches ?? 0}
-                        </td>
-                        <td className="py-3 pl-3 text-[#5F6388]">
-                          {new Date(u.lastLogin).toLocaleString()}
-                        </td>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-[#1A1745]">{u.name}</p>
+                          <p className="truncate text-[11px] text-[#5F6388]">{u.email}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#D9D5FF]/60 pt-2.5 text-center">
+                        <div>
+                          <span className="block text-[10px] text-[#5F6388]">
+                            {isHindi ? "सत्र" : "Sessions"}
+                          </span>
+                          <span className="font-bold text-[#1A1745]">{u._count.sessions}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-[#5F6388]">
+                            {isHindi ? "वर्कस्पेस" : "Workspaces"}
+                          </span>
+                          <span className="font-bold text-[#1A1745]">{u._count.workspaces}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-[#5F6388]">
+                            {isHindi ? "दृश्य/खोज" : "Views/Search"}
+                          </span>
+                          <span className="font-bold text-[#4C2FE5]">
+                            {u.statistics?.candidatesViewed ?? 0} / {u.statistics?.totalSearches ?? 0}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-2 text-[10px] text-[#5F6388]">
+                        {isHindi ? "अंतिम लॉगिन:" : "Last login:"}{" "}
+                        {new Date(u.lastLogin).toLocaleString()}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tablet & Desktop Table (>=768px) */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#D9D5FF] text-[11px] font-bold uppercase tracking-wider text-[#5F6388]">
+                        <th className="py-2.5 pr-4">{isHindi ? "उपयोगकर्ता" : "User"}</th>
+                        <th className="py-2.5 px-3">{isHindi ? "सत्र" : "Sessions"}</th>
+                        <th className="py-2.5 px-3">{isHindi ? "वर्कस्पेस" : "Workspaces"}</th>
+                        <th className="py-2.5 px-3">{isHindi ? "खोज / दृश्य" : "Views / Searches"}</th>
+                        <th className="py-2.5 pl-3">{isHindi ? "अंतिम लॉगिन" : "Last Login"}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-[#D9D5FF]/60">
+                      {filteredUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-[#F3F0FF]/40">
+                          <td className="py-3 pr-4">
+                            <div className="flex items-center gap-2.5">
+                              {u.profileImage ? (
+                                <img
+                                  src={u.profileImage}
+                                  alt={u.name}
+                                  className="h-8 w-8 rounded-full border border-[#D9D5FF] object-cover"
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : (
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4C2FE5] text-[11px] font-bold text-white">
+                                  {u.name.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-[#1A1745]">{u.name}</p>
+                                <p className="truncate text-[11px] text-[#5F6388]">{u.email}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-[#1A1745]">
+                            {u._count.sessions}
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-[#1A1745]">
+                            {u._count.workspaces}
+                          </td>
+                          <td className="py-3 px-3 text-[#5F6388]">
+                            {u.statistics?.candidatesViewed ?? 0} / {u.statistics?.totalSearches ?? 0}
+                          </td>
+                          <td className="py-3 pl-3 text-[#5F6388]">
+                            {new Date(u.lastLogin).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </GlassCard>
 

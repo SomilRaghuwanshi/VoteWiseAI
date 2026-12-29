@@ -80,7 +80,7 @@ const IndiaSvgPathsLayer: React.FC<SvgPathsLayerProps> = React.memo(
         viewBox={typedIndiaMap.viewBox}
         role="img"
         aria-label="Interactive Election Explorer Map of India"
-        className="h-auto max-h-[600px] w-full select-none"
+        className="h-auto max-h-[420px] w-full select-none touch-manipulation sm:max-h-[600px]"
       >
         {typedIndiaMap.locations.map((loc) => {
           const entry = LOCATION_ENTRY_CACHE.get(loc.id);
@@ -150,6 +150,7 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
   const { isHindi } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const lastPointerTypeRef = useRef<string>("mouse");
   const [hovered, setHovered] = useState<HoveredStateInfo | null>(null);
   const [mobilePreview, setMobilePreview] = useState<HoveredStateInfo | null>(null);
 
@@ -171,8 +172,10 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
     const rect = containerRef.current?.getBoundingClientRect();
     const tip = tooltipRef.current;
     if (!rect || !tip) return;
-    const x = Math.min(Math.max(12, e.clientX - rect.left + 16), Math.max(12, rect.width - 285));
-    const y = Math.min(Math.max(12, e.clientY - rect.top - 28), Math.max(12, rect.height - 220));
+    const tipWidth = tip.offsetWidth || 274;
+    const tipHeight = tip.offsetHeight || 200;
+    const x = Math.min(Math.max(12, e.clientX - rect.left + 16), Math.max(12, rect.width - tipWidth - 12));
+    const y = Math.min(Math.max(12, e.clientY - rect.top - 28), Math.max(12, rect.height - tipHeight - 12));
     tip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }, []);
 
@@ -186,10 +189,24 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
 
   const handleStateActivate = useCallback(
     (location: SvgMapLocation, entry?: RulingGovernmentEntry) => {
+      const isTouchOnSmallScreen =
+        lastPointerTypeRef.current === "touch" &&
+        typeof window !== "undefined" &&
+        window.innerWidth < 640;
+
+      if (isTouchOnSmallScreen && mobilePreview?.id !== location.id) {
+        setMobilePreview({
+          id: location.id,
+          locationName: location.name,
+          entry,
+        });
+        return;
+      }
+
       const targetName = entry?.aliases[0] || entry?.stateName || location.name;
       onSelectState(targetName);
     },
-    [onSelectState]
+    [mobilePreview?.id, onSelectState]
   );
 
   const renderLegendContent = () => {
@@ -316,12 +333,17 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
       </div>
 
       {/* Responsive SVG Map (unobstructed across all states & UTs) */}
-      <div className="relative z-10 mx-auto flex max-w-[560px] items-center justify-center py-2">
+      <div
+        onPointerDown={(e) => {
+          lastPointerTypeRef.current = e.pointerType || "mouse";
+        }}
+        className="relative z-10 mx-auto flex max-w-[560px] items-center justify-center py-2"
+      >
         <IndiaSvgPathsLayer
           mode={mode}
           bounds={bounds}
           isDark={isDark}
-          hoveredId={hovered?.id ?? null}
+          hoveredId={hovered?.id ?? mobilePreview?.id ?? null}
           onEnter={handleEnter}
           onLeave={handleLeave}
           onActivate={handleStateActivate}
@@ -338,7 +360,7 @@ export const IndiaElectionMap: React.FC<IndiaElectionMapProps> = ({
           top: 0,
           display: hovered ? "block" : "none",
         }}
-        className="pointer-events-none absolute z-30 hidden w-[274px] rounded-2xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_18px_40px_-10px_rgba(26,23,69,0.3)] backdrop-blur-xl sm:block dark:border-[#393D73] dark:bg-[#141633]/95"
+        className="pointer-events-none absolute z-30 hidden w-[274px] max-w-[calc(100%-24px)] rounded-2xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_18px_40px_-10px_rgba(26,23,69,0.3)] backdrop-blur-xl sm:block dark:border-[#393D73] dark:bg-[#141633]/95"
       >
         {hovered?.entry && (
           <>

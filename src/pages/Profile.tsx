@@ -105,18 +105,18 @@ export const Profile: React.FC = () => {
                 </div>
               </div>
 
-              <form onSubmit={handleSaveName} className="flex items-center gap-2">
+              <form onSubmit={handleSaveName} className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <input
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   aria-label="Display name"
-                  className="rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] focus:border-[#4C2FE5] focus:outline-none"
+                  className="w-full rounded-xl border border-[#D9D5FF] bg-[#FAFAFF] px-3 py-2 text-xs font-medium text-[#1A1745] focus:border-[#4C2FE5] focus:outline-none sm:w-auto"
                 />
                 <button
                   type="submit"
                   disabled={savingName}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 sm:w-auto"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{savingName ? "Saving..." : "Save"}</span>
