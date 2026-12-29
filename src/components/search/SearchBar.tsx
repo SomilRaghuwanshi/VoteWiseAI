@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
@@ -261,6 +262,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const hasFilterDropdowns =
     Boolean(stateFilter) || Boolean(educationFilter) || Boolean(professionFilter);
   const hasAnyFilter = hasFilterDropdowns || activeFilter !== "All";
+  const activeFilterCount =
+    [stateFilter, educationFilter, professionFilter].filter(Boolean).length +
+    (activeFilter !== "All" ? 1 : 0);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const showDropdown = showSuggestions && isFocused;
   const isActivelySearching = query.trim().length > 0 || hasAnyFilter;
   const hasNoMatches =
@@ -294,7 +299,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <form onSubmit={handleSubmit} role="search">
           <div
             className={cn(
-              "relative flex items-center gap-3 rounded-[24px] border bg-white/95 px-4 py-3.5 backdrop-blur-xl transition-all duration-300 sm:px-6 sm:py-4",
+              "relative flex items-center gap-2 rounded-[24px] border bg-white/95 px-3.5 py-3 backdrop-blur-xl transition-all duration-300 sm:gap-3 sm:px-6 sm:py-4",
               isFocused
                 ? "border-[#4C2FE5] ring-4 ring-[#4C2FE5]/15 shadow-[0_14px_40px_-10px_rgba(76,47,229,0.2)]"
                 : "border-[#D9D5FF] hover:border-[#8B6CFF] shadow-[0_10px_32px_-10px_rgba(76,47,229,0.1)]"
@@ -303,13 +308,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             {/* Search Icon / Indicator */}
             <div
               className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300",
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-300 sm:h-10 sm:w-10",
                 isFocused
                   ? "bg-[#4C2FE5] text-white shadow-sm"
                   : "bg-[#F3F0FF] text-[#4C2FE5]"
               )}
             >
-              <Search className="h-5 w-5" />
+              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
 
             {/* Accessible Search Input */}
@@ -325,7 +330,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onFocus={() => setIsFocused(true)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="w-full bg-transparent text-sm font-medium text-[#1A1745] placeholder:text-[#5F6388]/70 focus:outline-none sm:text-base"
+              className="min-w-0 w-full bg-transparent text-sm font-medium text-[#1A1745] placeholder:text-[#5F6388]/70 focus:outline-none sm:text-base"
             />
 
             {/* Clear button */}
@@ -343,10 +348,35 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </button>
             )}
 
+            {/* Mobile Collapsible Filters Toggle */}
+            {showFilters && (
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="search-mobile-filters"
+                aria-label={mobileFiltersOpen ? "Hide search filters" : "Show search filters"}
+                className={cn(
+                  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5]/40",
+                  mobileFiltersOpen || hasAnyFilter
+                    ? "border-[#4C2FE5] bg-[#F3F0FF] text-[#4C2FE5]"
+                    : "border-[#D9D5FF] bg-white/90 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
+                )}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#4C2FE5] px-1 text-[10px] font-bold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             {/* Submit / Search CTA */}
             <button
               type="submit"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] hover:bg-[linear-gradient(135deg,#4026CC,#5D40F0)] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.45)] transition sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5] hover:scale-[1.02] active:scale-[0.98]"
+              aria-label="Search"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[14px] bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] hover:bg-[linear-gradient(135deg,#4026CC,#5D40F0)] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_22px_-6px_rgba(76,47,229,0.45)] transition sm:px-5 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C2FE5] hover:scale-[1.02] active:scale-[0.98]"
             >
               <Sparkles className="h-3.5 w-3.5 text-white/90" />
               <span className="hidden sm:inline">Search</span>
@@ -356,7 +386,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
         {/* 3. Category Filter Chips + Dynamic State / Education / Profession Dropdowns */}
         {showFilters && (
-          <div className="mt-3 space-y-2.5 px-1">
+          <div
+            id="search-mobile-filters"
+            className={cn(
+              "mt-3 space-y-2.5 px-1",
+              mobileFiltersOpen ? "block" : "hidden md:block"
+            )}
+          >
             <FilterChips
               activeFilter={activeFilter}
               onFilterChange={(filter) => {
@@ -370,7 +406,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Dynamic State Dropdown */}
-              <div className="relative">
+              <div className="relative w-full md:w-auto">
                 <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#4C2FE5]" />
                 <select
                   aria-label="Filter by state"
@@ -380,7 +416,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     if (showSuggestions) setIsFocused(true);
                   }}
                   className={cn(
-                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    "w-full md:w-auto appearance-none rounded-full border py-2 md:py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     stateFilter
                       ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
                       : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
@@ -397,7 +433,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </div>
 
               {/* Dynamic Education Dropdown */}
-              <div className="relative">
+              <div className="relative w-full md:w-auto">
                 <GraduationCap className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6D4EFF]" />
                 <select
                   aria-label="Filter by education"
@@ -407,7 +443,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     if (showSuggestions) setIsFocused(true);
                   }}
                   className={cn(
-                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    "w-full md:w-auto appearance-none rounded-full border py-2 md:py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     educationFilter
                       ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
                       : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
@@ -424,7 +460,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </div>
 
               {/* Dynamic Profession Dropdown */}
-              <div className="relative">
+              <div className="relative w-full md:w-auto">
                 <Briefcase className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8B6CFF]" />
                 <select
                   aria-label="Filter by profession"
@@ -434,7 +470,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     if (showSuggestions) setIsFocused(true);
                   }}
                   className={cn(
-                    "appearance-none rounded-full border py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
+                    "w-full md:w-auto appearance-none rounded-full border py-2 md:py-1.5 pl-8 pr-8 text-xs font-medium transition focus:border-[#4C2FE5] focus:outline-none focus:ring-2 focus:ring-[#4C2FE5]/20",
                     professionFilter
                       ? "border-[#4C2FE5] bg-[#F3F0FF] font-semibold text-[#4C2FE5]"
                       : "border-[#D9D5FF] bg-white/85 text-[#5F6388] hover:border-[#8B6CFF] hover:text-[#1A1745]"
@@ -454,7 +490,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#D9D5FF] bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#4C2FE5] transition hover:bg-[#F3F0FF]"
+                  className="inline-flex w-full md:w-auto items-center justify-center gap-1 rounded-full border border-[#D9D5FF] bg-white/90 px-3 py-2 md:py-1.5 text-xs font-semibold text-[#4C2FE5] transition hover:bg-[#F3F0FF]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Clear filters</span>

@@ -24,8 +24,13 @@ export const ImpactAndRoadmapSection: React.FC = () => {
         <div className="grid gap-6 md:grid-cols-6">
           {IMPACT_STATEMENTS.map((item, idx) => {
             const Icon = item.icon;
-            // Balanced 2+3 grid on desktop so all 5 cards align symmetrically
-            const spanClass = idx < 2 ? "md:col-span-3" : "md:col-span-2";
+            // Balanced 2+2+1 on tablet, 2+3 grid on desktop so all 5 cards align symmetrically
+            const spanClass =
+              idx < 2
+                ? "md:col-span-3"
+                : idx < 4
+                  ? "md:col-span-3 lg:col-span-2"
+                  : "md:col-span-6 lg:col-span-2";
             return (
               <motion.div
                 key={item.title}

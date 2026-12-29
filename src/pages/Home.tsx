@@ -122,7 +122,7 @@ export const Home: React.FC = () => {
   return (
     <div className="pb-28">
       {/* 1. CINEMATIC HERO SECTION */}
-      <section className="relative min-h-[calc(100vh-72px)] flex flex-col justify-center overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16 lg:pt-20">
+      <section className="relative flex flex-col justify-center overflow-hidden pb-14 pt-8 sm:min-h-[calc(100vh-72px)] sm:pb-24 sm:pt-16 lg:pt-20">
         {/* Soft architectural lavender backdrop */}
         <div
           aria-hidden="true"
@@ -146,7 +146,7 @@ export const Home: React.FC = () => {
                 </Badge>
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1A1745] sm:text-5xl lg:text-[60px]">
+              <h1 className="font-display text-[34px] font-extrabold leading-[1.08] tracking-tight text-[#1A1745] sm:text-5xl sm:leading-[1.06] lg:text-[60px]">
                 {t.home.heroTitle1}{" "}
                 <span className="text-gradient-accent block sm:inline">
                   {t.home.heroTitle2}
@@ -157,13 +157,13 @@ export const Home: React.FC = () => {
                 {t.home.heroSubtitle}
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
-                <GradientButton to="/compare" size="lg" variant="primary">
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                <GradientButton to="/compare" size="lg" variant="primary" className="w-full sm:w-auto">
                   <span>{t.home.compareCandidates}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </GradientButton>
 
-                <GradientButton href="#search" size="lg" variant="secondary">
+                <GradientButton href="#search" size="lg" variant="secondary" className="w-full sm:w-auto">
                   <Compass className="h-4 w-4 text-[#4C2FE5]" />
                   <span>{t.home.exploreDisclosures}</span>
                 </GradientButton>
@@ -341,12 +341,12 @@ export const Home: React.FC = () => {
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5F6388] sm:text-base">
               {t.home.ctaSubtitle}
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <GradientButton to="/compare" size="lg" variant="primary">
+            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <GradientButton to="/compare" size="lg" variant="primary" className="w-full sm:w-auto">
                 <span>{t.home.startComparing}</span>
                 <ArrowRight className="h-4 w-4" />
               </GradientButton>
-              <GradientButton to="/candidates" size="lg" variant="secondary">
+              <GradientButton to="/candidates" size="lg" variant="secondary" className="w-full sm:w-auto">
                 <span>{t.home.browseCandidates}</span>
               </GradientButton>
             </div>

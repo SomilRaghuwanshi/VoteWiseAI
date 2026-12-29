@@ -75,14 +75,14 @@ export const AboutHero: React.FC = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-4"
+          className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
         >
-          <GradientButton to="/candidates" size="lg" variant="primary">
+          <GradientButton to="/candidates" size="lg" variant="primary" className="w-full sm:w-auto">
             <span>Explore Candidates</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </GradientButton>
 
-          <GradientButton to="/compare" size="lg" variant="secondary">
+          <GradientButton to="/compare" size="lg" variant="secondary" className="w-full sm:w-auto">
             <GitCompareArrows className="h-4 w-4 text-[#4C2FE5]" />
             <span>Compare Leaders</span>
           </GradientButton>

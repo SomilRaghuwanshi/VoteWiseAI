@@ -48,13 +48,13 @@ export const AboutCtaSection: React.FC = () => {
               information accessible, transparent, and understandable for everyone.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <GradientButton to="/candidates" size="lg" variant="primary">
+            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <GradientButton to="/candidates" size="lg" variant="primary" className="w-full sm:w-auto">
                 <span>Explore Candidates</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </GradientButton>
 
-              <GradientButton to="/compare" size="lg" variant="secondary">
+              <GradientButton to="/compare" size="lg" variant="secondary" className="w-full sm:w-auto">
                 <ArrowLeftRight className="h-4 w-4 text-[#4C2FE5]" />
                 <span>Compare Candidates</span>
               </GradientButton>

@@ -502,13 +502,13 @@ export const Candidate: React.FC = () => {
       >
         <GlassCard className="group flex h-full flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
                   <Globe className="h-5 w-5" />
                 </div>
-                <div>
-                  <h3 className="font-display text-xl font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5]">
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5] sm:text-xl">
                     {item.name}
                   </h3>
                   <p className="text-xs text-[#5F6388]">
@@ -516,12 +516,12 @@ export const Candidate: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <Badge variant="default">State</Badge>
+              <Badge variant="default" className="shrink-0">State</Badge>
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-[#D9D5FF]/70 pt-4 text-xs">
-            <div className="flex gap-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D9D5FF]/70 pt-4 text-xs">
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
               <div>
                 <span className="text-[#5F6388]">Candidates: </span>
                 <span className="font-semibold text-[#1A1745]">
@@ -575,13 +575,13 @@ export const Candidate: React.FC = () => {
         >
           <GlassCard className="group flex h-full flex-col justify-between">
             <div>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
+              <div className="flex items-start justify-between gap-3 sm:gap-4">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D9D5FF] bg-[#F3F0FF] text-[#4C2FE5]">
                     <MapPin className="h-5 w-5" />
                   </div>
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5]">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-lg font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5] sm:text-xl">
                       {item.name}
                     </h3>
                     <p className="text-xs text-[#5F6388]">
@@ -589,11 +589,11 @@ export const Candidate: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <Badge variant="default">Constituency</Badge>
+                <Badge variant="default" className="shrink-0">Constituency</Badge>
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between border-t border-[#D9D5FF]/70 pt-4 text-xs">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D9D5FF]/70 pt-4 text-xs">
               <div>
                 <span className="text-[#5F6388]">Election Records: </span>
                 <span className="font-semibold text-[#1A1745]">
@@ -635,13 +635,13 @@ export const Candidate: React.FC = () => {
       >
         <GlassCard className="group flex h-full flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] font-display text-xs font-bold text-white shadow-sm">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#4C2FE5,#6D4EFF)] font-display text-xs font-bold text-white shadow-sm">
                   {item.abbreviation.slice(0, 4)}
                 </div>
-                <div>
-                  <h3 className="font-display text-xl font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5]">
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5] sm:text-xl">
                     {item.name || item.abbreviation}
                   </h3>
                   <p className="text-xs text-[#5F6388]">
@@ -649,7 +649,7 @@ export const Candidate: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <Badge variant="default">Party</Badge>
+              <Badge variant="default" className="shrink-0">Party</Badge>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#5F6388]">
@@ -660,8 +660,8 @@ export const Candidate: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-[#D9D5FF]/70 pt-4 text-xs">
-            <div className="flex gap-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D9D5FF]/70 pt-4 text-xs">
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
               <div>
                 <span className="text-[#5F6388]">Candidates: </span>
                 <span className="font-semibold text-[#1A1745]">
@@ -708,21 +708,21 @@ export const Candidate: React.FC = () => {
       >
         <GlassCard className="group flex h-full flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-3.5">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white shadow-sm`}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${candidate.accentGradient} font-display text-sm font-bold text-white shadow-sm`}
                 >
                   {candidate.initials}
                 </div>
-                <div>
-                  <h3 className="font-display text-xl font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5]">
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold text-[#1A1745] transition-colors group-hover:text-[#4C2FE5] sm:text-xl">
                     {candidate.name}
                   </h3>
                   <p className="text-xs text-[#5F6388]">{candidate.party}</p>
                 </div>
               </div>
-              <Badge variant="default">Score {candidate.affidavitScore}/100</Badge>
+              <Badge variant="default" className="shrink-0">Score {candidate.affidavitScore}/100</Badge>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#5F6388]">
@@ -741,8 +741,8 @@ export const Candidate: React.FC = () => {
             </p>
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-[#D9D5FF]/70 pt-4">
-            <div className="flex gap-5 text-xs">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D9D5FF]/70 pt-4">
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs">
               <div>
                 <span className="text-[#5F6388]">Net Assets: </span>
                 <span className="font-semibold text-[#1A1745]">
@@ -986,7 +986,7 @@ export const Candidate: React.FC = () => {
                     onClick={() =>
                       updateSearchFilters({ page: Math.max(1, page - 1) }, false)
                     }
-                    className="inline-flex items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     <span>Previous</span>
@@ -997,7 +997,7 @@ export const Candidate: React.FC = () => {
                     onClick={() =>
                       updateSearchFilters({ page: Math.min(totalPages, page + 1) }, false)
                     }
-                    className="inline-flex items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-[14px] border border-[#D9D5FF] bg-white px-3.5 py-2 font-medium text-[#1A1745] transition hover:bg-[#F3F0FF] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span>Next</span>
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -1076,13 +1076,13 @@ export const Candidate: React.FC = () => {
 
       <GlassCard className="mb-8 rounded-[24px] p-6 sm:p-8" hoverGlow={false}>
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <div
               className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selected.accentGradient} font-display text-xl font-bold text-white shadow-[0_10px_24px_rgba(76,47,229,0.22)]`}
             >
               {selected.initials}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-2xl font-extrabold text-[#1A1745] sm:text-3xl">
                   {selected.name}
@@ -1155,7 +1155,7 @@ export const Candidate: React.FC = () => {
         )}
 
         {/* Key Snapshot Tiles */}
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           <div className="rounded-2xl border border-[#D9D5FF] bg-[#FAFAFF] p-4">
             <span className="text-xs text-[#5F6388]">Net Assets</span>
             <div className="mt-1 font-display text-xl font-bold text-[#1A1745]">
@@ -1197,7 +1197,7 @@ export const Candidate: React.FC = () => {
 
       {/* Interactive shadcn Tabs */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="w-full justify-start sm:w-auto">
+        <TabsList className="no-scrollbar w-full justify-start overflow-x-auto sm:w-auto sm:overflow-visible">
           <TabsTrigger value="overview">AI Overview</TabsTrigger>
           <TabsTrigger value="assets">Interactive Analytics</TabsTrigger>
           <TabsTrigger value="history">Election History</TabsTrigger>
