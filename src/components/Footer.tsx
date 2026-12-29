@@ -12,8 +12,8 @@ export const Footer: React.FC = () => {
   const { t } = useLanguage();
   return (
     <footer className="relative overflow-hidden border-t border-[#D9D5FF] bg-white/70 backdrop-blur-xl">
-      <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-10 md:flex-row md:items-center">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+        <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-center">
           <div className="max-w-md">
             <Link
               to="/"
@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-14 gap-y-6 text-sm">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:flex md:flex-wrap md:gap-x-14 md:gap-y-6 text-sm">
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#4C2FE5]">
                 {t.footer.platformHeading}

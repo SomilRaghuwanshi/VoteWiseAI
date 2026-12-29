@@ -49,6 +49,7 @@
     background-color: #FAFAFF;
     color: #1A1745;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
   }
 
   html.dark {
@@ -60,7 +61,7 @@
     background-color: #FAFAFF;
     color: #1A1745;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
