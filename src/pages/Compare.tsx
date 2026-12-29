@@ -823,7 +823,7 @@ export const Compare: React.FC = () => {
 
       {/* SECTION 2: QUICK METRICS */}
       <section className="mb-10 sm:mb-12">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Scale className="h-4 w-4 text-[#4C2FE5]" />
             <h3 className="font-display text-base font-bold text-[#1A1745] sm:text-lg">

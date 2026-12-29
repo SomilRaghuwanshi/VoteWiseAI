@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Area,
@@ -205,6 +205,18 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
       ? "votes"
       : "voteShare";
   const [activeMetric, setActiveMetric] = useState<AnalyticsMetric>(defaultMetric);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   // Build accurate chronological series directly from DB electionHistory & candidate disclosures
   const timeSeriesData = useMemo(() => {
@@ -447,7 +459,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
           </div>
 
           {/* Metric Tabs */}
-          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] p-1">
+          <div className="no-scrollbar flex max-w-full min-w-0 items-center gap-1 overflow-x-auto rounded-xl border border-[#D9D5FF] bg-[#F3F0FF] p-1">
             {(Object.keys(METRIC_CONFIGS) as AnalyticsMetric[]).map((metricKey) => {
               const config = METRIC_CONFIGS[metricKey];
               const isSelected = activeMetric === metricKey;
@@ -576,7 +588,8 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 stroke="#D9D5FF"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#5F6388", fontSize: 12, fontWeight: 500 }}
+                interval="preserveStartEnd"
+                tick={{ fill: "#5F6388", fontSize: isMobileViewport ? 11 : 12, fontWeight: 500 }}
                 dy={8}
               />
 
@@ -588,11 +601,19 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                 ticks={activeConfig.ticks}
                 tick={{
                   fill: "#5F6388",
-                  fontSize: activeMetric === "education" ? 10.5 : 11,
+                  fontSize: activeMetric === "education" ? (isMobileViewport ? 9.5 : 10.5) : isMobileViewport ? 10 : 11,
                   fontWeight: 500,
                 }}
                 tickFormatter={activeConfig.formatter}
-                width={activeMetric === "education" ? 135 : 68}
+                width={
+                  isMobileViewport
+                    ? activeMetric === "education"
+                      ? 96
+                      : 54
+                    : activeMetric === "education"
+                    ? 135
+                    : 68
+                }
                 dx={-4}
               />
 
@@ -611,7 +632,7 @@ export const CandidateAnalyticsDashboard: React.FC<CandidateAnalyticsDashboardPr
                       value: number;
                     };
                     return (
-                      <div className="rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-glass-elevated backdrop-blur-xl">
+                      <div className="max-w-[calc(100vw-32px)] rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-glass-elevated backdrop-blur-xl">
                         <div className="flex items-center justify-between gap-4 text-xs">
                           <span className="font-bold text-[#1A1745]">{label} Cycle</span>
                           <span className="rounded bg-[#F3F0FF] px-1.5 py-0.5 text-[10px] font-bold text-[#4C2FE5]">

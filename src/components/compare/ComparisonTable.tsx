@@ -70,8 +70,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = React.memo(({
         </div>
       </div>
 
-      {/* Rows Table */}
-      <div className="divide-y divide-[#D9D5FF]/40">
+      {/* Rows Table (Cards on Mobile, Aligned Table Rows on Tablet & Desktop) */}
+      <div className="mt-3 space-y-2.5 sm:mt-0 sm:space-y-0 sm:divide-y sm:divide-[#D9D5FF]/40">
         {rows.map((row, idx) => {
           let advantage: "A" | "B" | "equal" = "equal";
           if (
@@ -90,18 +90,19 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = React.memo(({
           return (
             <div
               key={row.label || idx}
-              className="group grid grid-cols-1 gap-2 rounded-xl px-2 py-3.5 transition-colors even:bg-[#F3F0FF]/55 hover:bg-[#F3F0FF] sm:grid-cols-12 sm:items-center sm:gap-4 sm:px-3"
+              className="group grid grid-cols-1 gap-2 rounded-2xl border border-[#D9D5FF]/70 bg-[#FAFAFF]/80 px-3.5 py-3 transition-colors hover:bg-[#F3F0FF] sm:grid-cols-12 sm:items-center sm:gap-4 sm:rounded-xl sm:border-0 sm:bg-transparent sm:px-3 sm:py-3.5 sm:even:bg-[#F3F0FF]/55"
             >
               {/* Metric Title */}
               <div className="sm:col-span-6 flex items-center">
-                <span className="text-xs sm:text-sm font-medium text-[#5F6388] group-hover:text-[#1A1745]">
+                <span className="text-xs sm:text-sm font-semibold sm:font-medium text-[#1A1745] sm:text-[#5F6388] group-hover:text-[#1A1745]">
                   {row.label}
                 </span>
               </div>
 
               {/* Candidate A Value */}
-              <div className="sm:col-span-3 flex sm:justify-end items-center justify-between">
-                <span className="text-[11px] text-[#5F6388] sm:hidden">
+              <div className="sm:col-span-3 flex sm:justify-end items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5F6388] sm:hidden">
+                  <span className="h-2 w-2 rounded-full bg-[#4C2FE5]" />
                   {candidateAName.split(" ")[0]}:
                 </span>
                 <div className="text-right">
@@ -122,8 +123,9 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = React.memo(({
               </div>
 
               {/* Candidate B Value */}
-              <div className="sm:col-span-3 flex sm:justify-end items-center justify-between">
-                <span className="text-[11px] text-[#5F6388] sm:hidden">
+              <div className="sm:col-span-3 flex sm:justify-end items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5F6388] sm:hidden">
+                  <span className="h-2 w-2 rounded-full bg-[#8B6CFF]" />
                   {candidateBName.split(" ")[0]}:
                 </span>
                 <div className="text-right">

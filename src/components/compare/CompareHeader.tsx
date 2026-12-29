@@ -30,7 +30,7 @@ export const CompareHeader: React.FC<CompareHeaderProps> = ({
       {/* 1. Candidate Selectors Bar */}
       <div className="relative z-30 mb-6 rounded-[24px] border border-[#D9D5FF] bg-white/90 p-4 sm:p-5 backdrop-blur-2xl shadow-[0_8px_30px_rgba(76,47,229,0.06)]">
         {onClear && (candidateA || candidateB) && (
-          <div className="mb-3 flex items-center justify-between border-b border-[#D9D5FF]/70 pb-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#D9D5FF]/70 pb-3">
             <span className="text-xs font-medium text-[#5F6388]">
               {canCompare
                 ? "Comparing selected candidates"

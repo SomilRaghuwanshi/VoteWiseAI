@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Area,
@@ -117,6 +117,18 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
       ? "votes"
       : "voteShare";
   const [activeMetric, setActiveMetric] = useState<CompareChartMetric>(defaultMetric);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   // Build exact chronological timeline from real electionHistory of Candidate A and Candidate B
   const chartData = useMemo(() => {
@@ -244,7 +256,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
         </div>
 
         {/* Metric Tabs */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#D9D5FF] bg-[#F3F0FF] p-1.5">
+        <div className="no-scrollbar flex max-w-full min-w-0 items-center gap-1.5 overflow-x-auto rounded-full border border-[#D9D5FF] bg-[#F3F0FF] p-1.5">
           {(Object.keys(METRIC_CONFIGS) as CompareChartMetric[]).map((metricKey) => {
             const config = METRIC_CONFIGS[metricKey];
             const isSelected = activeMetric === metricKey;
@@ -277,7 +289,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
 
       {/* Candidate Legend Badges */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className="inline-flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#4C2FE5] shadow-[0_0_8px_rgba(76,47,229,0.45)]" />
             <span className="max-w-[150px] truncate font-semibold text-[#1A1745]">
@@ -329,7 +341,8 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
               stroke="rgba(26, 23, 69, 0.15)"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#5F6388", fontSize: 12, fontWeight: 500 }}
+              interval="preserveStartEnd"
+              tick={{ fill: "#5F6388", fontSize: isMobileViewport ? 11 : 12, fontWeight: 500 }}
               dy={8}
             />
 
@@ -338,9 +351,9 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
               tickLine={false}
               axisLine={false}
               domain={activeConfig.yDomain || [0, "auto"]}
-              tick={{ fill: "#5F6388", fontSize: 11 }}
+              tick={{ fill: "#5F6388", fontSize: isMobileViewport ? 10 : 11 }}
               tickFormatter={activeConfig.formatter}
-              width={68}
+              width={isMobileViewport ? 52 : 68}
               dx={-4}
             />
 
@@ -357,7 +370,7 @@ export const AnalyticsChart: React.FC<AnalyticsChartProps> = React.memo(({
                   const valB = row[keyB] as number | null;
 
                   return (
-                    <div className="rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(76,47,229,0.16)] backdrop-blur-xl">
+                    <div className="max-w-[calc(100vw-32px)] rounded-xl border border-[#D9D5FF] bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(76,47,229,0.16)] backdrop-blur-xl">
                       <div className="border-b border-[#D9D5FF]/70 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6388]">
                         {label} Election Cycle
                       </div>
